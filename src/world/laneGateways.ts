@@ -17,7 +17,7 @@ type LaneRoad = Pick<Road, 'samples' | 'length' | 'halfWidth' | 'pavement' | 've
 export const GATEWAY = {
   climb: 0.185, // the steepest it is laid, from the tarmac on: a little under 1 in 5, so what eases into it stays under it too
   underLeaf: 0.03, // and where the open leaf stands over it
-  fallUnder: 0.05, // or falls there, so the leaf's latch end is not left hanging in the air
+  fallUnder: 0.025, // or falls there, so the leaf's latch end is not left hanging in the air
   leaf: 3.9, // how far past the hedge line that is
   half: GATE_HALF + 0.35, // either side of its middle that is level: the opening, its two posts and the nettles at their feet
   bank: 0.6, // how steeply the ground comes back to its own height either side

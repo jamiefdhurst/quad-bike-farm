@@ -181,7 +181,8 @@ export function buildLaneGate({ id, side, ground }: LaneGateSpec, mats: LaneGate
   const stones: THREE.BufferGeometry[] = [];
   const [tx, tz] = at(reach - 0.12);
   const [wx, wz] = [tx, tz + 0.08];
-  stones.push(tinted(stoneModel().scale(0.25, 0.24, 0.2).rotateY(random() * TAU).translate(wx, ground(wx, wz) + 0.05, wz), 0.72, 0.69, 0.62));
+  const big = (hung - sag * reach - ground(wx, wz) + 0.13) / 1.6; // half its height: a third of it in the ground, and its top well over the foot of the leaf
+  stones.push(tinted(stoneModel().scale(0.15 + big * 0.9, big / 0.55, 0.12 + big * 0.7).rotateY(random() * TAU).translate(wx, ground(wx, wz) + big * 0.6, wz), 0.72, 0.69, 0.62));
   for (let i = 0; i < 170; i++) {
     const out = -2.4 + random() * 7;
     const z = (random() + random() - 1) * (POST_AT - 0.35 + (out < 0 ? 0.5 : 0));
@@ -204,6 +205,13 @@ export function buildLaneGate({ id, side, ground }: LaneGateSpec, mats: LaneGate
       const size = s * (0.85 + random() * 0.3);
       weeds.push(weedModel(kind, random, { light: true }).scale(size, size, size).rotateY(random() * TAU).translate(wx2, ground(wx2, wz2) - 0.03, wz2));
     }
+  }
+  // And grass hanging on along the edge of the worn ground, out into the field on both sides of it and back towards the tarmac.
+  for (let i = 0; i < 26; i++) {
+    const out = i % 3 ? 0.9 + random() * 6.5 : -0.6 - random() * 1.5;
+    const z = (i % 2 ? 1 : -1) * (out > 0 ? GATE_HALF - 0.1 - out * 0.06 + random() * 0.6 : GATE_HALF + 0.3 - out * 0.35 + random() * 0.4);
+    const size = 0.35 + random() * 0.4;
+    weeds.push(weedModel('grass', random, { light: true }).scale(size, size, size).rotateY(random() * TAU).translate(side * out, ground(side * out, z) - 0.02, z));
   }
   put(new THREE.Mesh(mergeGeometries(weeds.map((g) => (g.index ? g.toNonIndexed() : g))), mats.weeds), 'gateNettles');
   return gate;
@@ -261,9 +269,16 @@ export function paintGatewayMud(ctx: CanvasRenderingContext2D, w: number, h: num
           }
           return { x: cx + r, y: mid + dir * (wheel * dir + r - turn * 0.25 + d - arc), a: (dir * Math.PI) / 2 };
         };
+        // It prints in lengths, whole where the tyre was still full and then in patches: never a bar here and a bar there.
+        let lifted = 0;
+        let printing = true;
         for (let d = 0; d < 12; d += 0.085) {
           const keep = 1 - (d / 12) ** 0.75;
-          if (random() > keep * 1.15) continue;
+          if (d >= lifted) {
+            printing = random() < keep * 1.25;
+            lifted = d + 0.35 + random() * 0.7;
+          }
+          if (!printing) continue;
           const p = line(d);
           if (p.x < 0) continue;
           ctx.save();
@@ -272,7 +287,7 @@ export function paintGatewayMud(ctx: CanvasRenderingContext2D, w: number, h: num
           ctx.strokeStyle = tone();
           ctx.lineWidth = (0.018 + random() * 0.014) * s;
           for (const bar of [-1, 1]) { // the two rows of bars, set at a slant and half a pitch apart
-            if (random() > 0.45 + keep * 0.6) continue;
+            if (random() > 0.8 + keep * 0.2) continue;
             const along = bar > 0 ? 0.042 : 0;
             ctx.beginPath();
             ctx.moveTo(along * s, bar * 0.012 * s);
@@ -280,6 +295,7 @@ export function paintGatewayMud(ctx: CanvasRenderingContext2D, w: number, h: num
             ctx.stroke();
           }
           ctx.restore();
+          for (let k = 0; k < 14; k++) clod(p.x + (random() + random() - 1) * 0.17, p.y + (random() + random() - 1) * 0.17, 0.004 + random() * 0.007); // the film of mud under the print
           for (let k = 0; k < 4; k++) if (random() < keep * 0.7) clod(p.x + (random() + random() - 1) * 0.3, p.y + (random() - 0.5) * 0.2, 0.008 + random() ** 2 * 0.026);
         }
       }

@@ -312,7 +312,6 @@ const KEY_NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 
 /** In the test helper's order; it builds them by name among its own, so each draws from its streams just where it always did. */
 export const BENCH_PIECES: readonly BenchPiece[] = [
   // The pit's relics, weathered as they stand there (#1003).
-  piece('world', 'backLaneGate', (k) => k.trace(buildLaneGate)({ id: 'moor', side: 1, ground: () => 0 }, laneGateMaterials())),
   piece('world', 'excavator', (k) => k.trace(buildExcavator)(excavatorMaterials(k.random, k.wear)).group),
   piece('world', 'container', (k) => k.trace(buildContainer)(containerMaterials(k.random, k.wear), k.random).group),
   piece('world', 'siteCabin', (k) => k.trace(buildCabin)(cabinMaterials(k.random, k.wear)).group),
@@ -354,6 +353,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'trigPillar', (k) => k.trace(buildTrigPillar)(k.random)),
   piece('world', 'cairn', (k) => k.trace(buildCairn)(k.random)),
   piece('world', 'bridleGate', (k) => k.trace(buildBridleGate)(k.random)),
+  piece('world', 'backLaneGate', (k) => k.trace(buildLaneGate)({ id: 'moor', side: 1, ground: () => 0 }, laneGateMaterials())),
   piece('world', 'ladderStile', (k) => k.trace(signs.buildLadderStile)(k.random)),
   // The yard's barn wall gear and the floodlight's pole (#1405).
   piece('world', 'barnGear', (k) => k.trace(buildBarnGear)()),

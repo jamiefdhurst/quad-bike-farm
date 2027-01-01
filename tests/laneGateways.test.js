@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.ts';
+import { stream } from '../src/core/random.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { roadNetwork } from '../src/world/roads.ts';
@@ -135,6 +136,29 @@ describe('what is drawn at each gate (#1749, #1747)', () => {
     }
   });
 
+  it('holds each leaf open with a stone that stands over its foot', () => {
+    const v = new THREE.Vector3();
+    const stands = (o, keep) => {
+      const out = [];
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        const at = m.geometry.getAttribute('position');
+        for (let i = 0; i < at.count; i++) if (keep(v.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld))) out.push(v.y);
+      });
+      return out;
+    };
+    for (const group of groups) {
+      group.updateMatrixWorld(true);
+      for (const leaf of group.getObjectsByProperty('name', 'gateLeaf')) {
+        const latch = new THREE.Vector3(0, 0, 3.8).applyMatrix4(leaf.matrixWorld);
+        const near = (p) => Math.hypot(p.x - latch.x, p.z - latch.z) < 0.35;
+        const foot = Math.min(...stands(leaf, near));
+        const stone = Math.max(...group.getObjectsByProperty('name', 'gateStones').flatMap((o) => stands(o, near)));
+        expect(stone - foot, `at ${latch.x.toFixed(0)}, ${latch.z.toFixed(0)}`).toBeGreaterThan(0.03);
+      }
+    }
+  });
+
   it('makes the five of the same few materials, a handful of meshes each, with twine round three of the latch posts', () => {
     const count = (name) => groups.flatMap((g) => g.getObjectsByProperty('name', name));
     for (const name of ['gatepost', 'gateLeaf', 'gateCatch', 'gateStones', 'gateNettles', 'gateMud']) expect(count(name).length, name).toBe(5);
@@ -147,7 +171,6 @@ describe('what is drawn at each gate (#1749, #1747)', () => {
 
   it('prints the wheels\' mud on the tarmac outside each gate, thinning away both ways along the lane', async () => {
     const { paintGatewayMud, GATE_MUD } = await import('../src/world/laneGateProps.ts');
-    const { stream } = await import('../src/core/random.ts');
     const at = [];
     let y = 0;
     const ctx = new Proxy({}, { get: (_, k) => (k === 'translate' ? (_x, to) => { y = to; } : k === 'stroke' ? () => at.push(y / 100) : () => undefined), set: () => true });
@@ -190,13 +213,14 @@ describe('what is drawn at each gate (#1749, #1747)', () => {
 });
 
 describe('the hedge either side of each gate (#1748)', () => {
+  const deals = [() => 0.5, ...[1, 2, 3, 4, 5, 6].map((n) => stream(n, 'laneHedgeDeal'))];
   const hedge = glbModel('hedge');
   const blockReach = leafReach(hedge.root, hedge.size);
-  const lays = laneHedgeRuns(road, laneGaps(road)).map((run) => ({ run, lay: layLaneHedge(road, run, { T: LAYOUT.hedgeThickness, H: 2.5, heightAt: heights.heightAt, random: () => 0.5, blockReach }) }));
+  const laid = deals.map((random) => laneHedgeRuns(road, laneGaps(road)).map((run) => ({ run, lay: layLaneHedge(road, run, { T: LAYOUT.hedgeThickness, H: 2.5, heightAt: heights.heightAt, random, blockReach }) })));
   const HAND = 0.1; // m
 
   it('runs into both its posts, drawn and solid, with no gap wider than a hand', () => {
-    for (const g of gates) {
+    for (const lays of laid) for (const g of gates) {
       for (const end of [-1, 1]) {
         // The run that ends here, and where the post's hedge-side face is, in metres along the lane.
         const at = g.s + end * GATE_HALF;

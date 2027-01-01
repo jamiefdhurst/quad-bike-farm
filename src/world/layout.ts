@@ -1929,7 +1929,7 @@ function moorWayLayout(back: RoadDef): RoadDef {
   if (!road) throw new TypeError('the layout has no Back Lane');
   const B = BOUNDARY_TRACK_PLAN;
   return {
-    id: 'moorWay', name: 'the way out to the Moor', surface: 'grass', halfWidth: B.halfWidth, points: moorWayPoints(road, moorGateLayout()),
+    id: 'moorWay', surface: 'grass', halfWidth: B.halfWidth, points: moorWayPoints(road, moorGateLayout()),
     markings: { centre: 'none' }, verge: B.verge, hedged: false, draw: 'ground',
   };
 }

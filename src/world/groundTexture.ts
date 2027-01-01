@@ -4,7 +4,7 @@
 
 import { paintYardConcrete, paintYardWear, paintHardcore, type YardGroundLayout } from './yardGround.ts';
 import { paintAnimalRuns, type RunLayout } from './runGround.ts';
-import { paintPoached, type PoachLayout } from './poachedGround.ts';
+import { lanePoachSpots, paintPoached, poachSpots, type PoachLayout } from './poachedGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { inVillage, type VillageShapeLayout } from './village.ts';
@@ -436,6 +436,7 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
   paintOutbuildings(c, plan, wear); // its own draws, leaving the rest of the ground as it was
   paintAnimalRuns(c, ctx, s, layout, itemRandom); // the hens' scratched run and the pig's muddy sty (#1396)
   if (fields) yield* paintPoached(c, ctx, s, layout, itemRandom); // her herd's mud in the neighbour's gateways and round her troughs and feeders (#1490)
+  if (fields) yield* paintPoached(c, ctx, s, layout, itemRandom, { spots: lanePoachSpots(layout), first: poachSpots(layout).length }); // and Back Lane's gateways (#1747)
   yield;
 
   // Track.

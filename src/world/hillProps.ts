@@ -358,6 +358,9 @@ export function frondGeometry(random: () => number, fronds: number, length: numb
   return geo;
 }
 
+/** `list` without the ones in `trodden`, by their place in it. */
+const grown = <T>(list: T[], trodden: Set<number>): T[] => list.filter((_, i) => !trodden.has(i));
+
 /** Bracken in thick patches over the rough (hill.brackenAt), knee to waist high, some turning russet. No collider: you ride through it. */
 function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hill: Hill): void {
   const p = hill.pasture;
@@ -365,6 +368,7 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
   const count = 4500;
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
+  const trodden = new Set<number>(); // on the ground worn round the moor gate: dealt like the rest, so those stand where they did, and left out (#1648)
   for (let tries = 0; matrices.length < count && tries < count * 12; tries++) {
     const x = p.minX + random() * (p.maxX - p.minX);
     const z = p.minZ + random() * (p.maxZ - p.minZ);
@@ -377,9 +381,10 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
     if (turning) col.setHSL(0.07 + random() * 0.03, 0.5, 0.5);
     else col.setHSL(0.23 + random() * 0.04, 0.35 + random() * 0.15, 0.5 + random() * 0.15);
     colors.push(col);
+    if (heights.gateWornAt(x, z) > 0.2) trodden.add(matrices.length - 1);
   }
   const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
-  scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'bracken' }), 'roughDistance'));
+  scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'bracken' }), 'roughDistance'));
 }
 
 /** Tussocks of long, coarse grass all over the pasture, the two fields beside the lane and along the lane's banks: rough grazing, never mown. */
@@ -417,9 +422,8 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
     colors.push(new THREE.Color().setHSL(0.15 + random() * 0.07, 0.3 + random() * 0.2, 0.7 + random() * 0.3));
     if (worn) trodden.add(matrices.length - 1);
   }
-  const grown = <T>(list: T[]): T[] => list.filter((_, i) => !trodden.has(i));
   const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
-  scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices), { colors: grown(colors), name: 'tussocks' }), 'roughDistance'));
+  scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'tussocks' }), 'roughDistance'));
 }
 
 /**

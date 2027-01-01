@@ -174,7 +174,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
   }) : null;
   const laneWorn = backLaneRoad ? gatewayWorn(backLaneRoad) : () => 0;
   const moorGate = roads.road('moorWay')?.samples[0]; // the gate in the pasture's wall, worn a little way either side (#1648)
-  const wornAt = (x: number, z: number): number => Math.max(laneWorn(x, z), moorGate ? 1 - smoothstep(1.5, 5, Math.hypot(x - moorGate.x, z - moorGate.z)) : 0);
+  const wornAt = (x: number, z: number): number => Math.max(laneWorn(x, z), moorGate ? 1 - smoothstep(3, 6.5, Math.hypot(x - moorGate.x, z - moorGate.z)) : 0);
 
   function heightAt(x: number, z: number): number {
     let h = pondBowls.length ? pondLevelled(x, z, natural(x, z)) : natural(x, z);

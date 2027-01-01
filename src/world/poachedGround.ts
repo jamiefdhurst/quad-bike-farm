@@ -79,8 +79,8 @@ function place(p: PoachSpot, t: number, random: Random): [number, number] {
 /** How many daubs are laid between pauses: about half a millisecond's, as the ground is painted a little a frame while you ride. */
 export const POACH_STEP = 250;
 
-/** Paints her poached ground in the window `c`, `s` pixels a metre, pausing every `POACH_STEP` daubs. */
-export function* paintPoached(c: PoachContext, ctx: Ctx, s: number, layout: PoachLayout, item: (salt: number, i: number) => Random): Generator<undefined, void, unknown> {
+/** Paints her poached ground in the window `c`, `s` pixels a metre, pausing every `POACH_STEP` daubs: or `spots`, numbered from `first`, in place of hers (Back Lane's, #1747). */
+export function* paintPoached(c: PoachContext, ctx: Ctx, s: number, layout: PoachLayout, item: (salt: number, i: number) => Random, { spots = poachSpots(layout), first = 0 }: { spots?: PoachSpot[], first?: number } = {}): Generator<undefined, void, unknown> {
   let laid = 0;
   /** Whether it is time to pause. */
   const due = (): boolean => laid >= POACH_STEP && ((laid = 0), true);
@@ -102,7 +102,8 @@ export function* paintPoached(c: PoachContext, ctx: Ctx, s: number, layout: Poac
     ctx.fillRect(-R, -R, R * 2, R * 2);
     ctx.restore();
   };
-  for (const [n, p] of [...poachSpots(layout), ...lanePoachSpots(layout)].entries()) {
+  for (const [i0, p] of spots.entries()) {
+    const n = first + i0;
     const lane = p.kind === 'gateway' && !!p.lane;
     if (!c.inWin(p.x, p.z, p.reach + 8)) continue;
     const size = p.reach / 6;

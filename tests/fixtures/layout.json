@@ -1685,7 +1685,6 @@
   },
   {
    "id": "moorWay",
-   "name": "the way out to the Moor",
    "surface": "grass",
    "halfWidth": 1.5,
    "points": [

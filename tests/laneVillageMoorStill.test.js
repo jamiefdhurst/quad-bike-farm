@@ -180,7 +180,7 @@ const BEFORE = {
   // all else that is solid is main's (the test below, by its passing places). No chance drawn is another's.
   // #1749, #1748 and #1747 graded the ground through its five gates, ran the hedge into their posts and built the gates again: re-recorded. Box by box against main, all 925 are where they
   // were and as wide; only the height of the ten gateposts and of the twelve lengths of hedge beside them went with the ground. No chance drawn is another's.
-  buildBackLaneProps: { colliders: 925, colliderHash: '83ac1f47', drawnHash: '514a6708' },
+  buildBackLaneProps: { colliders: 925, colliderHash: 'eb4e234a', drawnHash: '9e2bb93e' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -583,7 +583,7 @@ describe("the small farm's yard things (#1514)", () => {
 // #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
 // #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
 // #1749, #1748 and #1747 graded, closed and rebuilt its gateways: re-recorded the same way.
-const WITH_STILE = { colliders: 926, colliderHash: '9d2d721c', drawnHash: '6999c39b' };
+const WITH_STILE = { colliders: 926, colliderHash: 'acbf2c07', drawnHash: 'ee3faacd' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
@@ -619,7 +619,7 @@ describe("Back Lane's signs (#1651, #1652, #1653, #1650)", () => {
       mine = withMainsLaneSigns(boxes);
     });
     expect(mine).toBe(17); // twelve warnings, four chevron boards and the gauge
-    expect([now.colliders, now.colliderHash]).toEqual([919, '23e069f8']); // main's were 862 and d3319881 before the hedge and the other signs moved round the passing places (#1744, #1751, #1745, #1752); df852467 before the gates' ground was graded (#1749)
+    expect([now.colliders, now.colliderHash]).toEqual([919, 'ecbea717']); // main's were 862 and d3319881 before the hedge and the other signs moved round the passing places (#1744, #1751, #1745, #1752); df852467 before the gates' ground was graded (#1749)
   });
 });
 
@@ -628,9 +628,9 @@ describe("Back Lane's hedge, trees and signs round its passing places (#1744, #1
 
   const HEDGE_HALF = 1.3; // hedgeSolid.ts `HEDGE_SOLID_HALF`, the half thickness of no other box of these builders'
   const SIGN_POST = 0.07;
-  // f9ab680d since #1749 graded the ground at its gates: a1edf6fe with the ten gateposts at their old heights.
+  // 0429be28 since #1749 graded the ground at its gates: a1edf6fe with the ten gateposts at their old heights.
   // Main's own, counted the same way, but for Back Lane's: f8ac5494 there, as one tree in the hedge, 675 m along where it starts to swing out, stands a centimetre further out with it.
-  const LEFT = { buildBackLaneProps: [84, 'f9ab680d', 0.8302248258425154], buildMoorProps: [355, '61a9d7f0', 0.26137244027235773], buildARoadProps: [35, '8a7f2d2c', 0.3628073603499749] };
+  const LEFT = { buildBackLaneProps: [84, '0429be28', 0.8302248258425154], buildMoorProps: [355, '61a9d7f0', 0.26137244027235773], buildARoadProps: [35, '8a7f2d2c', 0.3628073603499749] };
   it.each(Object.entries(LEFT))('are all the colliders that moved: without the hedge boxes and the sign posts, every one of %s is main\'s, in its order, and no chance drawn is another\'s', (name, main) => {
     const chance = streamFor(name);
     const now = built(name, (_scene, boxes) => boxes.splice(0, boxes.length, ...boxes.filter((b) => b[5] !== HEDGE_HALF && b[3] !== SIGN_POST)), chance);
