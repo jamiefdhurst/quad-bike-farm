@@ -50,7 +50,7 @@ describe('the river\'s steep banks (#563)', () => {
       for (const section of run.filter(whole)) {
         const [x, y] = section[BANK_LINE];
         expect(Math.abs(y - levelAt(x)), 'the line at the water').toBeLessThan(0.02);
-        expect(section[BANK_LINE - 1][1]).toBeLessThan(levelAt(x) - 0.03);
+        expect(section[BANK_LINE - 1][1]).toBeLessThan(levelAt(x) - 0.1);
         for (const [, up] of section.slice(BANK_LINE + 1)) expect(up).toBeGreaterThan(levelAt(x) + 0.02);
       }
       for (let i = 1; i + 1 < run.length; i++) for (const dx of [-0.25, 0, 0.25]) {
@@ -87,10 +87,8 @@ describe('the river\'s steep banks (#563)', () => {
     }
   });
 
-  it('cover the bed of the shallows beside them, where the old corner of a bank showed through the water', () => {
-    for (const run of runs) for (const section of run.filter(whole)) for (const [x, y, z] of section.slice(0, BANK_LINE)) {
-      expect(y, `the bed at ${x}, ${z}`).toBeGreaterThan(Math.min(surface(x, z), levelAt(x) - 0.05));
-    }
+  it('go down into the bed close by their line, with no foot to show through the shallows', () => {
+    for (const run of runs) for (const section of run) for (const [x, , z] of section.slice(0, BANK_LINE)) expect(Math.abs(z - section[BANK_LINE][2]), `a foot at ${x}`).toBeLessThan(0.25);
   });
 
   it('bury no post of the crossing, hardly any of the stock fence, and few plants by more than their foot', () => {
