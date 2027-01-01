@@ -391,14 +391,16 @@ describe('the lane entrance\'s litter rests on something', () => {
     });
     return out;
   };
+  const TRODDEN = 0.75; // how far across the earth is drawn in to, of what it was (#1569)
   it('treads the earth round each gate post into the ground as it falls: nowhere over 2 cm proud of it, and its edge under it all the way round', () => {
     const corners = trodden(group);
     expect(corners.length).toBeGreaterThan(100);
+    expect(corners.some(({ at, i, post }) => Math.hypot(at.getX(i) - post.x, at.getZ(i) - post.z) > 0.35 * TRODDEN)).toBe(true);
     for (const { at, i, post } of corners) {
       const [x, z] = [at.getX(i), at.getZ(i)];
       const over = at.getY(i) - tile(x, z);
       expect(over, `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(0.02);
-      if (Math.hypot(x - post.x, z - post.z) > 0.35) expect(over, `its edge at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(-0.03);
+      if (Math.hypot(x - post.x, z - post.z) > 0.35 * TRODDEN) expect(over, `its edge at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(-0.03);
     }
   });
   it('leaves everything else of the entrance as it was: its colliders, all it draws but the litter, and where its stream had got to', () => {
@@ -410,7 +412,10 @@ describe('the lane entrance\'s litter rests on something', () => {
     const random = streamFor('entranceStill');
     build({ ...headlessContext(), scene, heights: farmGround, random, fixedBox: (...b) => boxes.push(fixed(b, 5)) });
     scene.getObjectByName('litter').removeFromParent();
-    for (const { at, i, post } of trodden(scene)) at.setY(i, at.getY(i) - tile(at.getX(i), at.getZ(i)) + ground(post.x, post.z) + 0.03); // laid flat and as high as it was, before it followed the ground
+    for (const { at, i, post } of trodden(scene)) { // laid flat, as high and as wide as it was, before it followed the ground (#1568) and was drawn in (#1569)
+      const [x, z] = [at.getX(i), at.getZ(i)];
+      at.setXYZ(i, post.x + (x - post.x) / TRODDEN, at.getY(i) - tile(x, z) + ground(post.x, post.z) + 0.03, post.z + (z - post.z) / TRODDEN);
+    }
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
       if (!o.isMesh) return;
