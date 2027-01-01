@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.ts';
+import { canvasTexture } from './outbuildingProps.ts';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { timberTexture, boardedWindow, addBoards, addPallet, plank } from './kits/timber.ts';
@@ -40,11 +41,63 @@ export function cabinMaterials(random: Random, wear: Random = random): CabinMate
     unit: lit({ map: paintedSteelTexture(seeded(1593), '#a3a69f', 0.3, { wear: seeded(1594), chalk: 0.25, rust: 0.25, grime: 0.8 }), roughness: 0.7, metalness: 0.2 }), // the air-con unit's case, from seeds of its own (#1593)
   };
   for (const [k, v] of Object.entries(m)) v.name = k;
-  return Object.assign(m, { relic: relicMaterials(wear) });
+  const relic = relicMaterials(wear);
+  relic.ply.map?.dispose();
+  relic.ply.map = plyTexture(seeded(1596)); // whole sheets, where the kit's timber is four planks to a tile (#1593)
+  return Object.assign(m, { relic });
 }
 
 /** m: how far off the wall the back of a board nailed over a window is, half a millimetre off the proudest of its frame (`buildWindow`). */
 const BOARDS_OUT = 0.047;
+
+/** Moves a board's piece of the timber texture along, so no two boards side by side have the same knots. */
+function shiftGrain(geo: THREE.BufferGeometry, du: number, dv: number): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
+  return geo;
+}
+
+/** A sheet of ply left in the weather, one tile the whole sheet (#1593): broad pale figure along it, fine checks, a patch let in, and damp up from its foot. */
+function plyTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = 'rgb(150,136,108)';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { // the peeled veneer's figure: long flat ovals, one inside the next
+      const [x, y, r] = [random() * w, random() * h, 50 + random() * 130];
+      ctx.strokeStyle = random() < 0.6 ? 'rgba(96,78,50,0.22)' : 'rgba(196,182,150,0.25)';
+      ctx.lineWidth = 1.5 + random() * 2.5;
+      for (let k = 1; k <= 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * k * 0.5, 4 + k * (4 + random() * 4), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 240; i++) { // checks opened along the grain
+      ctx.fillStyle = `rgba(62,50,34,${0.12 + random() * 0.25})`;
+      ctx.fillRect(random() * w, random() * h, 12 + random() * 60, 1);
+    }
+    ctx.fillStyle = 'rgba(112,92,60,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(w * (0.2 + random() * 0.6), h * (0.3 + random() * 0.4), 17, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const damp = ctx.createLinearGradient(0, h * 0.7, 0, h);
+    damp.addColorStop(0, 'rgba(66,70,48,0)');
+    damp.addColorStop(1, 'rgba(66,70,48,0.55)');
+    ctx.fillStyle = damp;
+    ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  });
+}
+
+/** Lays a sheet of ply over the whole of its texture, turned end for end when `flip`, so the two windows' sheets aren't the same. */
+function sheetGrain(geo: THREE.BufferGeometry, flip: boolean): void {
+  const [p, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')];
+  geo.computeBoundingBox();
+  const box = geo.boundingBox ?? new THREE.Box3();
+  for (let i = 0; i < p.count; i++) {
+    const u = (p.getX(i) - box.min.x) / (box.max.x - box.min.x);
+    uv.setXY(i, 0.01 + 0.98 * (flip ? 1 - u : u), 0.01 + (0.95 * (p.getY(i) - box.min.y)) / (box.max.y - box.min.y) + p.getZ(i));
+  }
+}
 
 /** Cuts a wall of boxes round its openings: `openings` is a list of [from, to, bottom, top] along the wall, `box(from, to, bottom, top)` makes one. */
 export function cutWall(
@@ -100,20 +153,23 @@ function buildWindow(
   // the ledge and short of the bars' legs.
   if (boards) {
     const ply = boards.kind === 'ply';
-    addBoards(p, m.relic, boardedWindow(m.relic, w, ply ? h - 0.03 : h, seeded(boards.seed ?? 1), { kind: boards.kind, out: BOARDS_OUT, step: 0 }), new THREE.Matrix4().makeTranslation(0, ply ? 0.014 : 0.012, 0));
+    const seed = boards.seed ?? 1;
+    const nailed = boardedWindow(m.relic, w, ply ? h - 0.03 : h, seeded(seed), { kind: boards.kind, out: BOARDS_OUT, step: 0, nails: jx });
+    nailed.list.forEach(([, geo], i) => (ply ? sheetGrain(geo, seed % 2 === 0) : shiftGrain(geo, seed * 0.17 + i * 0.37, i * 0.29)));
+    addBoards(p, m.relic, nailed, new THREE.Matrix4().makeTranslation(0, ply ? 0.014 : 0.012, 0));
   }
   if (shutter) {
     // The steel shutter, hinged on one jamb and swung right back against the wall.
     const sp = new Parts();
     const sw = w / 2 + 0.06;
     sp.box(m.trim, sw, h + 0.12, 0.03, sw / 2, 0, 0, 0, 0.6, h + 0.12);
-    sp.box(m.dark, sw - 0.1, 0.05, 0.036, sw / 2, 0.15, 0);
-    sp.box(m.dark, sw - 0.1, 0.05, 0.036, sw / 2, -0.15, 0);
-    sp.box(m.dark, 0.06, 0.12, 0.05, sw - 0.1, 0, 0);
-    for (const y of [-h / 2, 0, h / 2]) sp.rod(m.dark, [0, y - 0.05, 0.0], [0, y + 0.05, 0.0], 0.018);
+    sp.box(m.rust, sw - 0.1, 0.05, 0.036, sw / 2, 0.15, 0);
+    sp.box(m.rust, sw - 0.1, 0.05, 0.036, sw / 2, -0.15, 0);
+    sp.box(m.rust, 0.06, 0.12, 0.05, sw - 0.1, 0, 0);
+    for (const y of [-h / 2, 0, h / 2]) sp.rod(m.rust, [0, y - 0.05, 0.0], [0, y + 0.05, 0.0], 0.018);
     const hingeX = jx + 0.18; // clear of the bars' legs
     for (const y of [-h / 2, 0, h / 2]) { // each of its hinges on a lug off a plate on the wall
-      p.box(m.dark, 0.02, 0.05, 0.1, hingeX - 0.006, y, 0.049);
+      p.box(m.rust, 0.02, 0.05, 0.1, hingeX - 0.006, y, 0.049);
       p.box(m.rust, 0.06, 0.09, 0.006, hingeX - 0.006, y, 0.002, 0, 0.5);
     }
     p.merge(sp, placement(hingeX, 0, 0.1, -0.3));
@@ -139,8 +195,8 @@ function buildDoor(m: CabinMaterials): Parts {
   p.box(m.trim, w - 0.08, 0.05, 0.05, w / 2, 0.55, 0.015, 0, 0.6);
   p.box(m.bar, w - 0.11, 0.22, 0.056, w / 2, 0.14, 0.0, 0, 0.9); // the kick plate, screwed along its top and foot
   addBolts(p, m.relic.fixing, [0.09, w / 2, w - 0.09].flatMap((x): Array<[number, number, number]> => [[x, 0.05, 0.026], [x, 0.23, 0.026]]), [0, 0, 1], 0.011, { washer: false, kind: 'rivet' });
-  p.box(m.trim, 0.05, h - 0.1, 0.05, 0.04, h / 2, 0.009, 0, 0.6, h); // the stiles
-  p.box(m.trim, 0.05, h - 0.1, 0.05, w - 0.04, h / 2, 0.009, 0, 0.6, h);
+  p.box(m.trim, 0.05, 1.985, 0.05, 0.04, 0.9925, 0.009, 0, 0.6, h); // the stiles
+  p.box(m.trim, 0.05, 1.985, 0.05, w - 0.04, 0.9925, 0.009, 0, 0.6, h);
   p.add(m.sign, new THREE.PlaneGeometry(0.34, 0.2125), w / 2, 1.78, 0.0275 + 0.012);
   // The lever handle and lock plate on the free edge; a staple standing off the door by its edge, for the hasp on the frame to fold over (#1003).
   p.box(m.dark, 0.05, 0.2, 0.012, w - 0.1, 1.0, 0.035);
@@ -186,8 +242,11 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   p.rod(m.bar, [-L / 2 - 0.12, top - 0.075, W / 2 + 0.17], [L / 2 + 0.12, top - 0.075, W / 2 + 0.17], 0.045, 0.045, 8);
   for (const x of [-1.5, 0, 1.5]) p.box(m.dark, 0.02, 0.03, 0.09, x, top - 0.06, W / 2 + 0.12);
   p.rod(m.bar, [-L / 2 + 0.1, top - 0.1, W / 2 + 0.17], [-L / 2 + 0.1, 0.25, W / 2 + 0.17], 0.032, 0.032, 8);
-  for (const y of [0.6, 1.3, 2.0]) p.box(m.dark, 0.06, 0.04, 0.18, -L / 2 + 0.1, y, W / 2 + 0.09);
-  p.rod(m.bar, [-L / 2 + 0.1, 0.25, W / 2 + 0.17], [-L / 2 + 0.1, 0.1, W / 2 + 0.3], 0.032, 0.032, 8);
+  for (const y of [0.6, 1.3, 2.0]) { // each clip a band round the pipe on a stay from the corner post
+    p.box(m.rust, 0.02, 0.02, 0.15, -L / 2 + 0.1, y, W / 2 + 0.075, 0, 0.5);
+    p.add(m.rust, new THREE.CylinderGeometry(0.0365, 0.0365, 0.03, 10), -L / 2 + 0.1, y, W / 2 + 0.17);
+  }
+  p.rod(m.bar, [-L / 2 + 0.1, 0.26, W / 2 + 0.17], [-L / 2 - 0.04, 0.1, W / 2 + 0.19], 0.032, 0.032, 8); // its shoe turned out past the corner, clear of the chair
   p.box(m.trim, 0.5, 0.12, 0.4, -0.9, top + 0.12, -0.5, 0, 0.6);
   p.box(m.dark, 0.54, 0.03, 0.44, -0.9, top + 0.195, -0.5);
   p.rod(m.dark, [1.1, top + 0.06, -0.5], [1.1, top + 0.65, -0.5], 0.06);
@@ -195,18 +254,22 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   // The air-con unit on the left end with the stain its drain has run down the wall, a meter box and a conduit on the back, and the notices by the door.
   p.merge(buildAircon(m), placement(-L / 2, 0, 0.1, -Math.PI / 2));
   addRustStreaks(p, m.relic.streak, [
-    { x: -L / 2, y: AIRCON.arm - 0.2, z: 0.05, normal: '-x', len: 0.55, w: 0.05 },
-    ...[-1, 1].map((s) => ({ x: -L / 2, y: AIRCON.arm - 0.335, z: 0.1 + s * AIRCON.bracketX, normal: '-x', len: 0.3, w: 0.07 })),
+    { x: -L / 2, y: AIRCON.arm - 0.2, z: 0.05, normal: '-x', len: 0.42, w: 0.034 },
+    ...[-1, 1].map((s) => ({ x: -L / 2, y: AIRCON.arm - 0.335, z: 0.1 + s * AIRCON.bracketX, normal: '-x', len: 0.2, w: 0.045 })),
   ]);
-  p.box(m.plastic, 0.3, 0.4, 0.14, 1.0, 1.6, -W / 2 - 0.07, 0, 0.5);
-  p.rod(m.dark, [1.0, 1.4, -W / 2 - 0.07], [1.0, FY + 0.05, -W / 2 - 0.07], 0.02);
+  p.box(m.relic.plastic, 0.3, 0.4, 0.13, 1.0, 1.6, -W / 2 - 0.064, 0, 0.5);
+  p.box(m.relic.plastic, 0.27, 0.36, 0.02, 1.0, 1.6, -W / 2 - 0.126, 0, 0.45); // its door, with the dial's window and the lock
+  p.box(m.dark, 0.11, 0.09, 0.008, 1.0, 1.67, -W / 2 - 0.137);
+  p.wheel(m.bar, 0.013, 0.012, 1.11, 1.58, -W / 2 - 0.138, 8);
+  for (const y of [1.48, 1.72]) p.rod(m.bar, [0.866, y - 0.025, -W / 2 - 0.134], [0.866, y + 0.025, -W / 2 - 0.134], 0.007, 0.007, 6);
+  p.rod(m.bar, [1.0, 1.42, -W / 2 - 0.05], [1.0, -0.05, -W / 2 - 0.05], 0.02); // its supply, down into the ground
   // The door's frame: the surround outside, and behind the leaf a stop round all four sides, 2 cm over its edge, so no light comes past it.
   const mid = (D.y0 + D.y1) / 2;
   const tall = D.y1 - D.y0;
   p.box(m.trim, 0.064, tall + 0.03, 0.055, D.x0 - 0.036, mid + 0.012, W / 2 + 0.0225, 0, 0.6, tall + 0.03);
   p.box(m.trim, 0.064, tall + 0.03, 0.05, D.x1 + 0.036, mid + 0.012, W / 2 + 0.02, 0, 0.6, tall + 0.03);
   p.box(m.trim, 1.05, 0.06, 0.065, 1.0, D.y1 + 0.034, W / 2 + 0.0225, 0, 0.6);
-  p.box(m.bar, 1.06, 0.012, 0.065, 1.0, D.y0 - 0.002, W / 2 + 0.0235, 0, 0.5); // the threshold, over onto the top step
+  p.box(m.bar, 1.06, 0.025, 0.056, 1.0, D.y0 + 0.0045, W / 2 + 0.0285, 0, 0.5); // the threshold, over onto the top step and up over the slit under the leaf
   const stopZ = W / 2 - 0.0265 - 0.0225 - 0.002; // its face 2 mm behind the leaf's back
   for (const x of [D.x0 + 0.005, D.x1 - 0.005]) p.box(m.trim, 0.052, tall + 0.02, 0.036, x, mid, stopZ - 0.018, 0, 0.6, tall);
   for (const y of [D.y0 + 0.009, D.y1 - 0.005]) p.box(m.trim, 0.92, 0.052, 0.026, 1.0, y, stopZ - 0.017, 0, 0.6);
@@ -226,6 +289,8 @@ function buildSteps(p: Parts, m: CabinMaterials): void {
   p.rod(m.bar, [1.43, t1, z0 + 0.15], [1.43, FY + 0.9, z0 + 0.15], 0.02);
   p.rod(m.bar, [1.43, t2, z0 + 0.75], [1.43, 1.1, z0 + 0.75], 0.02);
   p.rod(m.bar, [1.43, FY + 0.9, z0 + 0.15], [1.43, 1.1, z0 + 0.75], 0.02);
+  for (const [y, z] of [[FY + 0.9, z0 + 0.15], [1.1, z0 + 0.75]] as const) p.add(m.bar, new THREE.SphereGeometry(0.0215, 8, 6), 1.43, y, z); // welded round at its corners
+  for (const [y, z] of [[t1, z0 + 0.15], [t2, z0 + 0.75]] as const) p.add(m.bar, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 10), 1.408, y, z); // and a foot plate to each post
 }
 
 /** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet. */
@@ -244,7 +309,7 @@ function buildClutter(p: Parts, m: CabinMaterials): void {
   [[0.64, 0.17, 1.9], [0.86, 0.2, 1.8], [0.71, 0.15, 1.72], [0.93, 0.14, 1.9]].forEach(([z = 0, wide = 0, long = 0], i) => {
     const over = i < 2 ? 0 : thick + 0.002; // on the two under it, along the longer's lean
     const x = L / 2 + 0.001 + (headAt(i < 2 ? long : 1.9) - foot(long)) * Math.tan(lean) + (thick / 2 + over) / Math.cos(lean);
-    p.add(m.wood, plank(thick, long, wide), x, foot(long), z, 0, 0, lean);
+    p.add(m.wood, shiftGrain(plank(thick, long, wide, 0.9), i * 0.31, i * 0.43), x, foot(long), z, 0, 0, lean);
   });
   // A pallet on the ground at the back.
   const pallet = new Parts();

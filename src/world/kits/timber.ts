@@ -620,12 +620,12 @@ export function sawnTimber(w: number, h: number, d: number, tile = 0.5): THREE.B
 /**
  * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
  * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant, each `step` further out than the last (0 where none crosses the next, so
- * every one lies flat on the frame). `mats` has
+ * every one lies flat on the frame) and nailed 5 cm in from its ends, or `nails` m either side of the middle, where the frame is. `mats` has
  * `ply`, `plank` and `fixing` (relicKit.ts `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
  * geometry, x, y, z, rx, ry, rz] each), for `addBoards` to place.
  */
 export function boardedWindow(
-  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06, step = 0.022 }: { kind?: string, out?: number, step?: number } = {},
+  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06, step = 0.022, nails: nailsAt = null }: { kind?: string, out?: number, step?: number, nails?: number | null } = {},
 ): BoardedWindow {
   const list: Board[] = [];
   const add = (m: THREE.Material, g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): number => list.push([m, g, x, y, z, rx, ry, rz]);
@@ -648,7 +648,10 @@ export function boardedWindow(
     const z = out + 0.011 + i * step; // each over the last where they cross the jambs, so none shares a plane with another
     const dx = (random() - 0.5) * 0.05;
     add(mats.plank, sawnTimber(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
-    for (const sx of [-1, 1]) nails.push([dx + sx * (len / 2 - 0.05) * Math.cos(tilt), y + sx * (len / 2 - 0.05) * Math.sin(tilt), z + 0.007]);
+    for (const sx of [-1, 1]) {
+      const along = nailsAt === null ? sx * (len / 2 - 0.05) : sx * nailsAt - dx;
+      nails.push([dx + along * Math.cos(tilt), y + along * Math.sin(tilt), z + 0.007]);
+    }
   }
   return { list, screws: nails, normal: [0, 0, 1] };
 }

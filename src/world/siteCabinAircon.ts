@@ -132,13 +132,14 @@ function addPipes(p: Parts, m: CabinMaterials): void {
     p.rod(m.bar, [x1 - 0.012, y, 0.2], [x1 + 0.05, y, 0.2], r, r, 8);
     p.rod(m.bar, [x1 + 0.036, y - 0.022, 0.2], [x1 + 0.036, y + 0.026, 0.2], r * 0.8, r * 0.8, 6);
   }
-  const into = [x1 + 0.075, Y0 - 0.16];
-  const [ix = 0, iy = 0] = into;
-  p.add(m.relic.plastic, pipe([[x1 + 0.046, Y0 + 0.165, 0.2], [x1 + 0.085, Y0 + 0.15, 0.2], [x1 + 0.09, Y0 + 0.02, 0.19], [ix, Y0 - 0.11, 0.13], [ix, iy, 0.05], [ix, iy - 0.002, -0.01]], 0.021));
-  p.add(m.relic.plastic, pipe([[x1 + 0.046, Y0 + 0.085, 0.2], [x1 + 0.068, Y0 + 0.06, 0.2], [x1 + 0.07, Y0 - 0.02, 0.185], [x1 + 0.068, Y0 - 0.1, 0.14]], 0.016));
-  p.add(m.dark, pipe([[x1 - 0.004, Y0 + 0.36, 0.17], [x1 + 0.04, Y0 + 0.35, 0.18], [x1 + 0.105, Y0 + 0.2, 0.205], [x1 + 0.113, Y0 + 0.02, 0.2], [ix + 0.012, Y0 - 0.07, 0.165], [ix, Y0 - 0.12, 0.118]], 0.007, 6));
-  for (const y of [Y0 + 0.08, Y0 - 0.02]) p.add(m.dark, new THREE.TorusGeometry(0.0235, 0.003, 4, 12).rotateX(Math.PI / 2), x1 + 0.09, y, 0.195); // the ties round it
-  p.wheel(m.dark, 0.036, 0.012, ix, iy, 0.005, 14); // the collar it goes into the wall by
+  // The two lagged pipes and the cable run down side by side, each in its own way, and back into the wall through one plate.
+  const [ax, bx, cx, iy] = [x1 + 0.096, x1 + 0.05, x1 + 0.128, Y0 - 0.16];
+  p.add(m.relic.plastic, pipe([[x1 + 0.046, Y0 + 0.165, 0.2], [ax - 0.006, Y0 + 0.155, 0.2], [ax, Y0 + 0.03, 0.195], [ax, Y0 - 0.1, 0.15], [ax, iy, 0.05], [ax, iy - 0.002, -0.01]], 0.02));
+  p.add(m.relic.plastic, pipe([[x1 + 0.03, Y0 + 0.085, 0.2], [bx - 0.002, Y0 + 0.075, 0.2], [bx, Y0 + 0.01, 0.195], [bx, Y0 - 0.1, 0.15], [bx, iy, 0.05], [bx, iy - 0.002, -0.01]], 0.017));
+  p.rod(m.bar, [x1 - 0.004, Y0 + 0.361, 0.17], [x1 + 0.016, Y0 + 0.356, 0.173], 0.014, 0.014, 8); // the gland the cable comes out through
+  p.add(m.dark, pipe([[x1 - 0.004, Y0 + 0.36, 0.17], [x1 + 0.05, Y0 + 0.345, 0.18], [cx, Y0 + 0.2, 0.2], [cx, Y0 + 0.02, 0.195], [cx, Y0 - 0.1, 0.15], [cx, iy, 0.05], [cx, iy - 0.002, -0.01]], 0.007, 6));
+  for (const y of [Y0 + 0.02, Y0 - 0.05]) p.add(m.dark, new THREE.TorusGeometry(0.023, 0.003, 4, 16).rotateX(Math.PI / 2).scale(2.2, 1, 1), x1 + 0.084, y, y > Y0 ? 0.195 : 0.177); // the ties round all three
+  p.box(m.bar, 0.15, 0.08, 0.008, x1 + 0.086, iy, 0.003, 0, 0.5); // the plate they go through
   p.add(m.dark, pipe([[-0.06, Y0, 0.19], [-0.06, Y0 - 0.05, 0.185], [-0.055, Y0 - 0.1, 0.12], [-0.05, Y0 - 0.15, 0.022], [-0.05, Y0 - 0.24, 0.016]], 0.009, 6)); // the drain, back to the wall and down it
 }
 
