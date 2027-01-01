@@ -301,9 +301,10 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
     const stone = ([x = NaN, z = NaN, size = NaN]: number[]): Footprint => ({ x, z, r: size });
     const [big, stepped] = [stones.big.map(stone), stones.stepped.map(stone)]; // nothing moved goes onto a boulder, nor stays where one was stepped to
     const standing = new Map(all.map((s) => [s, s]));
-    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0): S[] => list.map((s) => {
+    // The drums and tyres are dealt without knowing of the boulders, so one that lands in a big one steps off it too (#1593); the pallet only off one moved there.
+    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0, off = big): S[] => list.map((s) => {
       const r = Math.max(s.r, reach);
-      if (!blocked({ x: s.x, z: s.z, r }) && !stepped.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
+      if (!blocked({ x: s.x, z: s.z, r }) && !off.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
       const to = stepClear(s, (p) => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
         && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1));
       const put = to ? { ...s, ...to } : s;
@@ -311,7 +312,7 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
       return put;
     });
     debris = {
-      pallets: clear(pile.pallets, 0.85), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
+      pallets: clear(pile.pallets, 0.85, stepped), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
       tyres: clear(pile.tyres), rolledDrums: clear(pile.rolledDrums, LYING), rolledTyres: clear(pile.rolledTyres),
     };
   }
