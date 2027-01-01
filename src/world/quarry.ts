@@ -345,16 +345,6 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
   // Where each comes off the wall: the ground from 6 to 11 m on in towards the pit's middle, kept down to the floor, as a bump of the wall's foot can
   // stand across its end.
   const mouths = [roadPts, rampPts].flatMap((pts) => pts.slice(-1)).map((p) => boxed([{ ...p, ...frameAt(p.a, p.s - 6) }, { ...p, ...frameAt(p.a, p.s - 11) }]));
-  /** Where the wheels go from a road's end, for its paint: round off the wall's foot and 8 m out over the floor. */
-  const runOut = (pts: RoadPoint[]): XZ[] => pts.slice(-1).flatMap((p) => {
-    const before = pts[pts.length - 3] ?? p;
-    const len = Math.hypot(p.x - before.x, p.z - before.z) || 1;
-    return [1, 2, 3, 4].map((i) => {
-      const q = frameAt(p.a, p.s - 1 - 0.45 * i * i);
-      const on = (2 * i - 0.25 * i * i) * 0.2; // still carrying on along the road as it turns in
-      return { x: q.x + ((p.x - before.x) / len) * on, z: q.z + ((p.z - before.z) / len) * on };
-    });
-  });
   const asDealt = [[...lead, ...(dealtRoads[0] ?? []).slice(1)], dealtRoads[1] ?? []].map(boxed);
 
   /** The nearest part of one road (`{ pts, box }`) to (x, z): its distance, how far down it is there (0..1) and the metres along it. Infinity far off. */
@@ -608,7 +598,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     rect, outline, name: q.name, pit, gate, gates, way, pond, waitSpot, climb, held,
     weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, heapBuried, relaid, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
     bankAt: (x: number, z: number): number => bankAt(x, z, roadNear(x, z)),
-    polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, runOut, reachMax,
+    polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, reachMax,
     outside: (x: number, z: number): number => (outline && outlineEdges ? outsidePolygon(outline, x, z, outlineEdges) : outside(rect, x, z)),
   };
 }
