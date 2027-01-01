@@ -262,7 +262,7 @@ function buildTracks(p: Machine, m: ExcavatorMaterials): void {
         p.plain(m.rustDark, without(new THREE.BoxGeometry(0.018, h, 0.606), [0, 1, 0]).rotateZ(pt.a).translate(x, y, z));
       }
       const [lx, ly] = at(0.015, -0.05);
-      p.add(m.dark, without(without(without(new THREE.BoxGeometry(TRACK.pitch - 0.012, 0.075, i % 2 ? 0.2 : 0.186), [0, -1, 0]), [1, 0, 0]), [-1, 0, 0]), lx, ly, z, 0, 0, pt.a + 0.03); // the chain's link inside it
+      p.add(m.dark, without(without(without(new THREE.BoxGeometry(TRACK.pitch + 0.01, i % 2 ? 0.078 : 0.068, i % 2 ? 0.2 : 0.186), [0, -1, 0]), [1, 0, 0]), [-1, 0, 0]), lx, ly, z, 0, 0, pt.a); // the chain's link inside it
       for (const dz of pt.y < 0.1 ? [] : [-0.12, -0.05, 0.05, 0.12]) { // and the bolts that hold it to them, but for the run that lies on the ground
         const [x, y] = at(-0.014, 0.019);
         studs.push(new THREE.ConeGeometry(0.02, 0.016, 4, 1, true).rotateZ(Math.PI + pt.a).translate(x, y, z + dz));
@@ -395,7 +395,7 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
     p.panel(m.yellow, 0.03, 0.05, 0.54, -0.98 + s * 0.345, 2.093, -0.42);
   }
   for (let i = 0; i < 9; i++) {
-    p.plain(m.rustDark, new THREE.BoxGeometry(0.05, 0.008, 0.54).rotateZ(0.5).translate(-1.26 + i * 0.07, 2.1, -0.42));
+    p.plate(m.yellow, new THREE.BoxGeometry(0.046, 0.008, 0.54).rotateZ(0.5).translate(-1.26 + i * 0.07, 2.1, -0.42), 'small');
     p.tally('louvre');
   }
   // The exhaust: its box, its clamp, its pipe and the rain cap hung at the top; the air cleaner with its bands and its bowl.
@@ -434,7 +434,7 @@ function buildLampPot(p: Machine, m: ExcavatorMaterials, x: number, y: number, z
   pot(m.dark, 0.035, 0.065, -0.07, 0);
   pot(m.dark, 0.065, 0.065, 0, 0.03);
   pot(m.rustDark, 0.07, 0.07, 0.022, 0.034);
-  pot(m.amber, 0.056, 0.05, 0.03, 0.04);
+  pot(m.chrome, 0.056, 0.05, 0.03, 0.04); // its glass, dull over a rusted reflector
   p.box(m.dark, 0.03, 0.09, 0.05, x - 0.02, y - 0.07, z);
   p.tally('lamp');
 }
@@ -457,7 +457,9 @@ function buildCab(p: Machine, m: ExcavatorMaterials): void {
   // front; the door's pane starred and crazed; the little pane beside the door gone, a few shards on the sill; the back and the right side dirty but whole.
   const rnd = seeded(1003);
   p.add(m.cracked, brokenPaneGeometry(0.82, 1.0, rnd, { hole: [0.42, 0.56], size: 0.62 }), x1 - 0.005, 2.325, cz, 0, Math.PI / 2, 0);
-  p.add(m.glass, shardsGeometry(rnd, 16, 0.2), x1 + 0.12, 1.272, cz - 0.1);
+  for (const [stuff, n, y] of [[m.glass, 9, 1.271], [m.chrome, 8, 1.2765]] as const) { // on the ledge of deck under it, a strip 25 cm deep: some dark, some catching the light
+    p.add(stuff, shardsGeometry(seeded(n * 5), n, 0.17).scale(0.45, 1, 1.9), x1 + 0.125, y, cz);
+  }
   p.box(m.glass, 0.012, 1.0, 0.82, x0 + 0.005, 2.325, cz, 0);
   p.box(m.glass, 1.2, 1.0, 0.012, cx, 2.325, z1 - 0.005, 0);
   p.add(m.cracked, new THREE.BoxGeometry(0.86, 0.86, 0.012), 0.5, 2.35, z0 + 0.012);
@@ -497,7 +499,7 @@ function buildCab(p: Machine, m: ExcavatorMaterials): void {
   p.box(m.dark, 0.012, 0.014, 0.44, x1 + 0.016, 1.893, cz - 0.1);
   for (const z of [cz - 0.36, cz + 0.36]) buildLampPot(p, m, x1 - 0.08, 3.09, z);
   p.rod(m.dark, [x0 + 0.2, 2.97, cz - 0.15], [x0 + 0.2, 3.02, cz - 0.15], 0.085, 0.075, 14);
-  p.add(m.amber, new THREE.SphereGeometry(0.062, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.9, 1), x0 + 0.2, 3.015, cz - 0.15);
+  p.rod(m.amber, [x0 + 0.2, 3.0, cz - 0.15], [x0 + 0.2, 3.12, cz - 0.15], 0.062, 0.052, 14);
   // The seat, the levers and the console inside.
   p.box(m.rustDark, 0.2, 0.35, 0.2, 0.05, 1.975, cz);
   const cushion = (pts: ReadonlyArray<readonly [number, number]>, w: number) => p.plain(m.dark, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))),
@@ -593,10 +595,14 @@ function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
   // The boom: two box beams meeting at a bend, each with its plates top and bottom standing a little proud, filled round with a boss, then the pins.
   const box = (A: number[], B: number[], h: number, w: number, part: string) => {
     p.girder(m.yellow, A, B, h, w, zc, `${part}L`, { other: `${part}R`, ends: 'top' });
-    for (const s of [-1, 1]) p.girder(m.yellow, along(A, B, s < 0 && part === 'boom' ? 0.065 : 0.02, (s * (h + 0.012)) / 2), along(A, B, 0.98, (s * (h + 0.012)) / 2), 0.022, w + 0.036, zc, 'top', { ends: 'top' });
+    for (const s of [-1, 1]) p.girder(m.yellow, along(A, B, s < 0 && part === 'boom' ? 0.045 : 0.02, (s * (h + 0.012)) / 2), along(A, B, 0.98, (s * (h + 0.012)) / 2), 0.022, w + 0.036, zc, 'top', { ends: 'top' });
   };
   box(P0, M, 0.55, 0.46, 'foot');
   box(M, E, 0.5, 0.44, 'boom');
+  const [in1, in2] = [[P0, M], [M, E]].map(([a, b]) => Math.atan2(b[1] - a[1], b[0] - a[0]));
+  const half = (in1 - in2) / 2; // the weld across the belly, in the corner where the two bottom plates meet
+  const weld = [M[0] + Math.sin((in1 + in2) / 2) * (0.272 / Math.cos(half)), M[1] - Math.cos((in1 + in2) / 2) * (0.272 / Math.cos(half))];
+  p.rod(m.rustDark, [weld[0], weld[1], zc - 0.243], [weld[0], weld[1], zc + 0.243], 0.03, 0.03, 8);
   p.wheel(m.rustDark, 0.275, 0.42, P0[0], P0[1], zc, 18);
   p.wheel(m.rustDark, 0.275, 0.39, M[0], M[1], zc, 18);
   p.plate(m.yellow, new THREE.CylinderGeometry(0.265, 0.265, 0.5, 26).rotateX(Math.PI / 2).translate(E[0], E[1], zc), 'hoodL', { ends: 'trim' });

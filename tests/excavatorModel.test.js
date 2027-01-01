@@ -113,6 +113,19 @@ describe('the excavator\'s steel (#1592)', () => {
     }
   });
 
+  it('keeps the windscreen\'s shards on the deck, none of them out past its edge', () => {
+    for (const name of ['glass', 'chrome']) {
+      const pos = group.getObjectByName(name).geometry.getAttribute('position');
+      let n = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) < 1.27 || pos.getY(i) > 1.28 || pos.getZ(i) > -0.25) continue;
+        n++;
+        expect(pos.getX(i)).toBeLessThan(1.35);
+      }
+      expect(n, name).toBeGreaterThan(20);
+    }
+  });
+
   it('has its real fittings on its outside', () => {
     const has = group.userData.fittings;
     const least = { handrail: 5, step: 4, louvre: 20, hinge: 10, latch: 5, lamp: 4, 'lifting eye': 2, 'counterweight seam': 1, strap: 4, 'filler cap': 2, 'sight glass': 1, mirror: 1, 'hose fitting': 10, 'hose clip': 4, 'pin keeper': 16, 'grease nipple': 16, sprocket: 2 };

@@ -245,17 +245,20 @@ export function dulledRod(r: Random): THREE.CanvasTexture {
 /** A lamp's amber lens: moulded in ribs, faded, with years of dirt in them. */
 export function ribbedLens(r: Random): THREE.CanvasTexture {
   return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#8e6130';
+    ctx.fillStyle = '#a36a26';
     ctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 16) {
-      ctx.fillStyle = 'rgba(58,38,24,0.55)';
-      ctx.fillRect(x, 0, 5, h);
-      ctx.fillStyle = 'rgba(206,164,104,0.35)';
-      ctx.fillRect(x + 8, 0, 4, h);
+    for (let x = 0; x < w; x += 6) {
+      ctx.fillStyle = 'rgba(70,40,18,0.16)';
+      ctx.fillRect(x, 0, 2, h);
     }
-    for (let i = 0; i < 160; i++) {
-      ctx.fillStyle = `rgba(${r() < 0.6 ? '70,58,42' : '176,160,128'},${0.1 + r() * 0.3})`;
-      ctx.fillRect(r() * w, r() * h, 2 + r() * 9, 2 + r() * 7);
+    const rim = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.68); // dirt, thickest round the rim
+    rim.addColorStop(0, 'rgba(58,46,32,0.05)');
+    rim.addColorStop(1, 'rgba(58,46,32,0.8)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = `rgba(74,58,38,${0.1 + r() * 0.3})`;
+      ctx.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
     }
   });
 }
