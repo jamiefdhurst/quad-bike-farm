@@ -418,20 +418,19 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
   const bowlCut = (x: number, z: number): number => {
     const dx = x - pit.x;
     const dz = z - pit.z;
-    if (dx * dx + dz * dz > reachMax * reachMax) return 0;
+    if (dx * dx + dz * dz > (reachMax + WAY.over) ** 2) return 0;
     const { a, s } = polar(x, z);
     const rim = rimAt(a);
-    return s >= rim ? 0 : wayCut(x, z, pit.depth * bankShape((rim - s) / runAt(a)));
+    return Math.max(0, wayCut(x, z, s >= rim ? 0 : pit.depth * bankShape((rim - s) / runAt(a))));
   };
 
   /**
    * How far down the wall (x, z) is, 0 at the lip to 1 at the foot and more out on the floor, for what the ground is made of there: by the bowl's run,
-   * or by its depth where the climb's way has raised or cut it, so the ramp is bank and not floor.
+   * or by its depth where the climb's way has raised or cut it, so the ramp is bank and not floor, and nor is it turf where it is cut through the lip.
    */
   const bankDown = (x: number, z: number): number => {
     const { a, s } = polar(x, z);
     const u = (rimAt(a) - s) / runAt(a);
-    if (u <= 0) return u;
     const cut = pit.depth * bankShape(u);
     const now = wayCut(x, z, cut);
     return Math.abs(now - cut) < 0.05 ? u : bankDepth(clamp(now / pit.depth, 0, 1));
@@ -515,12 +514,12 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     const dx = x - pit.x;
     const dz = z - pit.z;
     let g = 0;
-    if (dx * dx + dz * dz <= (reachMax + 3) ** 2) {
+    if (dx * dx + dz * dz <= (reachMax + 2 + WAY.over) ** 2) {
       const { a, s } = polar(x, z);
       const rim = rimAt(a);
-      if (s < rim + 2) {
-        const u = bankDown(x, z);
-        g = (u >= 1 ? 0.7 : 0.7 + 0.3 * smoothstep(0.05, 0.45, u)) * (1 - smoothstep(0, 2, s - rim));
+      if (s < rim + 2 + WAY.over) {
+        const u = bankDown(x, z); // over 0 past the lip only where the climb is cut through it
+        g = (u >= 1 ? 0.7 : 0.7 + 0.3 * smoothstep(0.05, 0.45, u)) * (1 - smoothstep(0, 2, u > 0 ? 0 : s - rim));
       }
     }
     const rd = laidNear(x, z);

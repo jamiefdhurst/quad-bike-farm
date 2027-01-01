@@ -66,7 +66,7 @@ describe("the pit climb's way up the wall (#1591)", () => {
       const face = deg(heightAt(...at(26, 0)) - heightAt(...at(22, 0)), 4);
       // Still easing a metre short of 8 m from the foot, so the ramp from the floor to the face is longer than that.
       expect(deg(heightAt(...at(18, 0)) - heightAt(...at(17, 0)), 1), `${name}, 7 to 8 m up the foot`).toBeLessThan(face - 2);
-      expect(face, name).toBeGreaterThan(27);
+      expect(face, name).toBeGreaterThan(25);
     }
   });
 

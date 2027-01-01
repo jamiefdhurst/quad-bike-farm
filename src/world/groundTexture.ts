@@ -1209,9 +1209,9 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
         const z = pitBox.minZ + kz * step;
         const { a, s: dist } = quarry.polar(x, z);
         const rim = quarry.rimAt(a);
-        if (dist > rim + 2.5) continue;
+        const cut = dist > rim + 6 ? 0 : quarry.bowlCut(x, z); // the climb is cut through the lip a few metres (#1591)
+        if (dist > rim + 2.5 && cut < 0.05) continue;
         const v = hash01(S.grit, kx, kz);
-        const cut = quarry.bowlCut(x, z);
         const u = quarry.bankDown(x, z); // the climb's way as bank, where it is laid out over the floor (#1591)
         let col;
         let alpha = 0.98;

@@ -6,10 +6,11 @@ type Along = { x: number; z: number; t: number; at: number; a: number; s: number
 
 export const WAY = {
   flat: 10, // m of level floor from the START flags to the foot of the ramp, the last of the run-up
-  foot: 9, // m the foot takes to ease from the floor into the steady face
-  crest: 4, // m the top takes to ease over,
-  over: 2, // of which this much is past the lip, its edge laid back
+  foot: 8.5, // m the foot takes to ease from the floor into the steady face
+  crest: 4, // m the top takes to ease over
+  over: 4, // m past the lip that it ends, short of the FINISH flags: the edge is cut back for it, as a shorter wall is too steep for most of the quads
   verge: 1, // m level beyond the gates' width each side, where the flags stand
+  neck: 0.7, // m of that verge it gives up by the lip, to pass between the ends of the fence without moving them
   batter: 1, // m its sides fall (or rise, where it is cut into the bank) for each metre out: loose gravel's slope, a little steep
   soft: 0.8, // m the sides' edges are rounded over
   behind: 6, // m behind the START flags it reaches: floor already, so there is nothing to join there
@@ -52,7 +53,7 @@ export function climbWay({ depth, lip, gateHalf }: { depth: number; lip: number;
   }
   const angle = (lo + hi) / 2;
   const footRise = eased(WAY.foot, angle, WAY.foot);
-  const half = gateHalf + WAY.verge;
+  const halfAt = (d: number): number => gateHalf + WAY.verge - WAY.neck * clamp01((d - (end - 9)) / 4);
   const cutAt = (d: number): number => {
     if (d <= WAY.flat) return depth;
     if (d >= end) return 0;
@@ -64,10 +65,10 @@ export function climbWay({ depth, lip, gateHalf }: { depth: number; lip: number;
     angle,
     end,
     cutAt,
-    outside: (d, o) => Math.abs(o) - half - (depth - cutAt(d)) / WAY.batter,
+    outside: (d, o) => Math.abs(o) - halfAt(d) - (depth - cutAt(d)) / WAY.batter,
     join(out, way, d, o) {
       if (d < -WAY.behind) return out;
-      const beyond = Math.abs(o) - half;
+      const beyond = Math.abs(o) - halfAt(d);
       if (beyond <= 0) return way;
       const gap = out - way;
       const side = WAY.batter * beyond;
