@@ -1665,6 +1665,48 @@ export function rushModel(
   return onStem ? merge(parts) : leanNormalsUp(merge(parts), 0.9, true);
 }
 
+/**
+ * A sedge's flower stem (#2300): a three-sided rod along the line a `strip` of three pieces takes, `across` m on a side at its foot, so it is as thick from the
+ * side as from the front. One flat strip vanished from edge-on and its head hung on nothing. Plain green, off the middle of the sedge's column.
+ */
+function flowerStem({ yaw, len, across, lean, droop }: { yaw: number, len: number, across: number, lean: number, droop: number }): THREE.BufferGeometry {
+  const [u0, u1] = columnSpan('sedge');
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const at = (i: number, side: number): number[] => {
+    const { out, up } = alongStrip(len, lean, droop, 3, i / 3);
+    const r = (across / Math.sqrt(3)) * (1 - 0.3 * (i / 3));
+    const a = (side / 3) * TAU;
+    const along = out + Math.cos(a) * r;
+    return [Math.cos(yaw) * along - Math.sin(yaw) * Math.sin(a) * r, up, Math.sin(yaw) * along + Math.cos(yaw) * Math.sin(a) * r];
+  };
+  for (let i = 0; i < 3; i++) {
+    for (let side = 0; side < 3; side++) {
+      for (const [k, s] of [[i, side], [i + 1, side], [i + 1, side + 1], [i, side], [i + 1, side + 1], [i, side + 1]] as const) {
+        pos.push(...at(k, s));
+        uv.push(u0 + (u1 - u0) * (0.4 + 0.2 * (s - side)), k / 3);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A shape without the triangles that have no width, as a turned one has at a point. */
+function withoutSlivers(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.toNonIndexed();
+  const p = g.getAttribute('position');
+  const t = new THREE.Triangle();
+  const keep: number[] = [];
+  for (let i = 0; i < p.count; i += 3) if (t.setFromAttributeAndIndices(p, i, i + 1, i + 2).getArea() > 1e-9) keep.push(i, i + 1, i + 2);
+  g.setIndex(keep);
+  return g.toNonIndexed();
+}
+
 /** A sedge (#1680): a fountain of long arching yellow-green leaves from a tight base, each keeled down its middle (its column is lit one side of the keel and shaded the other), the inner ones standing up before they arch, and two or three stalks each with a drooping dark spike. */
 export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { height?: number, blades?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -1680,14 +1722,13 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
   for (let i = 0; i < n; i++) {
     const yaw = random() * Math.PI * 2;
     const h = height * (1 + random() * 0.3);
-    parts.push(strip({ yaw, len: h, width: 0.013, lean: 0.12, droop: 0.15, segs: 3, col: 'sedge', taper: 0.3 }));
-    // The flower head, a slim spike carrying on the way the stem's end is going, from just under the end of it (`strip`'s last point at this lean and droop).
-    const tip = new THREE.CylinderGeometry(0.002, 0.008, 0.09, 5);
-    tip.translate(0, 0.03, 0);
+    parts.push(flowerStem({ yaw, len: h, across: 0.011, lean: 0.12, droop: 0.15 }));
+    // The flower head, a slim spike pointed at both ends, carrying on the way the stem's end is going from just under the end of it (`alongStrip` at this lean and droop).
+    const tip = new THREE.LatheGeometry([new THREE.Vector2(0, -0.015), new THREE.Vector2(0.0085, 0.018), new THREE.Vector2(0, 0.075)], 4);
     tip.rotateZ(-0.59);
     tip.rotateY(-yaw);
     tip.translate(Math.cos(yaw) * h * 0.352, h * 0.861, Math.sin(yaw) * h * 0.352);
-    parts.push(coloured(tip, '#4a3a24'));
+    parts.push(coloured(withoutSlivers(tip), '#4a3a24'));
   }
   return leanNormalsUp(merge(parts), 0.9, true);
 }
