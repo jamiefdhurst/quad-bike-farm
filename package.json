@@ -18,11 +18,11 @@
     "@dimforge/rapier3d": "^0.21.0",
     "@dimforge/rapier3d-compat": "^0.21.0",
     "lil-gui": "^0.21.0",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "eslint": "^10.17.0",
     "eslint-plugin-import-x": "^4.20.2",
     "eslint-plugin-promise": "^7.3.0",
