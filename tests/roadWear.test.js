@@ -93,11 +93,34 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
       const start = (m) => { const p = m.geometry.getAttribute('position'); return Math.hypot((p.getX(0) + p.getX(ROAD_WEAR[id].cols - 1)) / 2 - first.x, (p.getZ(0) + p.getZ(ROAD_WEAR[id].cols - 1)) / 2 - first.z); };
       const coloured = all.filter((m) => m.isMesh && m.material.vertexColors && m.geometry.getAttribute('color') && m.material.map && Math.abs(m.material.map.repeat.x - net.road(id).halfWidth) < 1e-9);
       expect(coloured.length, id).toBeGreaterThan(0);
-      built[id] = { carriageway: coloured.sort((a, b) => start(a) - start(b))[0], tarmac: coloured, second };
+      // The carriageway is drawn in stretches sharing one set of points (`inStretches`): put together again here, in no stretch twice.
+      const at = coloured.sort((a, b) => start(a) - start(b))[0].geometry.getAttribute('position');
+      const stretches = coloured.filter((m) => m.geometry.getAttribute('position') === at);
+      const whole = new THREE.BufferGeometry().setIndex(stretches.flatMap((m) => [...m.geometry.index.array]));
+      for (const [name, a] of Object.entries(stretches[0].geometry.attributes)) whole.setAttribute(name, a);
+      const carriageway = { geometry: whole, material: stretches[0].material };
+      built[id] = { carriageway, stretches, tarmac: [carriageway, ...coloured.filter((m) => !stretches.includes(m))], second };
     }
   }, 60000);
 
   const point = (id, s, o) => { const p = pointAt(net.road(id), s); return [p.x - p.tz * o, p.z + p.tx * o]; };
+
+  it('draws each road a stretch at a time, each only where it is in view, with one set of points between them', () => {
+    for (const id of ROADS) {
+      const { stretches } = built[id];
+      expect(stretches.length, id).toBeGreaterThan(1);
+      for (const m of stretches) {
+        expect(m.frustumCulled).toBe(true);
+        const { boundingSphere, index } = m.geometry;
+        const at = m.geometry.getAttribute('position');
+        expect(boundingSphere.radius, id).toBeLessThan(330);
+        const p = new THREE.Vector3();
+        let out = 0;
+        for (let i = 0; i < index.count; i++) out = Math.max(out, p.fromBufferAttribute(at, index.getX(i)).distanceTo(boundingSphere.center) - boundingSphere.radius);
+        expect(out, id).toBeLessThan(1e-3);
+      }
+    }
+  });
 
   it('draws no two stretches of a road about 50 m apart the same, by its stones, its tone and its repairs together', () => {
     for (const id of ROADS) {

@@ -51,7 +51,7 @@ import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFi
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
 import { fordBed, laneSlows } from './laneSigns.ts';
-import { buildRoadMesh, cutHoles, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { buildRoadMesh, cutHoles, grassStripTexture, inStretches, joiningGiveWays } from './roadMesh.ts';
 import { laneDrains } from './lanePlaces.ts';
 import { drainHole } from './kits/ground.ts';
 import { fieldGatepost, laneGateMaterials } from './laneGateProps.ts';
@@ -610,7 +610,8 @@ export function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, '
   const opens = road ? junctionMouths(net, road).map((m) => ({ ...m, reach: A_ROAD_PATCH })) : [];
   const heightAt = (x: number, z: number): number => heights.heightAt(x, z);
   const own = onRoad(tarmac, road?.halfWidth ?? lane.halfWidth);
-  buildRoadMesh({ scene, road, points, heights, texture: own, joining: joiningGiveWays(net, 'lane'), mouths: opens, wear: wearOf(net, 'lane', heightAt) });
+  const [carriageway] = buildRoadMesh({ scene, road, points, heights, texture: own, joining: joiningGiveWays(net, 'lane'), mouths: opens, wear: wearOf(net, 'lane', heightAt) });
+  inStretches(carriageway);
   layTarmacOn(scene.getObjectByName('farLand'), 'lane', own); // you are turned round 15 m short of where the far land carries it on
   // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road with its edge lines
   // broken where a side road opens onto it.
@@ -620,9 +621,10 @@ export function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, '
     // Only the side a road opens on breaks its edge line there: the far one runs on past, as on a real road (#1532).
     const edgeBreaks = junctionBreaks(net, a).map((b) => ({ ...b, across: mouths.find((m) => m.from < b.s && m.to > b.s)?.side }));
     const layBy = layByOf(a, layout.aRoadFittings.layBy);
-    buildRoadMesh({
+    const [main] = buildRoadMesh({
       scene, road: { ...a, edgeBreaks, layBys: layBy ? [layBy] : [] }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture: onRoad(tarmac, a.halfWidth), mouths, wear: wearOf(net, 'aRoad', heightAt, layBy),
     });
+    inStretches(main);
   }
   const stub = net.road('streetEnd');
   if (stub) {
@@ -644,6 +646,7 @@ export function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'sc
   const bare = laneSlows(road).map(({ s, facing }) => ({ from: Math.min(s, s + 3 * facing) - 1, to: Math.max(s, s + 3 * facing) + 1 })); // scraped off where SLOW is painted
   const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: onRoad(roadTarmac(), road.halfWidth), wear: wearOf(net, 'backLane', (x, z) => heights.heightAt(x, z)) });
   cutHoles(carriageway.geometry, laneDrains(road).map((d) => ({ x: d.x, z: d.z, yaw: d.yaw, ...drainHole(-d.side) })));
+  inStretches(carriageway);
 }
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */

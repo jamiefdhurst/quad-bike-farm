@@ -498,6 +498,44 @@ export function buildRoadMesh(
   return meshes;
 }
 
+/** m a side of the squares a long road is drawn by (`inStretches`). */
+const STRETCH = 250;
+
+/**
+ * A long road's carriageway drawn by the squares of the farm it crosses, each only where it is in view: as one mesh all of it was drawn from everywhere,
+ * and its repairs with it (#1758). The stretches share the one set of points, so they cost no more graphics memory. Last of all, once nothing else is cut
+ * in it. Returns the meshes, `mesh` itself the first.
+ */
+export function inStretches(mesh: THREE.Mesh): THREE.Mesh[] {
+  const whole = mesh.geometry;
+  const index = whole.index;
+  if (!index) return [mesh];
+  const at = whole.getAttribute('position');
+  const squares = new Map<string, number[]>();
+  for (let i = 0; i < index.count; i += 3) {
+    const v = index.getX(i);
+    const key = `${Math.floor(at.getX(v) / STRETCH)},${Math.floor(at.getZ(v) / STRETCH)}`;
+    const list = squares.get(key) ?? [];
+    if (!list.length) squares.set(key, list);
+    list.push(v, index.getX(i + 1), index.getX(i + 2));
+  }
+  return [...squares.values()].map((list, n) => {
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(whole.attributes)) geometry.setAttribute(name, attribute);
+    geometry.setIndex(list);
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    for (const v of list) box.expandByPoint(p.fromBufferAttribute(at, v)); // its own points only: three's would take every stretch's
+    geometry.boundingBox = box;
+    geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const stretch = n ? mesh.clone() : mesh;
+    stretch.geometry = geometry;
+    stretch.frustumCulled = true;
+    if (n) mesh.parent?.add(stretch);
+    return stretch;
+  });
+}
+
 /**
  * A road painted into the ground whose give-way line is drawn with the road it joins: the road and its points a metre apart, and its `mouth` on the
  * road it joins, the samples between its bellmouth's outer ends and the side it opens on (1 for roadStrip's positive offsets), where that road's edge is patched.
