@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { coatMaterial, plantSnowShare, snowUniforms, PLANT_SNOW } from '../src/world/snowCoat.ts';
+import { coatMaterial, plantSnowShare, snowPlant, snowUniforms, PLANT_SNOW } from '../src/world/snowCoat.ts';
 import { coatedStandIn } from '../src/world/snowCoatView.ts';
-import { litFromAbove, plantMaterial, weedMaterial, moorPlantMaterial, treeLeafMaterial } from '../src/world/kits/nature.ts';
+import { beddingMaterial, litFromAbove, plantMaterial, weedMaterial, moorPlantMaterial, treeLeafMaterial } from '../src/world/kits/nature.ts';
+import { plantsMaterial } from '../src/world/laneGardenProps.ts';
 import { plantMaterial as woodPlantMaterial } from '../src/world/woodPlants.ts';
 
 // Snow on a plant lit by normals that are leaned up. Read as the way a leaf faces, they turned a whole weed white under the first dusting.
@@ -17,19 +18,27 @@ function compiled(material) {
 }
 const coated = (m) => coatedStandIn(m, snowUniforms());
 
+const fract = (v) => v - Math.floor(v);
+/** The coat's own noise (`snowNoise`), which bunches round its middle. */
+function noiseAt(x, y, z) {
+  const h = (a, b, c) => { const [p, q, r] = [a, b, c].map((v) => fract(v * 0.3183099 + 0.1) * 17); return fract(p * q * r * (p + q + r)); };
+  const [i, j, k] = [x, y, z].map(Math.floor);
+  const [u, v, w] = [x, y, z].map((c) => { const f = fract(c); return f * f * (3 - 2 * f); });
+  const mix = (a, b, t) => a + (b - a) * t;
+  const row = (b, c) => mix(h(i, j + b, k + c), h(i + 1, j + b, k + c), u);
+  return mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w);
+}
+const NOISE = Array.from({ length: 4000 }, (_, i) => noiseAt(3 + i * 0.37, 5 + i * 0.61, 2 + i * 0.23));
+
 /** The mean share over the noise, as it lies over a leaf that is not a top rim, or with `rim` is. */
-const mean = (o) => {
-  let sum = 0;
-  for (let i = 0; i < 100; i++) sum += plantSnowShare({ faceUp: 0, lit: 1, rim: 0, ...o, noise: (i + 0.5) / 100 });
-  return sum / 100;
-};
+const mean = (o) => NOISE.reduce((sum, noise) => sum + plantSnowShare({ faceUp: 0, lit: 1, rim: 0, ...o, noise }), 0) / NOISE.length;
 
 describe('the snow a plant holds', () => {
   it('is thin and patchy on an upright card however far its normal is leaned up, and more as the cover deepens', () => {
     expect(mean({ tops: 0 })).toBe(0);
     const thin = mean({ tops: 0.35 });
     const deep = mean({ tops: 1 });
-    expect(thin).toBeGreaterThan(0.1);
+    expect(thin).toBeGreaterThan(0.04);
     expect(thin).toBeLessThan(0.35);
     expect(deep).toBeGreaterThan(thin + 0.05);
     expect(deep).toBeLessThan(0.5); // green still shows
@@ -37,7 +46,7 @@ describe('the snow a plant holds', () => {
   it('sits on the top rims first, and lies on a leaf that is flat', () => {
     expect(mean({ tops: 0.35, rim: 1 })).toBeGreaterThan(mean({ tops: 0.35 }) * 2);
     expect(mean({ tops: 1, rim: 1 })).toBeGreaterThan(0.95);
-    expect(mean({ tops: 1, faceUp: 0.95 })).toBeGreaterThan(0.75);
+    expect(mean({ tops: 1, faceUp: 0.95 })).toBeGreaterThan(0.6);
   });
   it('leaves a trunk or a stake in the same material bare, lit as it is from the side', () => {
     expect(mean({ tops: 1, lit: 0 })).toBe(0);
@@ -46,7 +55,7 @@ describe('the snow a plant holds', () => {
 
 describe('the plant\'s snow shader', () => {
   it('is laid on every plant whose normals are leaned up or all point up, under a key of its own', () => {
-    for (const m of [weedMaterial('nettle'), moorPlantMaterial(), litFromAbove(plantMaterial()), woodPlantMaterial(null)]) {
+    for (const m of [weedMaterial('nettle'), moorPlantMaterial(), snowPlant(litFromAbove(plantMaterial())), snowPlant(woodPlantMaterial(null))]) {
       const c = coated(m);
       expect(c.customProgramCacheKey()).toMatch(/\|snowplantlambert$/);
       const fs = compiled(c).fragmentShader;
@@ -55,8 +64,8 @@ describe('the plant\'s snow shader', () => {
       expect(fs).not.toContain('float snowUp =');
     }
   });
-  it('leaves the trees\' crowns, the plain plants and a cloth lit from above with the coat they had', () => {
-    for (const m of [treeLeafMaterial('oak'), plantMaterial(), litFromAbove(new THREE.MeshStandardMaterial())]) {
+  it('leaves the trees\' crowns, the plain plants, and the gardens\' soil and a cloth lit from above with the coat they had', () => {
+    for (const m of [treeLeafMaterial('oak'), plantMaterial(), beddingMaterial(), plantsMaterial(), litFromAbove(new THREE.MeshStandardMaterial())]) {
       const c = coated(m);
       expect(c.customProgramCacheKey()).toMatch(/\|snow(lambert|standard)$/);
       expect(compiled(c).fragmentShader).toContain('float snowUp =');

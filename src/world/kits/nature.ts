@@ -19,6 +19,7 @@ import { simplifyGeometry } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
 import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
+import { snowPlant } from '../snowCoat.ts';
 
 const TAU = Math.PI * 2;
 
@@ -1127,10 +1128,10 @@ export function moorPlantAtlas(): THREE.CanvasTexture {
   return moorPage;
 }
 
-/** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. */
+/** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. The normals of what it is on are leaned up, or straight up. */
 export function moorPlantMaterial(): THREE.MeshLambertMaterial {
   const page = typeof document !== 'undefined';
-  return litFromAbove(new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  return snowPlant(litFromAbove(new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide })));
 }
 
 /** The plants' material: the atlas, cut out where it is see-through, both faces, tinted by each instance's colour and each part's vertex colour. */
@@ -1571,13 +1572,11 @@ export function tussockModel(
 
 /**
  * Lights both faces of a two-sided plant by the normals it was given (#1430), so a card's back is not lit as facing the ground and drawn near black
- * (three.js turns a back face's normal over). Those normals no longer say which way a leaf faces, so the snow coat is told to lay its snow on it as on
- * a plant (`snowPlant`, snowCoat.ts) and not by them.
+ * (three.js turns a back face's normal over). Where those normals are leaned up too, its place says so to the snow with `snowPlant`.
  */
 export function litFromAbove<T extends THREE.Material>(mat: T): T {
   mat.onBeforeCompile = (shader): void => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
   mat.customProgramCacheKey = (): string => 'litFromAbove';
-  if (mat instanceof THREE.MeshLambertMaterial) mat.userData.snowPlant = true; // (not the parasol's cloth)
   return mat;
 }
 
@@ -1592,7 +1591,8 @@ function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
     prior.call(mat, shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#ifdef USE_MAP
 {
-  float cardFacing = abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition)));
+  vec3 cardFace = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+  float cardFacing = abs(dot(cardFace, normalize(vViewPosition))) / max(length(cardFace), 1e-20);
   float cardLeaf = 0.5 + 0.5 * sin(vMapUv.x * 97.0 + vMapUv.y * 31.0) * sin(vMapUv.y * 53.0 - vMapUv.x * 41.0);
   float cardGone = mix(${(last + 0.03).toFixed(3)}, ${(first - 0.03).toFixed(3)}, cardLeaf);
   diffuseColor.a *= smoothstep(cardGone - 0.03, cardGone + 0.03, cardFacing);
@@ -1738,7 +1738,7 @@ interface Sprig {
   size: readonly [number, number]; leaves: number; lightLean?: readonly [number, number];
 }
 const SPRIG: Record<WeedKind, Sprig> = {
-  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0, lightLean: [0.02, 0.34] },
+  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0, lightLean: [0.02, 0.26] },
   dock: { col: 'dockSprig', w: 0.3, h: 1, cards: 3, light: 2, low: 0, lowV: 0, spread: 0.02, lean: [0.02, 0.12], size: [0.85, 1.05], leaves: 8 },
   grass: { col: 'grassSprig', w: 0.6, h: 0.5, cards: 10, light: 6, low: 0, lowV: 0, spread: 0.12, lean: [0.05, 0.4], size: [0.75, 1.05], leaves: 0 },
   thistle: { col: 'thistleSprig', w: 0.7, h: 0.95, cards: 7, light: 4, low: 5, lowV: 0.3, spread: 0.05, lean: [0.02, 0.2], size: [0.8, 1.05], leaves: 0 },
@@ -1800,7 +1800,7 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean, top = 1): TH
   };
   const n = light ? s.light : s.cards;
   const lean = (light && s.lightLean) || s.lean;
-  const spread = light && s.lightLean ? s.spread * 0.4 : s.spread; // close in, so the few there are cross at its heart and leave no gap through it
+  const spread = light && s.lightLean ? s.spread * 0.4 : s.spread; // close in, so the few there are cross at its heart and it is thick at the foot
   for (let i = 0; i < n; i++) {
     const at = (i / n) * TAU + random() * 0.6;
     const jitter = (random() - 0.5) * 0.4;

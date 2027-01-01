@@ -11,6 +11,7 @@ import { matrixAt } from './tiledInstances.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { ENTRANCE, type EntrancePlan, type EntranceThing } from './pitEntrance.ts';
+import { snowPlant } from './snowCoat.ts';
 
 type At = (x: number, z: number) => number;
 
@@ -155,5 +156,5 @@ export function standLitter(group: THREE.Group, plan: EntrancePlan, ground: At, 
   }
   group.add(...parts.build({ castShadow: true }).children);
   group.userData.stood = stood;
-  if (tufts.length) group.add(placeInNumbers({ geometry: tussockModel(streamFor('pitEntranceLitterTuft'), LONG_GRASS), material: litFromAbove(plantMaterial()) }, tufts, { name: 'pitEntranceLitterGrass', receiveShadow: false }));
+  if (tufts.length) group.add(placeInNumbers({ geometry: tussockModel(streamFor('pitEntranceLitterTuft'), LONG_GRASS), material: snowPlant(litFromAbove(plantMaterial())) }, tufts, { name: 'pitEntranceLitterGrass', receiveShadow: false }));
 }

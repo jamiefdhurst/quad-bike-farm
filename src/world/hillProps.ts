@@ -21,6 +21,7 @@ import { rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type 
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
+import { snowPlant } from './snowCoat.ts';
 
 /** The stream's water as the game moves it: its mesh, the frost on it and the rise after rain. */
 export interface StreamView {
@@ -377,8 +378,7 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
     else col.setHSL(0.23 + random() * 0.04, 0.35 + random() * 0.15, 0.5 + random() * 0.15);
     colors.push(col);
   }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  material.userData.snowPlant = true; // every normal points up, so the snow lies on its blades as on a plant and not by them (snowCoat.ts)
+  const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
   scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'bracken' }), 'roughDistance'));
 }
 
@@ -413,8 +413,7 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.7), s));
     colors.push(new THREE.Color().setHSL(0.15 + random() * 0.07, 0.3 + random() * 0.2, 0.7 + random() * 0.3));
   }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  material.userData.snowPlant = true; // every normal points up, so the snow lies on its blades as on a plant and not by them (snowCoat.ts)
+  const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
   scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'tussocks' }), 'roughDistance'));
 }
 

@@ -23,6 +23,7 @@ import { modelScene } from './assets.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Random } from '../core/saveData.ts';
 import type { Woods } from './woods.ts';
+import { snowPlant } from './snowCoat.ts';
 
 /** The wood as world/woods.ts builds it. */
 type Wood = NonNullable<Woods>;
@@ -234,7 +235,7 @@ function buildEdgeScrub(c: BuildContext, woods: Wood): void {
     } else thorns.push(matrixAt(x, y - 0.25, z, random() * Math.PI * 2, (1.6 + random() * 1.2) / bushSize.y));
   }
   c.scatter.bushes(models, thorns);
-  const material = plantMaterial(brambleLeafTexture(random));
+  const material = snowPlant(plantMaterial(brambleLeafTexture(random)));
   for (const turn of autumn ? [0.3, 0.75] : [0, 0.2]) {
     const mine = brambles.filter((_, i) => (i % 2 === 0) === (turn < 0.5));
     if (mine.length) scene.add(drawDistance.add(tiledInstances(brambleGeometry(random, { autumn, turn }), material, mine, { name: 'edgeBrambles' }), 'roughDistance'));

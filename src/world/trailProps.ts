@@ -13,6 +13,7 @@ import { timberTexture } from './kits/timber.ts';
 import { POST_BAND, MARKER, WAY_POST_HALF, faceYaw } from './woodPlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Woods } from './woods.ts';
+import { snowPlant } from './snowCoat.ts';
 
 export { POST_BAND, MARKER, faceYaw }; // their home is woodPlaces.ts now (#1229), where the placement list reads them
 
@@ -269,7 +270,7 @@ export function buildTrailSign(c: Omit<TrailContext, 'physics' | 'RAPIER'>, wood
     const s = 0.7 + random() * 0.5;
     fernMatrices.push(matrixAt(fx, heights.heightAt(fx, fz) - 0.03, fz, random() * 6.28, s, s * (0.8 + random() * 0.4), s));
   }
-  scene.add(drawDistance.add(tiledInstances(fernGeometry(random, { autumn, turn: autumn ? 0.25 : 0 }), plantMaterial(fernTexture(random)), fernMatrices, { name: 'ferns' }), 'roughDistance'));
+  scene.add(drawDistance.add(tiledInstances(fernGeometry(random, { autumn, turn: autumn ? 0.25 : 0 }), snowPlant(plantMaterial(fernTexture(random))), fernMatrices, { name: 'ferns' }), 'roughDistance'));
 }
 
 /**
@@ -304,8 +305,8 @@ function buildEdges({ scene, heights, random, drawDistance, autumn }: Pick<Build
       fernColors[kind].push(new THREE.Color(shade, shade, shade));
     }
   }
-  const fernMaterial = plantMaterial(fernTexture(random));
-  const brambleMaterial = plantMaterial(brambleLeafTexture(random));
+  const fernMaterial = snowPlant(plantMaterial(fernTexture(random)));
+  const brambleMaterial = snowPlant(plantMaterial(brambleLeafTexture(random)));
   const turns = autumn ? [0.25, 0.7] : [0, 0.15];
   turns.forEach((turn, kind) => {
     if (ferns[kind].length) scene.add(drawDistance.add(tiledInstances(fernGeometry(random, { autumn, turn }), fernMaterial, ferns[kind], { colors: fernColors[kind], name: 'ferns' }), 'roughDistance'));

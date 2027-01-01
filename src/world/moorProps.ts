@@ -31,6 +31,7 @@ import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { Moor } from './moor.ts';
 import type { MonthDay } from './moorCover.ts';
 import type { Road, RoadNetwork } from './roads.ts';
+import { snowPlant } from './snowCoat.ts';
 
 /** The Moor's layout, as the farm's has it. */
 type MoorPlan = FarmLayout['moor'];
@@ -288,7 +289,7 @@ function buildPlants(
 ): MoorPlants {
   // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint; the heather
   // is its old dome, by vertex colour, until #2210, and the bracken its old fronds, tinted by the day alone, until #2210 too.
-  const mats: PlantMaterials = { heather: new THREE.MeshLambertMaterial({ vertexColors: true }), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: litFromAbove(plantMaterial()), rush: litFromAbove(plantMaterial()), cotton: moorPlantMaterial() };
+  const mats: PlantMaterials = { heather: new THREE.MeshLambertMaterial({ vertexColors: true }), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;

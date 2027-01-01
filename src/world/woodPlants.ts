@@ -117,9 +117,7 @@ export function brambleLeafTexture(random: Random): THREE.CanvasTexture {
 
 /** The leaf material: lit, alpha-tested, double-sided (the back of a leaf takes the light the other way, so its underside is darker), tinted by the geometry's vertex colours. */
 export function plantMaterial(map: THREE.Texture): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
-  m.userData.snowPlant = true; // every normal points up (`finish`), so the snow is laid on its leaves and not by them (snowCoat.ts)
-  return m;
+  return new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
 }
 
 /** A BufferGeometry from flat arrays; every normal points up, so a plant is lit from above as the ground it stands in is. */
