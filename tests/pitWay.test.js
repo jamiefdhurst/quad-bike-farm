@@ -32,6 +32,12 @@ const forty = Array.from({ length: 40 }, (_, i) => {
   return { name: `seed ${(i + 1) * 7919}`, quarry, heightAt: (x, z) => quarry.groundAt(x, z, 0, 0) };
 });
 const farms = [...real, ...forty];
+/** The same farms with each pit's plant and heaps where they were first dealt, before any is moved out of the climb's way (pitClimbClear.test.js): a heap may still be dealt there. */
+const firstDealt = farms.map(({ name, quarry }) => {
+  const pit = { ...quarry.was.pit, was: undefined };
+  const q = createQuarry({ ...LAYOUT, quarry: { ...LAYOUT.quarry, pit } });
+  return { name, quarry: q, heightAt: (x, z) => q.groundAt(x, z, 0, 0) };
+});
 
 describe("the pit climb's way up the wall (#1591)", () => {
   it('is no steeper than 38 degrees over any 2 m, and never rises more than 10 degrees from one 2 m to the next', () => {
@@ -116,7 +122,7 @@ describe("the pit climb's way up the wall (#1591)", () => {
 
   it('buries a heap that was dealt in the way, and paints none of it on the ramp, and leaves the rest showing', () => {
     let under = 0;
-    for (const { name, quarry, heightAt } of farms) {
+    for (const { name, quarry, heightAt } of firstDealt) {
       const { at, of } = line(quarry);
       for (const h of quarry.pit.heaps) {
         const { d, o } = of(h);

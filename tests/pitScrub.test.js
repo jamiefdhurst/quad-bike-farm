@@ -338,8 +338,10 @@ describe('the pit in the scene (#1004)', () => {
   // The pit's stream's boxes after the big boulders (the fence, the container, the cabin, the plant, the excavator, the tyres, the drums, the dead
   // trees, the signs, the boundary), recorded on main before #1004: the relics stand where they did, though the plants now deal from their own stream.
   // Twice: on the headless stand-in stream, and on the pit's own stream as the game builds it (props.js `streamFor('buildQuarry')`).
-  const RELIC_BOXES = { count: 279, sum: 21332.53 };
-  const RELIC_BOXES_GAME = { count: 281, sum: 22173.56 };
+  // Both sums re-recorded when the pit's climb was cleared (after #1591), the counts the same: the plant, the cabin and the excavator stand 2 to 2.7 m from where they
+  // did and the rolled tyre half a metre, out of the climb's way; tests/pitHillWoodStill.test.js has the piece by piece comparison with main.
+  const RELIC_BOXES = { count: 279, sum: 20998.26 };
+  const RELIC_BOXES_GAME = { count: 281, sum: 21825.97 };
 
   it('stands every relic, the fence and the boundary where they stood', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
