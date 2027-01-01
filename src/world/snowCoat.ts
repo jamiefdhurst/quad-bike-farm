@@ -142,6 +142,76 @@ function fragBlock(pbr: boolean): string {
 }`;
 }
 
+/**
+ * How snow lies on a plant whose normals are leaned up to light it evenly (`userData.snowPlant`, set by `litFromAbove` in kits/nature.ts). Such a
+ * normal says nothing of which way a leaf faces, and read as one it turned the whole plant white. So the plant is asked three other things: whether
+ * the card itself lies flat and is seen from above, whether there is nothing over this bit of the picture (the top rim of a leaf or a flower head,
+ * where snow sits as a cap), and a patch of noise the size of a leaf. Stems have no rim over them and stay bare.
+ */
+export const PLANT_SNOW = {
+  flat: [0.4, 0.85], // the up-part of the card's own face from which snow starts to lie on all of it, and where it does
+  cap: [0.012, 0.04], // m of snow down from a leaf's top rim: the first dusting, and under full snow
+  capKeep: [0.5, 1.3], // how many of the rims hold it, against the noise: thin, and under full snow
+  patchKeep: [0.14, 0.38], // how much of the leaves' faces holds a patch, the same way
+  flatKeep: [0.1, 0.85], // and how much of a card that lies flat
+  leaf: 22, // patches a metre: a leaf or so each
+} as const;
+
+const ramp = (a: number, b: number, v: number): number => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The share of snow, 0..1, on a bit of a plant: `tops` the cover, `faceUp` the up-part of the card's own face as it is seen, `lit` that of the normal
+ * it is lit by, `rim` 1 where nothing is painted just over it, `noise` the leaf-sized noise there, 0..1. The shader's sum (`plantBlock`), for the tests.
+ */
+export function plantSnowShare({ tops, faceUp, lit, rim, noise }: { tops: number, faceUp: number, lit: number, rim: number, noise: number }): number {
+  const P = PLANT_SNOW;
+  const at = ([a, b]: readonly [number, number]): number => a + (b - a) * tops;
+  const held = (keep: number): number => 1 - ramp(keep - 0.12, keep + 0.12, noise);
+  const flat = ramp(P.flat[0], P.flat[1], faceUp) * held(at(P.flatKeep));
+  const upright = ramp(0.15, 0.5, Math.abs(lit)) * Math.max(rim * held(at(P.capKeep)), held(at(P.patchKeep)));
+  return Math.max(flat, upright) * ramp(0, 0.1, tops);
+}
+
+/** The fragment block for such a plant, in place of `fragBlock`. Nothing in it is worked out on a day without snow. */
+function plantBlock(): string {
+  const P = PLANT_SNOW;
+  const f = (v: number): string => v.toFixed(3);
+  const at = ([a, b]: readonly [number, number]): string => `mix(${f(a)}, ${f(b)}, uSnowTops)`;
+  return `#include <normal_fragment_maps>
+if (uSnowTops > 0.0 || uSnowWet > 0.0) {
+  vec3 snowPx = dFdx(vSnowPos);
+  vec3 snowPy = dFdy(vSnowPos);
+  vec3 snowFace = normalize(cross(snowPx, snowPy));
+  float snowLit = smoothstep(0.15, 0.5, abs(inverseTransformDirection(normal, viewMatrix).y));
+  float n1 = snowNoise(vSnowPos * ${f(P.leaf)});
+  float snowRim = 0.0;
+  #ifdef USE_MAP
+  {
+    // The way up the card in the picture, in metres on the plant, whichever way the picture lies on it.
+    vec3 snowUpCard = vec3(0.0, 1.0, 0.0) - snowFace * snowFace.y;
+    float xx = dot(snowPx, snowPx); float yy = dot(snowPy, snowPy); float xy = dot(snowPx, snowPy);
+    float ux = dot(snowPx, snowUpCard); float uy = dot(snowPy, snowUpCard);
+    vec2 uvX = dFdx(vMapUv); vec2 uvY = dFdy(vMapUv);
+    vec2 uvUp = (uvX * (ux * yy - uy * xy) + uvY * (uy * xx - ux * xy)) / max(xx * yy - xy * xy, 1e-14);
+    snowRim = 1.0 - smoothstep(0.2, 0.5, textureGrad(map, vMapUv + uvUp * ${at(P.cap)}, uvX, uvY).a);
+  }
+  #endif
+  float flatKeep = ${at(P.flatKeep)};
+  float capKeep = ${at(P.capKeep)};
+  float patchKeep = ${at(P.patchKeep)};
+  float snowFlat = smoothstep(${f(P.flat[0])}, ${f(P.flat[1])}, snowFace.y) * (1.0 - smoothstep(flatKeep - 0.12, flatKeep + 0.12, n1));
+  float snowCatch = max(snowRim * (1.0 - smoothstep(capKeep - 0.12, capKeep + 0.12, n1)), 1.0 - smoothstep(patchKeep - 0.12, patchKeep + 0.12, n1));
+  // Far off, where a patch is smaller than a pixel, the plant takes an even share of it in place of a sparkle.
+  snowCatch = mix(snowCatch, patchKeep, smoothstep(0.02, 0.06, max(length(snowPx), length(snowPy))));
+  float snowAmt = max(snowFlat, snowCatch * snowLit) * smoothstep(0.0, 0.1, uSnowTops);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98) * (0.92 + 0.1 * n1), snowAmt * 0.94);
+  diffuseColor.rgb *= 1.0 - 0.2 * uSnowWet * (1.0 - snowAmt);
+}`;
+}
+
 /** The shader's three uniforms, for a group of meshes that whiten together: the cover on their tops, the damp of a melt and the steepest surface that holds snow. */
 export function snowUniforms(p: SnowCoatParams = DEFAULT_SNOW_COAT_PARAMS): SnowUniforms {
   return { uSnowTops: { value: 0 }, uSnowWet: { value: 0 }, uSnowEdge: { value: p.holdEdge } };
@@ -157,6 +227,7 @@ export function coatMaterial(material: Material, uniforms: SnowUniforms, _p: Sno
   if (kind === 'other') return false;
   material.userData = material.userData ?? {};
   material.userData.snowCoat = true;
+  const plant = kind === 'lambert' && material.userData.snowPlant === true;
   const prior = material.onBeforeCompile;
   // The cache key stands for every patch before ours (three's own default is the patch function's source, which ours would hide).
   const baseKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
@@ -181,9 +252,9 @@ export function coatMaterial(material: Material, uniforms: SnowUniforms, _p: Sno
   vSnowPos = (modelMatrix * snowWp).xyz;
 }`,
       );
-    shader.fragmentShader = fs.replace('#include <common>', `#include <common>${FRAG_HEAD}`).replace('#include <normal_fragment_maps>', fragBlock(kind === 'standard'));
+    shader.fragmentShader = fs.replace('#include <common>', `#include <common>${FRAG_HEAD}`).replace('#include <normal_fragment_maps>', plant ? plantBlock() : fragBlock(kind === 'standard'));
   };
-  material.customProgramCacheKey = () => `${baseKey}|snow${kind}`;
+  material.customProgramCacheKey = () => `${baseKey}|snow${plant ? 'plant' : ''}${kind}`;
   material.needsUpdate = true;
   return true;
 }

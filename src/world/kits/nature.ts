@@ -1571,11 +1571,13 @@ export function tussockModel(
 
 /**
  * Lights both faces of a two-sided plant by the normals it was given (#1430), so a card's back is not lit as facing the ground and drawn near black
- * (three.js turns a back face's normal over).
+ * (three.js turns a back face's normal over). Those normals no longer say which way a leaf faces, so the snow coat is told to lay its snow on it as on
+ * a plant (`snowPlant`, snowCoat.ts) and not by them.
  */
 export function litFromAbove<T extends THREE.Material>(mat: T): T {
   mat.onBeforeCompile = (shader): void => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
   mat.customProgramCacheKey = (): string => 'litFromAbove';
+  if (mat instanceof THREE.MeshLambertMaterial) mat.userData.snowPlant = true; // (not the parasol's cloth)
   return mat;
 }
 

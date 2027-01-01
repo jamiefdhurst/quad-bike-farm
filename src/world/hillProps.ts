@@ -378,6 +378,7 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
     colors.push(col);
   }
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.userData.snowPlant = true; // every normal points up, so the snow lies on its blades as on a plant and not by them (snowCoat.ts)
   scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'bracken' }), 'roughDistance'));
 }
 
@@ -413,6 +414,7 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
     colors.push(new THREE.Color().setHSL(0.15 + random() * 0.07, 0.3 + random() * 0.2, 0.7 + random() * 0.3));
   }
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.userData.snowPlant = true; // every normal points up, so the snow lies on its blades as on a plant and not by them (snowCoat.ts)
   scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'tussocks' }), 'roughDistance'));
 }
 
