@@ -548,10 +548,10 @@ function paintBag(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => 
   g.fillStyle = '#dfe0dc';
   g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(72,104,150,0.5)'; // the print, bleached
-  g.font = 'bold 40px Arial';
+  g.font = 'bold 38px Arial';
   g.textAlign = 'center';
-  g.fillText('THANK', w / 2, h * 0.5);
-  g.fillText('YOU', w / 2, h * 0.5 + 40);
+  g.fillText('PLEASE', w / 2, h * 0.5);
+  g.fillText('REUSE ME', w / 2, h * 0.5 + 40);
   g.fillRect(w * 0.2, h * 0.5 + 54, w * 0.6, 7);
   for (let i = 0; i < 26; i++) { // where it lies double or hangs clear, more or less of what is behind shows
     const [x, y, r] = [rnd() * w, rnd() * h, 30 + rnd() * 70];
@@ -598,7 +598,7 @@ function paintBag(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => 
 }
 
 /** One side of a crisp packet: a plain band-and-disc print of nobody's, faded, silver along its two pinked seams, creased all over. */
-function paintPacket(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number, ground: string, second: string, back: boolean): void {
+function paintPacket(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number, ground: string, second: string, flavour: string, back: boolean): void {
   g.fillStyle = ground;
   g.fillRect(0, 0, w, h);
   if (back) { // the small print, and a panel of it
@@ -621,7 +621,7 @@ function paintPacket(g: CanvasRenderingContext2D, w: number, h: number, rnd: () 
     g.fillText('CRISPS', 0, 14);
     g.restore();
     g.font = 'bold 16px Arial';
-    g.fillText('SALT & VINEGAR', w / 2, h * 0.56);
+    g.fillText(flavour, w / 2, h * 0.56);
     for (let i = 0; i < 6; i++) { // a heap of crisps
       g.fillStyle = i % 2 ? '#dcae52' : '#c9943a';
       g.beginPath();
@@ -665,10 +665,10 @@ function drawLitter(g: CanvasRenderingContext2D, w: number, h: number): void {
   };
   g.clearRect(0, 0, w, h);
   area('bag', (aw, ah) => paintBag(g, aw, ah, rnd));
-  area('front0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', false));
-  area('back0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', true));
-  area('front1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', false));
-  area('back1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', true));
+  area('front0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', 'SALT & VINEGAR', false));
+  area('back0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', '', true));
+  area('front1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', 'SMOKY BACON', false));
+  area('back1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', '', true));
   area('can', (aw, ah) => { // its print, round it across and up it from the top down: bare metal at both ends, bleached on the side that lay to the sun
     g.fillStyle = '#b4b7b8';
     g.fillRect(0, 0, aw, ah);
@@ -687,7 +687,7 @@ function drawLitter(g: CanvasRenderingContext2D, w: number, h: number): void {
     }
     const sun = g.createLinearGradient(0, 0, aw, 0);
     sun.addColorStop(0, 'rgba(222,214,200,0.1)');
-    sun.addColorStop(0.4, 'rgba(222,214,200,0.55)');
+    sun.addColorStop(0.4, 'rgba(222,214,200,0.34)');
     sun.addColorStop(1, 'rgba(222,214,200,0.1)');
     g.fillStyle = sun;
     g.fillRect(0, 0, aw, ah);
@@ -718,12 +718,12 @@ function drawLitter(g: CanvasRenderingContext2D, w: number, h: number): void {
     film.addColorStop(1, 'rgba(120,108,78,0.32)');
     g.fillStyle = film;
     g.fillRect(0, 0, aw, ah);
-    dirty(g, aw, ah, 60, rnd);
+    dirty(g, aw, ah, 110, rnd);
   });
   area('end', (aw, ah) => { // a can's end: the pressed rings, and the mouth torn open
     g.fillStyle = '#a4a7a8';
     g.fillRect(0, 0, aw, ah);
-    for (const [r, tone] of [[46, '#c8cacb'], [41, '#74777a'], [38, '#aeb1b2']] as const) dot(g, aw / 2, ah / 2, r, tone);
+    for (const [r, tone] of [[47, '#d6d8d9'], [41, '#4c4f52'], [37, '#a9acad'], [30, '#8b8e90'], [28, '#b4b7b8']] as const) dot(g, aw / 2, ah / 2, r, tone);
     g.fillStyle = '#17181a';
     g.beginPath();
     g.ellipse(aw / 2, ah * 0.29, 13, 10, 0, 0, TAU);
@@ -801,14 +801,14 @@ const FLAT_FRONT: LeafFront = () => 0;
  * falling in folds that open towards its torn foot. +z is out of the hedge, and it lies down over the leaves (`front`).
  */
 function bagGeometry(rnd: () => number, front: LeafFront): THREE.BufferGeometry[] {
-  const [phase, sway, swing, drop] = [rnd() * TAU, (rnd() - 0.5) * 0.16, 0.7 + rnd() * 0.5, 0.42 + rnd() * 0.08];
+  const [phase, sway, swing, drop] = [rnd() * TAU, (rnd() - 0.5) * 0.16, 0.7 + rnd() * 0.5, 0.38 + rnd() * 0.06];
   const lie = (x: number, y: number): number => Math.max(-0.03, Math.min(0.12, front(x, y)));
   const film = (s: number, t: number, side: number): Vec3 => {
     const across = s * 2 - 1;
     const open = Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5);
-    const half = 0.045 + 0.115 * open - 0.045 * Math.max(0, t - 0.55);
+    const half = 0.062 + 0.1 * open - 0.02 * Math.max(0, t - 0.55);
     const x = across * half * (side > 0 ? 1 : 0.93) + sway * t * t + 0.016 * Math.sin(t * 6 + phase) * t;
-    const y = -0.07 - drop * t * (1 - 0.13 * Math.abs(across) + 0.09 * across * Math.sin(phase)) - 0.012 * (1 - t) * Math.cos(across * 3);
+    const y = -0.115 - drop * t * (1 - 0.13 * Math.abs(across) + 0.09 * across * Math.sin(phase)) - 0.012 * (1 - t) * Math.cos(across * 3);
     const fold = (0.009 + 0.013 * open) * Math.sin(s * 19 * swing + phase + t * 2.4 * across) + 0.006 * Math.sin(s * 33 + t * 11 + phase);
     const belly = 0.034 * Math.sin(Math.PI * Math.min(1, t * 1.05)) * Math.sqrt(Math.max(0, 1 - across * across)); // some air in it still
     return [x, y, 0.055 + lie(x, y) * Math.min(1, t * 2.5) + 0.02 * Math.min(1, t * 3) + side * (belly + 0.004) + fold];
@@ -818,17 +818,16 @@ function bagGeometry(rnd: () => number, front: LeafFront): THREE.BufferGeometry[
   const handle = (side: number): THREE.BufferGeometry => litterSheet(2, 8, (s, t) => {
     const a = Math.PI * t;
     const slack = Math.abs(Math.cos(a)) ** 1.6;
-    const x = side * (0.002 + 0.02 * slack) + (s - 0.5) * (0.009 + 0.036 * slack) + side * 0.012 * Math.sin(a * 2) * (1 - t);
-    return { p: [x, -0.105 + (0.113 + side * 0.004) * Math.sin(a), 0.05 + side * 0.006 * Math.sin(a) + 0.01 * Math.cos(a) * (0.3 + Math.sin(a) * 1.6) + 0.006 * Math.sin(s * 9 + side) * slack], uv: litterUv('bag', 0.4 + s * 0.2, 0.02 + (1 - slack) * 0.16), shade: t < 0.5 ? 0.93 : 0.74 };
+    const x = side * (0.003 + 0.037 * slack) + (s - 0.5) * (0.01 + 0.03 * slack) + side * 0.012 * Math.sin(a * 2) * (1 - t);
+    return { p: [x, -0.15 + (0.16 + side * 0.004) * Math.sin(a), 0.05 + side * 0.006 * Math.sin(a) + 0.01 * Math.cos(a) * (0.3 + Math.sin(a) * 1.6) + 0.006 * Math.sin(s * 9 + side) * slack], uv: litterUv('bag', 0.4 + s * 0.2, 0.02 + (1 - slack) * 0.16), shade: t < 0.5 ? 0.93 : 0.74 };
   });
-  const twig = turned([[-0.12, 0.006], [0.05, 0.005], [0.15, 0.0015]], 3, (k, s) => litterUv('twig', k / 2, s), (x, y, z) => [z + x * 0.15, y + Math.max(0, x) * 0.35, x], () => 1);
+  const twig = turned([[-0.12, 0.009], [0.06, 0.007], [0.19, 0.002]], 3, (k, s) => litterUv('twig', k / 2, s), (x, y, z) => [z + x * 0.15, y + Math.max(0, x) * 0.35, x], () => 1);
   return [sheet(1, 9, 13), sheet(-1, 7, 6), handle(-1), handle(1), twig];
 }
 
 /** A crisp packet, lying flat about the origin with its length along z: two sheets of crumpled foil sealed at one end and torn open at the other (+z), its silver inside showing there. */
-function packetGeometry(rnd: () => number): THREE.BufferGeometry[] {
+function packetGeometry(rnd: () => number, print: number): THREE.BufferGeometry[] {
   const [w, l] = [0.13, 0.18];
-  const print = rnd() < 0.5 ? 0 : 1;
   const ridges = Array.from({ length: 6 }, () => ({ a: rnd() * TAU, f: 16 + rnd() * 26, o: rnd(), d: 0.0018 + rnd() * 0.0034 }));
   const curl = (rnd() - 0.3) * 2.2;
   const crumple = (x: number, z: number): number => ridges.reduce((sum, r) => sum + r.d * (Math.abs((((x * Math.cos(r.a) + z * Math.sin(r.a)) * r.f + r.o) % 1 + 1) % 1 - 0.5) * 4 - 1), 0);
@@ -849,7 +848,7 @@ function packetGeometry(rnd: () => number): THREE.BufferGeometry[] {
 
 /** A 330 ml can, 66 mm by 115 mm, on its side along x: a rolled rim, a dished base and a tab, and either trodden flat or stove in at the waist. */
 function canGeometry(rnd: () => number, flat: boolean): THREE.BufferGeometry[] {
-  const [deep, at, twist] = [0.6 + rnd() * 0.3, 0.052 + rnd() * 0.014, rnd() * TAU];
+  const [deep, at, twist] = [0.42 + rnd() * 0.22, 0.052 + rnd() * 0.014, rnd() * TAU];
   const bend = (x: number, y: number, z: number): Vec3 => {
     const near = Math.exp(-(((x - at) / 0.02) ** 2));
     if (flat) { // the middle pressed down hard, the two ends standing up skewed
@@ -881,11 +880,11 @@ function bottleGeometry(): THREE.BufferGeometry[] {
 
 /**
  * A piece of litter about its own origin (#1568), shaped by `seed`: a can or a bottle on its side along x, trodden `flat` or only dented, a crisp packet lying with its open
- * end to +z, or a bag hanging from the origin over leaves that stand out by `front`.
+ * end to +z (its `print` 0 or 1), or a bag hanging from the origin over leaves that stand out by `front`.
  */
-export function litterGeometry(kind: LitterKind, seed: number, { flat = false, front = FLAT_FRONT }: { flat?: boolean, front?: LeafFront } = {}): THREE.BufferGeometry {
+export function litterGeometry(kind: LitterKind, seed: number, { flat = false, print = 0, front = FLAT_FRONT }: { flat?: boolean, print?: number, front?: LeafFront } = {}): THREE.BufferGeometry {
   const rnd = streamFor(`litter ${kind} ${seed}`);
-  const sheets = kind === 'bag' ? bagGeometry(rnd, front) : kind === 'packet' ? packetGeometry(rnd) : kind === 'can' ? canGeometry(rnd, flat) : bottleGeometry();
+  const sheets = kind === 'bag' ? bagGeometry(rnd, front) : kind === 'packet' ? packetGeometry(rnd, print) : kind === 'can' ? canGeometry(rnd, flat) : bottleGeometry();
   return mergeGeometries(sheets);
 }
 
@@ -1047,7 +1046,7 @@ export const KIT: Kit = {
       sample: () => texturePanel(litterMaterials().litter.map ?? new THREE.Texture()),
     },
     {
-      name: 'litterGeometry', about: 'One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles', takes: 'kind, seed, { flat: a can trodden, front: the leaves a bag lies over }',
+      name: 'litterGeometry', about: 'One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles', takes: 'kind, seed, { flat: a can trodden, print: which of two packets, front: the leaves a bag lies over }',
       kinds: LITTER_KINDS,
       sample: (kind) => {
         const geo = litterGeometry(isLitterKind(kind) ? kind : 'can', 0.8);

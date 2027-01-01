@@ -66,8 +66,11 @@ function frontOf(hedge: THREE.Object3D, plan: Pick<EntrancePlan, 'frame'>, v: nu
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** The grass round a lying piece: which way off it from the lane's side (radians) and how big, five tufts that grow into each other. */
-const TUFTS = [[0.75, 0.3], [1.7, 0.5], [2.5, 0.62], [3.5, 0.66], [4.4, 0.52]] as const;
+/** The grass round a lying piece: which way off it from the lane's side (radians), how big and how far off (m): five that grow into each other round it, and smaller ones thinning out past them. */
+const TUFTS = [
+  [0.9, 0.3, 0.13], [1.7, 0.5, 0.11], [2.5, 0.66, 0.1], [3.5, 0.58, 0.1], [4.4, 0.42, 0.12],
+  [0.3, 0.26, 0.36], [1.9, 0.4, 0.36], [2.9, 0.5, 0.42], [3.9, 0.36, 0.5], [5.2, 0.3, 0.44], [2.3, 0.3, 0.75], [3.3, 0.34, 0.85], [4.6, 0.24, 0.8],
+] as const;
 
 /** Moves `geo`, lying about its origin, to (x, z) with its lowest point just in the drawn ground under it, tilted as the ground is there and turned `yaw`. */
 function lay(geo: THREE.BufferGeometry, x: number, z: number, yaw: number, roll: number, ground: At): THREE.Vector3 {
@@ -83,7 +86,7 @@ function lay(geo: THREE.BufferGeometry, x: number, z: number, yaw: number, roll:
 }
 
 /** Hangs `l` in `hedge`, or returns null where there are no leaves for it. */
-function hang(l: EntranceThing, kind: LitterKind, plan: EntrancePlan, ground: At, hedge: THREE.Object3D): { geo: THREE.BufferGeometry, at: THREE.Vector3 } | null {
+function hang(l: EntranceThing, kind: LitterKind, print: number, plan: EntrancePlan, ground: At, hedge: THREE.Object3D): { geo: THREE.BufferGeometry, at: THREE.Vector3 } | null {
   const height = (v: number): number => {
     const foot = plan.frame.at(l.u, v);
     return ground(foot.x, foot.z) + (l.y ?? 0);
@@ -108,7 +111,7 @@ function hang(l: EntranceThing, kind: LitterKind, plan: EntrancePlan, ground: At
   const tip = l.tip ?? 0;
   if (kind === 'bag') return { geo: litterGeometry(kind, tip, { front: frontOf(hedge, plan, v, y, u, across) }).applyMatrix4(hung), at };
   // A packet is caught by its sealed end, the rest of it leaning out and down over the leaves with its print to the lane.
-  const geo = litterGeometry(kind, tip).translate(0, 0, 0.075);
+  const geo = litterGeometry(kind, tip, { print }).translate(0, 0, 0.075);
   const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.75 + tip * 0.3).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (tip - 0.5) * 1.3));
   return { geo: geo.applyQuaternion(lean).applyMatrix4(hung), at };
 }
@@ -125,22 +128,24 @@ export function standLitter(group: THREE.Group, plan: EntrancePlan, ground: At, 
   const random = streamFor('pitEntranceLitterGrass');
   hedge?.updateMatrixWorld(true);
   let from = 0;
+  let packets = 0;
   for (const l of plan.litter) {
     if (!isLitterKind(l.kind)) throw new TypeError(`no litter called ${l.kind}`);
     const snagged = (l.y ?? 0) > 0;
     const tip = l.tip ?? 0;
+    const print = l.kind === 'packet' ? packets++ % 2 : 0; // the two prints turn about
     let piece: { geo: THREE.BufferGeometry, at: THREE.Vector3 } | null;
-    if (snagged) piece = hedge ? hang(l, l.kind, plan, ground, hedge) : null;
+    if (snagged) piece = hedge ? hang(l, l.kind, print, plan, ground, hedge) : null;
     else {
-      const geo = litterGeometry(l.kind, tip, { flat: tip < 0.5 });
-      piece = { geo, at: lay(geo, l.x, l.z, l.yaw, l.kind === 'bottle' ? 0.5 : 0, ground) };
+      const geo = litterGeometry(l.kind, tip, { flat: tip < 0.5, print });
+      piece = { geo, at: lay(geo, l.x, l.z, l.yaw, l.kind === 'bottle' ? -1.1 : 0, ground) };
       // Grass grown up round it: thick behind it and at its ends, and one low tuft before it, so it is half hidden and not buried.
       const lane = Math.atan2(plan.frame.at(l.u + 1, l.v).z - l.z, plan.frame.at(l.u + 1, l.v).x - l.x);
-      for (const [turn, size] of TUFTS) {
+      for (const [turn, size, far] of TUFTS) {
         const a = lane + turn + (random() - 0.5) * 0.5;
-        const off = (l.kind === 'bottle' ? 0.13 : 0.09) + random() * 0.05;
+        const off = far * (0.85 + random() * 0.3) + (l.kind === 'bottle' ? 0.05 : 0);
         const [x, z] = [l.x + Math.cos(a) * off, l.z + Math.sin(a) * off];
-        tufts.push(matrixAt(x, drawnGround(ground, x, z) - 0.015, z, random() * Math.PI * 2, size * (0.85 + random() * 0.3)));
+        tufts.push(matrixAt(x, drawnGround(ground, x, z) - 0.05 * size, z, random() * Math.PI * 2, size * (0.85 + random() * 0.3)));
       }
     }
     if (!piece) continue;
@@ -149,7 +154,7 @@ export function standLitter(group: THREE.Group, plan: EntrancePlan, ground: At, 
     stood.push({ kind: l.kind, snagged, at: piece.at, from, count });
     from += count;
   }
-  group.add(...parts.build({ castShadow: false }).children);
+  group.add(...parts.build({ castShadow: true }).children);
   group.userData.stood = stood;
   if (tufts.length) group.add(placeInNumbers({ geometry: weedModel('grass', streamFor('pitEntranceLitterTuft'), { light: true, top: 0.55 }), material: weedMaterial('grass') }, tufts, { name: 'pitEntranceLitterGrass', receiveShadow: false }));
 }

@@ -498,7 +498,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `buddleiaMaterials` | A buddleia's one material: the page its leafy shoots, purple flower heads, brown seed heads and bark are painted on | nothing |  |  | 1 | 288 | 1 | 1 |
 | `addBuddleia` | A buddleia bush: arching canes thick with shoots of long grey-green leaves, purple flower heads at their ends and some gone over to brown | parts, materials, x, y, z, height, random |  |  | 1 | 1,606 | 1 | 1 |
 | `litterMaterials` | The litter's one material: the page its cans, packets, bags and bottles are all painted on | nothing |  |  | 1 | 2 | 1 | 1 |
-| `litterGeometry` | One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles | kind, seed, { flat: a can trodden, front: the leaves a bag lies over } | can, packet, bag, bottle |  | 1 | 294 | 1 | 1 |
+| `litterGeometry` | One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles | kind, seed, { flat: a can trodden, print: which of two packets, front: the leaves a bag lies over } | can, packet, bag, bottle |  | 1 | 294 | 1 | 1 |
 | `drapeGeometry` | A drape over the ground along a way, with a skirt down into the ground along its edges, for a broken surface; here 6 m long and 4 m wide | rows [{ u, left, right }], { frame, groundY, lift, dip, cols, uvOf, skirt, endSkirt } |  |  | 1 | 200 | 1 | 1 |
 | `tarmacChunkGeometry` | A loose lump of broken tarmac with a ragged outline, about `size` m across and 4 cm thick | size, shape 0..1 |  |  | 1 | 52 | 1 | 1 |
 
