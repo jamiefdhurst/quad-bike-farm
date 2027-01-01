@@ -242,12 +242,13 @@ export function excavatorGrowth(random: () => number): Weed[] {
   const spread = (kind: string, s: number): number => 0.62 * (kind === 'dock' ? 0.25 : 0.2) * s; // how far most of it reaches
   for (const side of [-1, 1]) {
     for (let i = 0; i < 9; i++) { // against the outside of the track
-      const [x, t, s, yaw] = [r(-1.9, 1.9), random(), r(0.8, 1.4), random() * TAU];
+      const [x, t, size, yaw] = [r(-1.9, 1.9), random(), r(0.8, 1.4), random() * TAU];
       const kind = random() < 0.75 ? 'grass' : 'dock';
+      const s = kind === 'dock' ? Math.min(size, 1) : size; // a dock's spire is 0.9 m, and the lowest step hangs just over that
       out.push({ x, z: side * (1.33 + spread(kind, s) + t * 0.08), s, yaw, kind });
     }
     for (let i = 0; i < 5; i++) { // in the gap between the tracks
-      const [x, t, s, yaw] = [r(-1.6, 1.6), random(), r(0.8, 1.3), random() * TAU];
+      const [x, t, s, yaw] = [r(-1.6, 1.6), random(), Math.min(r(0.8, 1.3), 1.05), random() * TAU]; // no taller than the belly over it
       out.push({ x, z: side * (0.67 - spread('grass', s) - t * 0.2), s, yaw, kind: 'grass' });
     }
     for (let i = 0; i < 4; i++) { // up through the loop itself

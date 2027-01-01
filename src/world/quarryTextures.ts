@@ -1,6 +1,6 @@
-// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, faded digger paint, the cabin's cladding, the hazard signs and the drums,
+// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, the cabin's cladding, the hazard signs and the drums,
 // and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
-// drums, rust streaks, cracked glass, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
+// drums, rust streaks, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
 
 import { canvasTexture } from './outbuildingProps.ts';
 import type { CanvasTexture } from 'three';

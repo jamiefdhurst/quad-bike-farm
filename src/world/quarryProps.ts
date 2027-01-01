@@ -480,7 +480,7 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
     }
   }
 
-  // The excavator: beside the plant's hopper with its bucket by the rim, if the plant has room for it, and if not on the floor where the first road
+  // The excavator: beside the plant's hopper with its bucket down on the pad, if the plant has room for it, and if not on the floor where the first road
   // comes down (on its side away from the climb wall's foot), nose to the wall.
   {
     const { at, turn } = deal.excavator;

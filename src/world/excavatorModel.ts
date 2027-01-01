@@ -326,7 +326,7 @@ function buildCover(p: Machine, m: ExcavatorMaterials, x0: number, x1: number, s
 /** A tank on the deck's right side from x0 to x1: its rounded shell, its seams, two straps with their bolts, its cap on a neck, and a sight glass if `glass`. */
 function buildTank(p: Machine, m: ExcavatorMaterials, x0: number, x1: number, glass: boolean): void {
   const [cx, w, z] = [(x0 + x1) / 2, x1 - x0, 1.07];
-  p.slab(m.orange, [[x0, 1.265], [x1, 1.265], [x1, 1.86], [x0, 1.86]], 0.3, z, 'tank', { bevel: 0.03 });
+  p.slab(m.orange, [[x0, 1.265], [x1, 1.265], [x1, 1.86], [x0, 1.86]], 0.3, z, glass ? 'tank' : 'side', { bevel: 0.03 });
   for (const x of [x0 + 0.1, x1 - 0.1]) {
     p.box(m.dark, 0.04, 0.63, 0.012, x, 1.57, 1.222);
     p.box(m.dark, 0.046, 0.012, 0.326, x, 1.864, z);
@@ -343,7 +343,7 @@ function buildTank(p: Machine, m: ExcavatorMaterials, x0: number, x1: number, gl
     for (const y of [1.455, 1.705]) p.rod(m.rustDark, [cx, y, 1.222], [cx, y, 1.258], 0.02, 0.02, 8);
     p.tally('sight glass');
   } else {
-    p.box(m.rustDark, w * 0.3, 0.1, 0.012, cx, 1.6, 1.221); // a maker's plate, long since unreadable
+    p.box(m.chrome, w * 0.3, 0.1, 0.012, cx, 1.6, 1.221); // a maker's plate, its stamping long since unreadable
     p.rod(m.rustDark, [cx, 1.29, 1.2], [cx, 1.29, 1.25], 0.022, 0.022, 6); // the drain plug
   }
 }
@@ -536,7 +536,8 @@ function buildBucket(out: Machine, m: ExcavatorMaterials, S: readonly number[], 
   const side = [...back.map(([u, v]) => [u, Math.max(v, SOLE + 0.009)]), [0.155, -0.8], [0.09, -0.45]]; // and back up the cut of its mouth
   for (const s of [-1, 1]) {
     p.extrude(m.rustDark, side, 0.03, 0, 0, zc + s * 0.52);
-    p.extrude(m.dark, [[0.045, SOLE + 0.012], [0.24, SOLE + 0.012], [0.29, -0.82], [0.18, -0.74], [0.135, -0.84]], 0.02, 0, 0, zc + s * 0.541); // the side cutter bolted on its front edge
+    p.extrude(m.rustDark, [[0.045, SOLE + 0.012], [0.24, SOLE + 0.012], [0.29, -0.82], [0.18, -0.74], [0.135, -0.84]], 0.02, 0, 0, zc + s * 0.541); // the side cutter bolted on its front edge
+    for (const [u, v] of [[0.15, -1.17], [0.18, -1.02], [0.21, -0.87]]) p.add(m.dark, new THREE.ConeGeometry(0.024, 0.014, 6, 1, true).rotateX((s * Math.PI) / 2), u, v, zc + s * 0.557);
     p.extrude(m.rustDark, [[-0.09, -0.26], [-0.11, 0.05], [-0.03, 0.12], [0.12, 0.13], [0.26, 0.22], [0.42, 0.2], [0.47, 0.08], [0.46, -0.2]], 0.04, 0, 0, zc + s * 0.215); // an ear
   }
   const plate = (A: readonly number[], B: readonly number[], t: number, w: number, z: number, inset: number, mat: THREE.Material): void => { // a plate from A to B, `inset` m in from the outline (out, if less than 0)
@@ -553,6 +554,9 @@ function buildBucket(out: Machine, m: ExcavatorMaterials, S: readonly number[], 
     const tooth = new THREE.CylinderGeometry(0.018, 0.045, 0.13, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).scale(1, 0.75, 1);
     p.add(m.dark, tooth, -0.07, SOLE + 0.0255, z);
   }
+  // What was left in it: spoil dried in the back of it and run down to one side, a few stones on it.
+  for (const [u, z, r, h] of [[0.62, -0.2, 0.3, 0.2], [0.5, 0.17, 0.27, 0.11]]) p.add(m.dark, new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r), u, SOLE + 0.022, zc + z);
+  for (const [u, z, r] of [[0.3, 0.02, 0.045], [0.36, -0.33, 0.035], [0.27, 0.36, 0.05]]) p.add(m.chrome, new THREE.OctahedronGeometry(r).scale(1.2, 0.8, 1), u, SOLE + 0.03 + r * 0.5, zc + z, 0, z * 9, 0.3);
   for (const [mat, geos] of p.byMaterial) for (const g of geos) {
     const pos = g.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -768,7 +772,7 @@ export function buildExcavator(m: ExcavatorMaterials, rest: Rest = () => 0): Exc
   const boxes = [
     [-0.3, 0.7, 0, 2.2, 0.7, 1.31], // the tracks and the deck
     [-0.9, 2.1, 0, 1.6, 0.9, 1.2], // the counterweight, hood and cab
-    [pin[0] + 0.3, 0.65, 0.35, 0.75, 0.65, 0.55], // the bucket hanging against the wall
+    [pin[0] + 0.3, 0.65, 0.35, 0.75, 0.65, 0.55], // the bucket on the ground
   ];
   return { group, boxes, ...arm };
 }

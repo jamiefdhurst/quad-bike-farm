@@ -253,7 +253,7 @@ export function skippedMakers(random: Random): PitMakers {
   };
 }
 
-/** The excavator's colliders in its frame (excavatorModel.ts `buildExcavator`), [x, z, hx, hz]: the tracks and deck, the house and cab, and the bucket by the wall. */
+/** The excavator's colliders in its frame (excavatorModel.ts `buildExcavator`), [x, z, hx, hz]: the tracks and deck, the house and cab, and the bucket. */
 export const EXCAVATOR_BOXES = [[-0.3, 0, 2.2, 1.31], [-0.9, 0, 1.6, 1.2], [5.50762, 0.35, 0.75, 0.55]];
 
 /** m: how far a danger sign at the pit's lip reaches from its post, half its board across and a little (quarryDebris.ts `buildSign`, a board 0.9 m wide). */

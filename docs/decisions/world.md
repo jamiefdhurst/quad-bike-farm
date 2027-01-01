@@ -3283,4 +3283,4 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **Built by hand:** its hinges and its mirror. The issue named `buildHinge` and `buildMirror`, which are in `src/vehicle`, above the world's layer.
 - **Rust in metres.** A tile of rust stretched along each track shoe read as the grain of a plank, so the shoes and the slew ring take their rust by size. The rams' rods are dulled and browned: clean chrome was the newest thing on it.
 - **References:** a yellow loader left at Bast House, Lancashire (Geograph 381189, on Wikimedia Commons) for the paint, and "Still life with abandoned excavator" (Commons) for the louvres, the ram hoses and the bucket.
-- **Cost:** 7,909 to 23,568 triangles in the same 9 draw calls, nothing each frame.
+- **Cost:** 7,909 to 23,708 triangles in the same 9 draw calls, nothing each frame.

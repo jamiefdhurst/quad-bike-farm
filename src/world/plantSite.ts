@@ -48,7 +48,7 @@ export const PLANT = {
   tailX: 8.9,
   headLift: 0.9, // the second conveyor's head hangs this far over the heap's top
   slopes: [19, 22, 25], // degrees the second conveyor may climb at, the gentlest tried first
-  digZ: 8.4, // the excavator's middle, out to one side of the hopper, its bucket (6.2 m from its middle) hanging by the hopper's rim
+  digZ: 8.4, // the excavator's middle, out to one side of the hopper, its bucket (5 to 6.3 m from its middle) on the pad by the hopper
 };
 
 

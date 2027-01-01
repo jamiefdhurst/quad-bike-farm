@@ -35,7 +35,7 @@ function bucketCorners(digger, from = 4.95, top = 0.9) {
 }
 
 describe('the bucket rests on what is under it (#1592)', () => {
-  it('lies on the plant\'s pad on every farm tried: nothing of it under, its teeth and its floor within 2 cm', async () => {
+  it('lies on the plant\'s pad on the eight farms tried: nothing of it under, its teeth and its floor within 2 cm', async () => {
     const { buildQuarry } = await import('../src/world/quarryProps.ts');
     let onPad = 0;
     const seeds = [0, 2, 3, 5, 9, 12, 19, 21]; // the plain layout, and the pits whose lie tips the machine most and whose pad stands highest and lowest under it
@@ -166,6 +166,9 @@ describe('what grows round the excavator\'s tracks (#1592)', () => {
       const r = seeded(seed * 31);
       for (const w of excavatorGrowth(() => (draws++, r()))) {
         const z = Math.abs(w.z);
+        const tall = { dock: 0.9, nettle: 0.8, grass: 0.45 }[w.kind] * w.s;
+        if (z > 1.2) expect(tall, `seed ${seed}: a ${w.kind} up through a step`).toBeLessThan(0.94); // the lowest step's underside
+        if (z < 0.69) expect(tall, `seed ${seed}: a ${w.kind} up through the belly`).toBeLessThan(0.5);
         const foot = 0.03; // how thick a clump is where it comes up
         const beside = z > 1.31 || z < 0.69 || Math.abs(w.x) > TRACK.half + TRACK.r + 0.07;
         if (beside) {
