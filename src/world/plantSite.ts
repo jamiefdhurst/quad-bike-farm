@@ -4,7 +4,7 @@
 // from the hopper to the heap, +z is to its right and y = 0 is the pad's top; screeningPlantModel.ts builds it there and quarryProps.ts stands it
 // on the ground, at the height `plantSite` finds.
 
-import { KEPT, inStrip, meets, stepClear, type Footprint } from './pitWay.ts';
+import { KEPT, inStrip, stepClear, type Footprint } from './pitWay.ts';
 
 type XZ = { x: number; z: number };
 
