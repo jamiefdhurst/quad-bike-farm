@@ -317,7 +317,7 @@ describe('the rebuilt small things (#1004)', () => {
     expect(model.children).toHaveLength(1);
     expect(far.children).toHaveLength(1);
     expect(tris(far.children[0].geometry)).toBeLessThan(tris(model.children[0].geometry) * 0.5);
-    const ash = new THREE.Box3().setFromObject(ashStandardModel(seeded(2), new THREE.Texture(), cards));
+    const ash = new THREE.Box3().setFromObject(ashStandardModel(seeded(2)));
     expect(ash.max.y).toBeGreaterThan(10);
     expect(ash.max.y).toBeLessThan(19);
   });
@@ -384,5 +384,135 @@ describe('the pit in the scene (#1004)', () => {
     // The field's hawthorns and birch stay in the set piece, swapped near and far tile by tile as the scattered trees are.
     expect(site.userData.treeSwap.tiles.size).toBeGreaterThan(2);
     for (const t of site.userData.treeSwap.tiles.values()) expect(t.near.length).toBe(t.far.length);
+  });
+});
+
+describe('the pit\'s trees, built again (#1569)', () => {
+  let kit;
+  let props;
+  let far;
+  beforeAll(async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    props = await import('../src/world/landmarkProps.ts');
+    far = await import('../src/world/treeFar.ts');
+    kit = (await import('../src/world/quarryProps.ts')).pitKit();
+  });
+  const geoOf = (model) => model.children[0].geometry;
+  const box = (o) => new THREE.Box3().setFromObject(o);
+  const points = (geo, from, to) => Array.from({ length: (to - from) * 3 }, (_, i) => new THREE.Vector3().fromBufferAttribute(geo.attributes.position, from * 3 + i));
+  const count = (geo) => geo.attributes.position.count / 3;
+
+  it('deals the hawthorns three shapes that differ in height, in how far they lean and in how wide they spread', () => {
+    const shapes = kit.hawthorns.map((h) => {
+      const b = box(h);
+      const solid = geoOf(h).userData.solid;
+      const leaves = points(geoOf(h), solid, count(geoOf(h)));
+      const mid = leaves.reduce((m, p) => m.add(p), new THREE.Vector3()).divideScalar(leaves.length);
+      return { tall: b.max.y, lean: Math.hypot(mid.x, mid.z), wide: (b.max.x - b.min.x + b.max.z - b.min.z) / 2 };
+    });
+    expect(shapes).toHaveLength(3);
+    for (const [i, a] of shapes.entries()) {
+      for (const b of shapes.slice(i + 1)) {
+        expect(Math.abs(a.tall - b.tall), 'height').toBeGreaterThan(0.4);
+        expect(Math.abs(a.lean - b.lean), 'lean').toBeGreaterThan(0.15);
+        expect(Math.abs(a.wide - b.wide), 'spread').toBeGreaterThan(0.4);
+      }
+    }
+  });
+
+  it('gives a place its hawthorn\'s shape from where it is, all three in the line and in the field', async () => {
+    const { hawthornShapeAt } = await import('../src/world/pitScrub.ts');
+    const line = pitTreeLine(quarry, LAYOUT.boundaries, fields.kinds).filter((t) => t.kind === 'hawthorn').map((t) => hawthornShapeAt(t.x, t.z, 3));
+    const field = quarryPlants(quarry).bushes.filter((b) => b[3] === 'hawthorn').map(([x, z]) => hawthornShapeAt(x, z, 3));
+    for (const list of [line, field]) for (const shape of [0, 1, 2]) expect(list.filter((s) => s === shape).length / list.length, `shape ${shape}`).toBeGreaterThan(0.15);
+    expect(hawthornShapeAt(203.6, -332, 3)).toBe(hawthornShapeAt(203.6, -332, 3));
+  });
+
+  it('runs a bark up the hawthorn\'s stems, and keeps its leaves off it', async () => {
+    const { HAWTHORN_PAGE } = await import('../src/world/woodPlants.ts');
+    for (const h of kit.hawthorns) {
+      const geo = geoOf(h);
+      expect(h.children[0].material.map).toBeTruthy();
+      const uv = geo.attributes.uv;
+      const solid = geo.userData.solid * 3;
+      const [us, vs] = [[], []];
+      for (let i = 0; i < solid; i++) {
+        us.push(uv.getX(i));
+        vs.push(uv.getY(i));
+      }
+      expect(Math.min(...us)).toBeGreaterThanOrEqual(HAWTHORN_PAGE.bark.u0 - 1e-6);
+      expect(Math.max(...us)).toBeLessThanOrEqual(HAWTHORN_PAGE.bark.u1 + 1e-6);
+      expect(Math.max(...us) - Math.min(...us)).toBeGreaterThan(0.08); // across the whole of it
+      expect(Math.max(...vs) - Math.min(...vs)).toBeGreaterThan(0.8); // and up it
+      for (let i = solid; i < uv.count; i++) expect(uv.getX(i)).toBeGreaterThan(HAWTHORN_PAGE.bark.u1);
+    }
+  });
+
+  it('hangs haws on the hawthorns in autumn alone, and turns their leaves', async () => {
+    const { hawthornTexture } = await import('../src/world/woodPlants.ts');
+    const { pitKit } = await import('../src/world/quarryProps.ts');
+    const reds = (haws) => {
+      const fills = [];
+      const ctx = new Proxy({}, { get: () => () => {}, set: (_, k, v) => (k === 'fillStyle' && fills.push(v), true) });
+      vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+      hawthornTexture(() => 0.4, { haws });
+      vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+      return fills.filter((c) => c === 'rgb(138,22,20)').length;
+    };
+    expect(reds(false)).toBe(0);
+    expect(reds(true)).toBeGreaterThan(20);
+    const redness = (h) => {
+      const c = geoOf(h).attributes.color;
+      let [r, g] = [0, 0];
+      for (let i = geoOf(h).userData.solid * 3; i < c.count; i++) { r += c.getX(i); g += c.getY(i); }
+      return r / g;
+    };
+    expect(redness(pitKit('autumn').hawthorns[0])).toBeGreaterThan(redness(kit.hawthorns[0]) * 1.4);
+  });
+
+  it('leaves no bough end standing bare above the ash\'s leaves', () => {
+    const geo = geoOf(kit.ash);
+    const solid = geo.userData.solid;
+    const leaves = points(geo, solid, count(geo));
+    for (const p of points(geo, 0, solid).filter((q) => q.y > 7)) {
+      const over = leaves.some((l) => l.y > p.y && Math.hypot(l.x - p.x, l.z - p.z) < 1.5);
+      expect(over, `wood at ${p.toArray().map((v) => v.toFixed(1))}`).toBe(true);
+    }
+  });
+
+  it('keeps each far tree as tall and as wide as the near one, about the same middle', () => {
+    const trees = [...kit.hawthorns.map((h) => [h, far.farSprayTree]), [kit.ash, props.farCrownTree], [kit.birch, props.farCrownTree]];
+    for (const [tree, farOf] of trees) {
+      const [a, b] = [box(tree), box(farOf(tree))];
+      const [sa, sb] = [a.getSize(new THREE.Vector3()), b.getSize(new THREE.Vector3())];
+      for (const k of ['x', 'y', 'z']) expect(Math.abs(sb[k] / sa[k] - 1), `${tree.name} ${k}`).toBeLessThan(0.1);
+      expect(a.getCenter(new THREE.Vector3()).distanceTo(b.getCenter(new THREE.Vector3()))).toBeLessThan(sa.y * 0.05);
+      const tris = (o) => o.children.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+      expect(tris(farOf(tree))).toBeLessThan(tris(tree) * 0.6);
+    }
+  });
+
+  it('a dead tree: three tiers of limbs, more of them and each finer than the last', async () => {
+    const { seeded } = await import('../src/world/propStreams.ts');
+    for (const seed of [1, 2, 3]) {
+      const { tiers } = props.deadTreeGeometry(seeded(seed), { height: 5.5, lean: 0.1 }).userData;
+      const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+      expect(tiers).toHaveLength(3);
+      for (const i of [0, 1]) {
+        expect(tiers[i + 1].length).toBeGreaterThan(tiers[i].length * 2);
+        expect(mean(tiers[i + 1])).toBeLessThan(mean(tiers[i]) * 0.7);
+      }
+    }
+  });
+
+  it('marks what its normals light, and not its shape, for the plants\' snow', () => {
+    const mats = [kit.hawthorns[0].children[0].material, kit.gorse.mat, kit.bramble.mat, kit.birch.children[0].material];
+    for (const m of mats) expect(m.userData.snowPlant).toBe(true);
+  });
+
+  it('holds a gorse and a bramble bush to their triangles', async () => {
+    const { GORSE_TRIANGLES, BRAMBLE_BUSH_TRIANGLES } = await import('../src/world/woodPlants.ts');
+    expect(count(kit.gorse.geo)).toBeLessThanOrEqual(GORSE_TRIANGLES);
+    expect(count(kit.bramble.geo)).toBeLessThanOrEqual(BRAMBLE_BUSH_TRIANGLES);
   });
 });

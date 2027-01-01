@@ -59,6 +59,10 @@ import { buildRackStrap } from '../items/rackStrap.ts';
 import { buildRound, buildLog } from '../items/woodPieces.ts';
 import { buildNotebookModel } from '../workshop/notebookModel.ts';
 import { buildManualModel } from '../workshop/manualModel.ts';
+import { pitKit } from '../world/quarryProps.ts';
+import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
+import { farSprayTree } from '../world/treeFar.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial } from '../world/kits/nature.ts';
 import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
@@ -258,6 +262,25 @@ const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: R
   { scene, world: ground(k), position: new THREE.Vector3(0, 0, 0), yaw: 0 }
 );
 
+/** `things` stood in a row along x, `apart` from each other. */
+function inARow(apart: number, things: THREE.Object3D[]): THREE.Group {
+  things.forEach((thing, i) => { thing.position.x = (i - (things.length - 1) / 2) * apart; });
+  return new THREE.Group().add(...things);
+}
+
+/** One of the pit's own trees or bushes as its field has them (quarryProps.ts `pitKit`), near or far. */
+function pitTree(k: BenchKit, kind: 'hawthorn' | 'ash' | 'birch' | 'gorse' | 'bramble', shape = 0, { season = null, far = false }: { season?: 'autumn' | null, far?: boolean } = {}): THREE.Object3D {
+  const kit = k.trace(pitKit)(season);
+  if (kind === 'gorse' || kind === 'bramble') return new THREE.Group().add(new THREE.Mesh(kit[kind].geo, kit[kind].mat));
+  if (kind === 'birch') {
+    const tree = far ? farCrownTree(kit.birch) : kit.birch;
+    tree.scale.setScalar(3);
+    return new THREE.Group().add(tree);
+  }
+  const tree = kind === 'ash' ? kit.ash : kit.hawthorns[shape] ?? kit.ash;
+  return far ? (kind === 'ash' ? farCrownTree : farSprayTree)(tree) : tree;
+}
+
 /** The barn's key board as the game hangs it, with every key the farm can have. */
 /** One of the lane's houses by its design (#1511), on flat ground facing +z: the whole house, or with `door` only what is within 1.9 m of its door, on a piece of its wall. */
 function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow' | 'gabled' | 'terrace', door = false): THREE.Group {
@@ -292,6 +315,15 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'container', (k) => k.trace(buildContainer)(containerMaterials(k.random, k.wear), k.random).group),
   piece('world', 'siteCabin', (k) => k.trace(buildCabin)(cabinMaterials(k.random, k.wear)).group),
   piece('world', 'screeningPlant', (k) => k.trace(buildScreeningPlant)(plantMaterials(k.random, k.wear), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).group),
+  // The pit's trees and scrub (#1569), in rows, as each is a single mesh: the hawthorns' three shapes, and in autumn; a hawthorn, the ash standard and the
+  // birch each beside its far version; two dead trees; the gorse and the bramble.
+  piece('world', 'pitHawthorns', (k) => inARow(7, [0, 1, 2].map((i) => pitTree(k, 'hawthorn', i)))),
+  piece('world', 'pitHawthornsAutumn', (k) => inARow(7, [0, 1, 2].map((i) => pitTree(k, 'hawthorn', i, { season: 'autumn' })))),
+  piece('world', 'pitHawthornFar', (k) => inARow(7, [false, true].map((far) => pitTree(k, 'hawthorn', 0, { far })))),
+  piece('world', 'pitAsh', (k) => inARow(16, [false, true].map((far) => pitTree(k, 'ash', 0, { far })))),
+  piece('world', 'pitBirch', (k) => inARow(4, [false, true].map((far) => pitTree(k, 'birch', 0, { far })))),
+  piece('world', 'pitDeadTrees', (k) => inARow(6, [5.5, 6.4].map((height) => new THREE.Mesh(k.trace(deadTreeGeometry)(k.seeded(height * 10), { height, lean: 0.14 }), litFromAbove(plantAtlasMaterial()))))),
+  piece('world', 'pitGorseBramble', (k) => inARow(2.6, [pitTree(k, 'gorse'), pitTree(k, 'bramble')])),
   // The orchard's houses, the neighbour's vehicles and the rolling road.
   piece('world', 'henHouse', (k) => k.trace(buildHenHouse)(k.seeded(61))),
   piece('world', 'pigArk', (k) => k.trace(buildPigArk)(k.seeded(127))),

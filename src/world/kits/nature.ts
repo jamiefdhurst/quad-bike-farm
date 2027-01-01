@@ -15,7 +15,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { canvasTexture } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
 import { stoneTexture } from './stone.ts';
-import { simplifyGeometry } from '../treeFar.ts';
+import { simplifyGeometry, sliceTriangles } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
 import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
@@ -2877,16 +2877,6 @@ export const FAR_STEM_TRIANGLES = 90;
 export const FAR_SPRAY_KEEP = 4;
 export const FAR_SPRAY_GROW = 1.95;
 
-/** Triangles `from` to `to` of a non-indexed geometry, as a geometry of their own. */
-function slice(geo: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  for (const n of Object.keys(geo.attributes)) {
-    const a = geo.getAttribute(n);
-    g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
-  }
-  return g;
-}
-
 /**
  * The far version of one of the wood's trees (#848): its stems and solid parts simplified by clustering (treeFar.ts `simplifyGeometry`, as the far
  * oak's trunk is), and one leaf spray in four grown about its middle to keep the crown's mass, in the same material, so a far tile is one draw.
@@ -2901,11 +2891,11 @@ export function farTreeModel(
   const all = geo.attributes.position.count / 3;
   // A tree that stands alone keeps its trunk as it is (`userData.trunk`, how many of its first triangles are), as simplified it can go altogether (#1490).
   const trunk: unknown = geo.userData.trunk;
-  const parts = !stems ? [] : typeof trunk === 'number' ? [slice(geo, 0, trunk)] : [simplifyGeometry(slice(geo, 0, solid), FAR_STEM_TRIANGLES).toNonIndexed()];
+  const parts = !stems ? [] : typeof trunk === 'number' ? [sliceTriangles(geo, 0, trunk)] : [simplifyGeometry(sliceTriangles(geo, 0, solid), FAR_STEM_TRIANGLES).toNonIndexed()];
   const p = new THREE.Vector3();
   const sprays: Array<{ one: THREE.BufferGeometry, centre: THREE.Vector3 }> = [];
   for (let s = solid; s + sprayTris <= all; s += sprayTris) {
-    const one = slice(geo, s, s + sprayTris);
+    const one = sliceTriangles(geo, s, s + sprayTris);
     const pos = one.attributes.position;
     const centre = new THREE.Vector3();
     for (let v = 0; v < pos.count; v++) centre.add(p.fromBufferAttribute(pos, v));

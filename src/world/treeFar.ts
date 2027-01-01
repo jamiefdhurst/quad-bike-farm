@@ -123,6 +123,42 @@ export function thinCards(geo: THREE.BufferGeometry, keep = FAR_LEAF_KEEP, grow 
   return out;
 }
 
+/** Triangles `from` to `to` of a plain list of triangles, as a geometry of their own. */
+export function sliceTriangles(geo: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const n of Object.keys(geo.attributes)) {
+    const a = geo.getAttribute(n);
+    g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
+  }
+  return g;
+}
+
+/** The box round the triangles of `geo` from number `from` on. */
+function boxFrom(geo: THREE.BufferGeometry, from: number): THREE.Box3 {
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+  const pos = geo.attributes.position;
+  for (let i = from * 3; i < pos.count; i++) box.expandByPoint(p.fromBufferAttribute(pos, i));
+  return box;
+}
+
+/**
+ * Draws the grown cards of a far tree, `far`'s triangles from number `farFrom` on, in to the box the near tree's cards fill (`near`'s from `nearFrom`), so the two
+ * are as tall and as wide as each other about the same middle and the tree doesn't jump as it changes over (#1569). Changes `far` and returns it.
+ */
+export function fitCards(far: THREE.BufferGeometry, farFrom: number, near: THREE.BufferGeometry, nearFrom: number): THREE.BufferGeometry {
+  const [was, to] = [boxFrom(far, farFrom), boxFrom(near, nearFrom)];
+  if (was.isEmpty() || to.isEmpty()) return far;
+  const scale = to.getSize(new THREE.Vector3()).divide(was.getSize(new THREE.Vector3()).max(new THREE.Vector3(1e-3, 1e-3, 1e-3)));
+  const p = new THREE.Vector3();
+  const pos = far.attributes.position;
+  for (let i = farFrom * 3; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i).sub(was.min).multiply(scale).add(to.min);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  return far;
+}
+
 /**
  * The far version of a tree model: the same meshes and materials with each opaque mesh's triangles simplified (`FAR_BARK_TRIANGLES`) and each blended
  * one thinned to cards (`thinCards`). A group, placed where `root` is, for `instanceModel` to scatter like the near one so their tiles match.
@@ -214,13 +250,11 @@ export function farBush(root: THREE.Object3D): THREE.Group {
   return group;
 }
 
-/** Triangles each mesh of a tree from the tree kit (landmarkProps.ts: the pit's birch scrub, #1004) is simplified to far away. */
-export const FAR_KIT_TRIANGLES = 140;
-
 /**
  * The far version of a tree whose stems and leaf cards are one mesh (#1004: the tree kit's hawthorn, landmarkProps.ts `hawthornModel`): the first
  * `geometry.userData.solid` triangles, the stems, simplified, and the cards after them thinned as the oak's are (`thinCards`), back in one mesh with the
- * same material, so a far tile is one draw as the near one is. A mesh without `solid` is done as `farTree` does it.
+ * same material, so a far tile is one draw as the near one is. A tree that brings its own few far stems (`geometry.userData.farStems`) keeps those, as three
+ * thin stems simplified together went altogether, and its cards are fitted to the near ones' box (`fitCards`). A mesh without `solid` is done as `farTree` does it.
  */
 export function farSprayTree(root: THREE.Object3D): THREE.Group {
   root.updateMatrixWorld(true);
@@ -231,35 +265,14 @@ export function farSprayTree(root: THREE.Object3D): THREE.Group {
     let geo: THREE.BufferGeometry;
     if (typeof solid !== 'number') geo = isLeafy(o.material, false) ? thinCards(o.geometry) : simplifyGeometry(o.geometry);
     else {
-      const part = (from: number, to: number): THREE.BufferGeometry => {
-        const g = new THREE.BufferGeometry();
-        for (const n of Object.keys(o.geometry.attributes)) {
-          const a = o.geometry.getAttribute(n);
-          g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
-        }
-        return g;
-      };
+      const part = (from: number, to: number): THREE.BufferGeometry => sliceTriangles(o.geometry, from, to);
       const all = trianglesOf(o.geometry);
-      const stems = simplifyGeometry(part(0, solid), 40).toNonIndexed();
-      geo = mergeGeometries([stems, thinCards(part(solid, all))]);
+      const light: unknown = o.geometry.userData.farStems;
+      const stems = light instanceof THREE.BufferGeometry ? light : simplifyGeometry(part(0, solid), 40).toNonIndexed();
+      const cards = part(solid, all);
+      geo = mergeGeometries([stems, fitCards(thinCards(cards), 0, cards, 0)]);
     }
     const far = new THREE.Mesh(geo, o.material);
-    far.applyMatrix4(o.matrixWorld);
-    group.add(far);
-  });
-  return group;
-}
-
-/**
- * The far version of a tree from the tree kit (#1004): its bark and its leaf clumps, both opaque, each simplified by clustering (`simplifyGeometry`),
- * which keeps the crown's outline and its vertex colours: at 70 m a clump is a few pixels and a smoothed lump reads as one.
- */
-export function farKitTree(root: THREE.Object3D): THREE.Group {
-  root.updateMatrixWorld(true);
-  const group = new THREE.Group();
-  root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const far = new THREE.Mesh(simplifyGeometry(o.geometry, FAR_KIT_TRIANGLES), o.material);
     far.applyMatrix4(o.matrixWorld);
     group.add(far);
   });

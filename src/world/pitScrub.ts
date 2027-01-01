@@ -204,6 +204,12 @@ export function pitLip(quarry: ScrubQuarry, { random = streamFor('pitLip') }: { 
   return { roots, scree };
 }
 
+/** Which of `count` shapes a hawthorn standing at (x, z) is grown in (#1569): from its own place, so the deal draws no more than it did and no tree moves. */
+export function hawthornShapeAt(x: number, z: number, count: number): number {
+  const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return Math.floor((v - Math.floor(v)) * count) % count;
+}
+
 /**
  * The tree line between the arable and the pit (#1004): along each of the field's boundaries whose other side is arable (`kinds` from the fields,
  * `boundaries` the layout's), `lineIn` m inside the fence, hawthorns every few metres with an ash or oak standard now and then and the odd gap,

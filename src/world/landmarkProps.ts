@@ -17,7 +17,9 @@ import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { leafCrown, treeLeafMaterial, twigSprays } from './kits/nature.ts';
+import { ATLAS, farTreeModel, hedgeAshModel, leafCrown, treeLeafMaterial, twigSprays, type AtlasColumn } from './kits/nature.ts';
+import { fitCards } from './treeFar.ts';
+import { HAWTHORN_PAGE } from './woodPlants.ts';
 import { limb, oakFrame, twigFrom, OAK_CARDS } from './kits/oak.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
@@ -187,126 +189,419 @@ export function sticks(random: () => number, n: number, spread: number, [shortes
   return mergeGeometries(parts);
 }
 
+/** Where a bark lies on its texture: the column from `u0` to `u1`, and up it from `v0` to `v1`, laid up a stem `every` m at a time, there and back, so no join shows. */
+export interface BarkColumn { u0: number; u1: number; v0?: number; v1?: number; every: number }
+
+/** A column of the plants' atlas as a stem's bark, kept off the column's edges. */
+const atlasBark = (col: AtlasColumn, every = 2.2, v0 = 0.01): BarkColumn => ({ u0: ATLAS[col][0] + 0.002, u1: ATLAS[col][1] - 0.002, v0, every });
+/** 0 to 1 and back to 0 as `v` goes 0 to 2, and so on. */
+const thereAndBack = (v: number): number => 1 - Math.abs((v % 2) - 1);
+
 /**
- * A crown of leafy sprays (#1004): at each of `centres` three cards about `size` m across, crossed at random, with one half of the spray texture
- * (woodPlants.ts `sprayTexture`: `half` 0 the hawthorn's, 1 the ash's), each clump its own shade of green. Two triangles a card, in order, so the far
- * version can thin them (treeFar.ts `thinCards`); the normals face up, so a crown is lit as a whole and not card by card.
+ * A stem through `points`, `radii` thick at each (#1569): one skin from end to end with no step at a bend, its bark run up it and round it there and back.
+ * `flutes` ribs stand `depth` of its radius proud and wind round it by `twist` radians a metre, as an old thorn's do. `snap` ends it in a torn splinter to one side.
+ * Non-indexed, with smooth normals and `shade` as its vertex colour.
  */
-export function crownCards(random: () => number, centres: THREE.Vector3[], size: number, half = 0): THREE.BufferGeometry {
+export function flutedStem(
+  points: THREE.Vector3[], radii: number[], bark: BarkColumn,
+  { sides = 6, flutes = 0, depth = 0, twist = 0, snap = false, shade = '#ffffff' }: { sides?: number, flutes?: number, depth?: number, twist?: number, snap?: boolean, shade?: THREE.ColorRepresentation } = {},
+): THREE.BufferGeometry {
+  const { v0 = 0.01, v1 = 0.99 } = bark;
   const pos: number[] = [];
   const uv: number[] = [];
-  const colors: number[] = [];
-  const [u0, u1] = half ? [0.505, 0.995] : [0.03, 0.495];
-  for (const p of centres) {
-    const shade = 0.92 + random() * 0.3;
-    const s = size * (0.75 + random() * 0.5);
-    for (let k = 0; k < 3; k++) {
-      const yaw = random() * TAU;
-      const tilt = (random() - 0.5) * 1.2;
-      const ax = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw)).multiplyScalar(s / 2);
-      const up = new THREE.Vector3(-Math.sin(yaw) * Math.sin(tilt), Math.cos(tilt), Math.cos(yaw) * Math.sin(tilt)).multiplyScalar(s / 2);
-      const c = [p.clone().sub(ax).sub(up), p.clone().add(ax).sub(up), p.clone().add(ax).add(up), p.clone().sub(ax).add(up)];
-      const q: Array<[number, number]> = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]];
-      for (const i of [0, 1, 2, 0, 2, 3]) {
-        const corner = c[i] ?? new THREE.Vector3(NaN, NaN, NaN);
-        pos.push(corner.x, corner.y, corner.z);
-        uv.push(...(q[i] ?? []));
-        colors.push(shade, shade, shade * 0.95);
-      }
+  const index: number[] = [];
+  let side: THREE.Vector3 | null = null;
+  let along = 0;
+  points.forEach((p, i) => {
+    const before = points[i - 1] ?? p;
+    const dir = (points[i + 1] ?? p).clone().sub(before).normalize();
+    side = side ? side.addScaledVector(dir, -side.dot(dir)).normalize() : new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? X : UP).normalize();
+    const over = new THREE.Vector3().crossVectors(dir, side);
+    along += p.distanceTo(before);
+    const r = radii[i] ?? NaN;
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * TAU;
+      const out = r * (1 + depth * Math.cos(flutes * a + twist * along));
+      const q = p.clone().addScaledVector(side, Math.cos(a) * out).addScaledVector(over, Math.sin(a) * out);
+      pos.push(q.x, q.y, q.z);
+      uv.push(bark.u0 + (bark.u1 - bark.u0) * thereAndBack((j / sides) * 2), v0 + (v1 - v0) * thereAndBack(along / bark.every));
+      const [n, ring] = [(j + 1) % sides, i * sides];
+      if (i + 1 < points.length) index.push(ring + j, ring + n, ring + sides + n, ring + j, ring + sides + n, ring + sides + j);
+      else if (snap) index.push(ring + j, ring + n, ring + sides);
     }
-  }
+    if (snap && i + 1 === points.length) {
+      const tip = p.clone().addScaledVector(dir, r * 2.4).addScaledVector(side, r * 0.7);
+      pos.push(tip.x, tip.y, tip.z);
+      uv.push((bark.u0 + bark.u1) / 2, v0 + (v1 - v0) * thereAndBack((along + r * 2.4) / bark.every));
+    }
+  });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return tinted(geo.toNonIndexed(), () => new THREE.Color(shade));
+}
+
+/** `geo` with each vertex the colour `at` gives for where it is. */
+function tinted(geo: THREE.BufferGeometry, at: (p: THREE.Vector3) => THREE.Color): THREE.BufferGeometry {
+  const p = geo.getAttribute('position');
+  const colors = new Float32Array(p.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) at(v.fromBufferAttribute(p, i)).toArray(colors, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geo;
 }
 
+/** Leaf cards gathered as plain lists, two triangles each, in order. */
+interface Cards { pos: number[]; nrm: number[]; uv: number[]; col: number[] }
+
+/** One leafy card: from `foot` along `along`, `side` across it, `len` by `wide` m, showing `u` of its texture, each corner lit as `lit` says for where it is. */
+function addLeafCard(out: Cards, foot: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, len: number, wide: number, u: readonly [number, number], shade: THREE.Color, lit: (p: THREE.Vector3) => THREE.Vector3): void {
+  for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) {
+    const p = foot.clone().addScaledVector(along, len * b).addScaledVector(side, (wide / 2) * a);
+    const n = lit(p);
+    out.pos.push(p.x, p.y, p.z);
+    out.nrm.push(n.x, n.y, n.z);
+    out.uv.push(a < 0 ? u[0] : u[1], 0.004 + 0.992 * b);
+    out.col.push(shade.r, shade.g, shade.b);
+  }
+}
+
+function cardsGeometry(cards: Cards): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(cards.pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(cards.nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(cards.uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cards.col, 3));
+  return geo;
+}
+
+/** A way out from the middle, near `way` give or take `loose`. */
+const near = (random: () => number, way: THREE.Vector3, loose: number): THREE.Vector3 =>
+  way.clone().add(new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).multiplyScalar(loose)).normalize();
+
 /**
- * A field hawthorn for a tree line or scrub (#1004), about `height` m tall and as wide: two or three crooked stems from the foot, forking into a tangle
- * of branches, a rounded crown of leafy sprays right down to the ground on its outside, with red haws in it. A group of one mesh, `hawthornCrown`, in
- * `cards` (the spray texture's material; the stems, a hand's width and mostly inside the crown, take its bark patch), its foot at the origin, for
- * scatter.ts to place with the farm's trees.
+ * The shapes a hawthorn is grown in (#1569), each as a share of the height asked for: how tall it stands, how wide its crown is, how low its leaves come, how far
+ * its top stands off its foot and which way, and its stems. A round one, a tall one drawn up and leaning, and a low wide one the wind has pushed over.
  */
-export function hawthornModel(random: () => number, cards: THREE.Material, { height = 5 }: { height?: number } = {}): THREE.Group {
+export const HAWTHORN_SHAPES = [
+  { tall: 1, spread: 0.94, base: 0.2, lean: 0.06, way: 0.6, stems: 3 },
+  { tall: 1.2, spread: 0.74, base: 0.3, lean: 0.17, way: 2.4, stems: 2 },
+  { tall: 0.82, spread: 1.14, base: 0.24, lean: 0.33, way: 4.4, stems: 4 },
+] as const;
+
+/**
+ * A field hawthorn for a tree line or scrub (#1004, built again in #1569), about `height` m tall, in one of `HAWTHORN_SHAPES`: several short fluted, twisted stems
+ * from one foot, branches out of them to every part of the crown, and a dense crown of leafy twigs lit as the round thing it is. `leaf` multiplies its
+ * leaves' colour. A group of one mesh, `hawthornCrown`, in `cards` (woodPlants.ts `hawthornTexture`: its bark and its twigs), its foot at the origin. Its first
+ * `userData.solid` triangles are its wood, and `userData.farStems` the few it keeps far off (treeFar.ts `farSprayTree`).
+ */
+export function hawthornModel(
+  random: () => number, cards: THREE.Material, { height = 5, shape = 0, leaf = [1, 1, 1] }: { height?: number, shape?: number, leaf?: readonly [number, number, number] } = {},
+): THREE.Group {
+  const S = HAWTHORN_SHAPES[shape] ?? HAWTHORN_SHAPES[0];
   const k = height / 5;
-  const segs: BoughSeg[] = [];
-  const centres: THREE.Vector3[] = [];
-  const stems = 2 + Math.floor(random() * 2);
-  for (let i = 0; i < stems; i++) {
-    const a = (i / stems) * TAU + random();
-    const dir = kick(UP, 0.25 + random() * 0.2, a);
-    const grown = grow(random, { base: new THREE.Vector3(Math.cos(a) * 0.12, -0.1, Math.sin(a) * 0.12), dir, length: 1.8 * k, radius: 0.1 * k, taper: 0.68, levels: 2, fork: 2, spread: 0.85, upward: 0.2, shrink: 0.8, snap: 0.12 });
-    segs.push(...grown.segs);
-    for (const t of grown.tips) centres.push(t.at.clone().addScaledVector(t.dir, -0.3 * k));
+  const tall = height * S.tall;
+  const reach = new THREE.Vector3((height * S.spread) / 2, (tall * (1 - S.base)) / 2, (height * S.spread) / 2);
+  const mid = new THREE.Vector3(Math.cos(S.way) * S.lean * tall, (tall * (1 + S.base)) / 2, Math.sin(S.way) * S.lean * tall);
+  const bark: BarkColumn = { ...HAWTHORN_PAGE.bark, every: 2 };
+  const stems: THREE.Vector3[][] = [];
+  const wood: THREE.BufferGeometry[] = [];
+  const far: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < S.stems; i++) {
+    const a = ((i + random() * 0.5) / S.stems) * TAU;
+    const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const foot = out.clone().multiplyScalar(0.1 * k).setY(-0.2);
+    const top = mid.clone().addScaledVector(out, reach.x * (0.3 + random() * 0.15)).setY(mid.y + reach.y * (random() * 0.5 - 0.1));
+    const points = [0, 0.16, 0.38, 0.66, 1].map((t, j) => {
+      const p = foot.clone().lerp(top, t).addScaledVector(out, Math.sin(t * Math.PI) * 0.22 * k);
+      return j % 4 ? p.add(new THREE.Vector3(random() - 0.5, 0, random() - 0.5).multiplyScalar(0.28 * k)) : p;
+    });
+    const r = (0.125 - i * 0.014) * k;
+    wood.push(flutedStem(points, [r * 1.5, r * 1.05, r * 0.9, r * 0.62, r * 0.14], bark, { sides: 9, flutes: 3, depth: 0.3, twist: 1.6 }));
+    far.push(flutedStem([foot, points[2] ?? top, top], [r * 1.3, r, r * 0.5], bark, { sides: 3 }));
+    stems.push(points);
   }
-  // The crown comes down the outside of the bush, so add clumps low round its edge and through its middle as well as at the tips.
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + random() * 0.5;
-    const r = (i % 3 ? 1.5 : 0.7) * k;
-    centres.push(new THREE.Vector3(Math.cos(a) * r, (0.8 + random() * 1.6) * k, Math.sin(a) * r));
+  const litAt = (p: THREE.Vector3): THREE.Vector3 => p.clone().sub(mid).divide(reach).divide(reach).normalize().addScaledVector(UP, 0.6).normalize();
+  const leaves: Cards = { pos: [], nrm: [], uv: [], col: [] };
+  const clumps = 17;
+  for (let i = 0; i < clumps; i++) {
+    // Round and down the crown by the golden angle, so no side of it is left bare, some pushed out and some held in, so its outline is a thorn's and not a ball's.
+    const y = 0.92 - (1.8 * i) / (clumps - 1);
+    const round = Math.sqrt(1 - y * y);
+    const a = i * 2.4 + random() * 0.5;
+    const at = new THREE.Vector3(Math.cos(a) * round, y, Math.sin(a) * round).multiplyScalar(0.62 + random() * 0.2).multiply(reach).add(mid);
+    const from = stems.reduce((best, s) => ((s[4] ?? mid).distanceToSquared(at) < (best[4] ?? mid).distanceToSquared(at) ? s : best));
+    const low = y < 0 ? 2 : 3;
+    const start = (from[low] ?? mid).clone().lerp(from[low + 1] ?? mid, 0.2 + random() * 0.6);
+    const bend = start.clone().lerp(at, 0.5).add(new THREE.Vector3(random() - 0.5, 0.3, random() - 0.5).multiplyScalar(0.35 * k));
+    wood.push(flutedStem([start, bend, at], [0.042 * k, 0.026 * k, 0.003 * k], bark, { sides: 3 }));
+    const tone = 0.86 + random() * 0.28; // each bough's leaves a little their own, or the crown is one flat green
+    for (let j = 0; j < 11; j++) {
+      const p = at.clone().add(near(random, new THREE.Vector3(), 1).multiplyScalar(reach.x * (0.16 + random() * 0.28)));
+      const e = p.clone().sub(mid).divide(reach);
+      const shoot = j % 4 === 0; // one in four grows straight out of the crown from inside it, so its edge is twiggy and not clipped round
+      const most = shoot ? 0.84 + random() * 0.14 : 0.95;
+      if (shoot || e.length() > most) p.copy(e.setLength(most)).multiply(reach).add(mid);
+      const deep = Math.min(1, e.length());
+      const facing = near(random, e.clone().divide(reach).normalize(), 0.55);
+      facing.y *= 0.7;
+      facing.normalize();
+      const along = near(random, e.clone().normalize().addScaledVector(UP, shoot ? 0.2 : 0.5), shoot ? 0.25 : 0.7);
+      if (shoot) facing.cross(along).normalize(); // side on to the crown's own face, or a card that points out would be laid flat against it
+      along.addScaledVector(facing, -along.dot(facing)).normalize();
+      const len = (0.95 + random() * 0.35) * k;
+      const light = (0.5 + 0.5 * deep) * (0.84 + 0.16 * Math.max(-1, Math.min(1, e.y))) * (0.9 + random() * 0.2) * tone;
+      const shade = new THREE.Color(light * leaf[0], light * leaf[1], light * leaf[2]);
+      addLeafCard(leaves, p.addScaledVector(along, -len * 0.5), along, new THREE.Vector3().crossVectors(facing, along), len, len * 0.87, HAWTHORN_PAGE.sprays[j % 2 ? 1 : 0], shade, litAt);
+    }
   }
-  // One mesh in the sprays' material, so a tile of hawthorns is one draw: the stems on the texture's bark patch, the crown's cards after them
-  // (`userData.solid` says how many triangles the stems are, for the far version: treeFar.ts `farSprayTree`).
-  const bark = paint(bough(segs, 4).toNonIndexed(), '#ddd2c4', random, 0.2);
-  const uv = bark.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.012, 0.98);
-  const geo = mergeGeometries([bark, crownCards(random, centres, 1.6 * k, 0)]);
-  geo.userData.solid = bark.getAttribute('position').count / 3;
-  const mesh = new THREE.Mesh(geo, cards);
-  mesh.name = 'hawthornCrown';
+  const body = mergeGeometries(wood);
+  const geo = mergeGeometries([body, cardsGeometry(leaves)]);
+  geo.userData.solid = body.getAttribute('position').count / 3;
+  geo.userData.farStems = mergeGeometries(far);
+  const made = new THREE.Mesh(geo, cards);
+  made.name = 'hawthornCrown';
   const group = new THREE.Group();
   group.name = 'hawthorn';
-  group.add(mesh);
+  group.add(made);
   return group;
 }
 
+/** How tall the ash standard is, in metres. */
+const ASH_STANDARD = 14;
+/** How a far version's sprays are thinned and grown: as the hedges' ashes' are (hedgeTrees.ts). */
+const CROWN_FAR = { keep: 2, grow: 1.35 };
+
 /**
- * An ash standard for a hedge or tree line (#1004), about 14 m tall: a straight pale trunk clear for five metres, a flare at its foot, limbs curving up
- * into a tall open crown with its leaves in airy sprays at the ends, and bunches of keys. A group of `ashBark` (textured with `barkMap`) and `ashLeaves`
- * (`cards`, the spray texture's material).
+ * An ash standard for a hedge or tree line (#1004, built again in #1569), about 14 m tall: the nature kit's ash grown in the open (`hedgeAshModel`), a straight pale
+ * trunk, upswept limbs and a domed crown of pinnate sprays with the sky through it. A group of one mesh, `ashLeaves`, bark and all in the kit's ash material, so it
+ * turns with the season and leans in the wind as the farm's other ashes do.
  */
-export function ashStandardModel(random: () => number, barkMap: THREE.Texture, cards: THREE.Material): THREE.Group {
-  const { segs, tips } = grow(random, { length: 5.2, radius: 0.36, taper: 0.72, levels: 3, fork: 4, spread: 0.55, upward: 0.35, shrink: 0.74 });
-  const parts = [bough(segs, 6), limb(new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0, 0.9, 0), 0.44, 0.33, 7)];
-  const bark = new THREE.Mesh(mergeGeometries(parts), std(barkMap));
-  bark.name = 'ashBark';
-  const centres = segs.filter((sg) => sg.b.y > 6).map((sg) => sg.b.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, (random() - 0.2) * 0.6, (random() - 0.5) * 0.8)));
-  for (const t of tips) centres.push(t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.6, -0.4, (random() - 0.5) * 0.6)));
-  const leaves = new THREE.Mesh(crownCards(random, centres, 2.2, 1), cards);
-  leaves.name = 'ashLeaves';
+export function ashStandardModel(random: () => number): THREE.Group {
+  const made = new THREE.Mesh(hedgeAshModel(random, { height: ASH_STANDARD }), treeLeafMaterial('ash'));
+  made.name = 'ashLeaves';
   const group = new THREE.Group();
   group.name = 'ash';
-  group.add(bark, leaves);
+  group.add(made);
+  swayMaterials(group, 'tree', SWAY_HEIGHT);
   return group;
 }
 
+/** How tall the scrub's birch is grown, in metres, before it is brought to one: as tall as the middling ones in the field, so its leaves are a birch's size. */
+const SCRUB_BIRCH = 3.4;
+
 /**
- * A dead tree, long dead and standing (#1004): a trunk `height` m tall, leaning `lean` (radians, towards +x), that forks into bare limbs which fork again,
- * a share of them snapped off short; the bole flared at its foot with roots reaching out into the ground, and a limb fallen and lying by it. One
- * bark-textured geometry (for the bleached elm bark), its foot at the origin. For the pit's rim, and any dead tree a field or a hedge has.
+ * A birch of the scrub (#1569), a metre tall to be scaled up: two white stems from one root, as they come up on waste ground, each with slender branches that go up
+ * and out at their own heights and arch over, and narrow sprays of small leaves hanging straight down from them. In the plants' atlas; its foot at the origin.
+ */
+export function scrubBirchGeometry(random: () => number): THREE.BufferGeometry {
+  const bark = atlasBark('silverBark', 1.1);
+  const [stems, boughs]: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []];
+  const sprays: Cards = { pos: [], nrm: [], uv: [], col: [] };
+  const heart = new THREE.Vector3(0, SCRUB_BIRCH * 0.5, 0);
+  const lit = (p: THREE.Vector3): THREE.Vector3 => p.clone().sub(heart).multiply(new THREE.Vector3(1, 0.4, 1)).normalize().addScaledVector(UP, 0.7).normalize();
+  const col = ATLAS.birchSpray;
+  for (const [tall, yaw, tip] of [[1, 0.6, 0.03], [0.76, 3.5, 0.15]] as const) {
+    const height = SCRUB_BIRCH * tall;
+    const way = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    const at = (t: number): THREE.Vector3 => way.clone().multiplyScalar(0.03 + height * tip * t + 0.05 * Math.sin(t * 7)).setY(-0.15 + (height + 0.15) * t);
+    const girth = (t: number): number => height * (0.0115 - 0.0105 * t);
+    const steps = [0, 0.15, 0.32, 0.5, 0.68, 0.85, 1];
+    stems.push(flutedStem(steps.map(at), steps.map(girth), bark, { sides: 6 }));
+    /** A spray hanging from `from`, a little out along `out`. */
+    const hang = (from: THREE.Vector3, out: THREE.Vector3, size: number): void => {
+      const down = near(random, new THREE.Vector3(0, -1, 0).addScaledVector(out, 0.3), 0.3);
+      const turn = random() * TAU;
+      const side = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+      side.addScaledVector(down, -side.dot(down)).normalize();
+      const len = (0.3 + random() * 0.24) * size;
+      const k = 0.82 + random() * 0.36;
+      addLeafCard(sprays, from.addScaledVector(UP, 0.02), down, side, len, len * 0.36, [col[0] + 0.001, col[1] - 0.001], new THREE.Color(0.5 * k, 0.64 * k, 0.48 * k), lit);
+    };
+    for (let i = 0; i < 9; i++) hang(at(0.84 + 0.16 * (i / 8)), new THREE.Vector3(Math.cos(i * 2.4), 0, Math.sin(i * 2.4)), 0.6); // up the leader, so it ends in leaves
+    const count = 15;
+    for (let i = 0; i < count; i++) {
+      const t = Math.min(0.96, 0.2 + 0.76 * ((i + random() * 0.9) / count));
+      const a = i * 2.4 + random() * 0.9;
+      const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      const long = height * (0.34 - 0.24 * t) * (0.75 + random() * 0.5);
+      const from = at(t);
+      const arch = (s: number): THREE.Vector3 => from.clone().addScaledVector(out, long * s * 0.85).addScaledVector(UP, long * (1.25 * s - 0.72 * s * s));
+      boughs.push(flutedStem([0, 0.35, 0.7, 1].map(arch), [girth(t) * 0.45, 0.006, 0.004, 0.0015], bark, { sides: 3, shade: '#b9aca4' }));
+      for (let j = 0; j < 9; j++) {
+        const s = 0.22 + 0.8 * ((j + random() * 0.8) / 9);
+        hang(arch(Math.min(1, s)), out, 1.15 - 0.45 * t);
+      }
+    }
+  }
+  const [trunk, wood] = [mergeGeometries(stems), mergeGeometries([...stems, ...boughs])];
+  const geo = mergeGeometries([wood, cardsGeometry(sprays)]);
+  Object.assign(geo.userData, { trunk: trunk.getAttribute('position').count / 3, solid: wood.getAttribute('position').count / 3, spray: 2 });
+  return geo.scale(1 / SCRUB_BIRCH, 1 / SCRUB_BIRCH, 1 / SCRUB_BIRCH);
+}
+
+/**
+ * The ash standard or the scrub's birch from far away: its stem, and half its sprays grown to fill, fitted to the near crown's own
+ * box so nothing jumps where the two change over.
+ */
+export function farCrownTree(root: THREE.Object3D): THREE.Group {
+  const group = new THREE.Group();
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const whole: THREE.BufferGeometry = o.geometry;
+    const geo = farTreeModel(whole, CROWN_FAR);
+    fitCards(geo, Number(geo.userData.solid), whole, Number(whole.userData.solid));
+    group.add(new THREE.Mesh(geo, o.material));
+  });
+  return group;
+}
+
+/** What the atlas's dead wood is taken down by, from near white to a weathered grey. */
+const BLEACHED = '#dfd9ce';
+
+/**
+ * A dead tree, long dead and standing (#1004, built again in #1569): a trunk `height` m tall, leaning `lean` (radians, towards +x), its wood bleached and the last of its bark
+ * peeling off it in sheets, a hollow in its side; limbs out of it, branches out of those and twigs out of those, each tier finer and every one snapped off at
+ * its end; roots into the ground, ivy up its foot, and a limb fallen and lying by it. One geometry cut from the plants' atlas (kits/nature.ts
+ * `plantMaterial`), its foot at the origin. `userData.tiers` has the thickness of every limb, branch and twig.
  */
 export function deadTreeGeometry(random: () => number, { height = 5, radius = 0.24, lean = 0 }: { height?: number, radius?: number, lean?: number } = {}): THREE.BufferGeometry {
+  const wood = atlasBark('deadBark', 1.3, 0.5); // the top half of the column, where the wood is bare: its lower half has bark painted on it, which ran round the trunk in bands
   const dir = new THREE.Vector3(Math.sin(lean), Math.cos(lean), 0);
-  const trunk = height * 0.48;
-  const { segs } = grow(random, { dir, length: trunk, radius, taper: 0.66, levels: 3, fork: 3, spread: 0.6, upward: 0.2, shrink: 0.7, snap: 0.35 });
-  const parts = [bough(segs, 7)];
-  parts.push(limb(new THREE.Vector3(0, -0.25, 0), dir.clone().multiplyScalar(0.7), radius * 1.45, radius * 0.95, 8)); // the flare
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * TAU + random() * 0.8;
-    const out = 0.7 + random() * 0.5;
-    parts.push(limb(new THREE.Vector3(Math.cos(a) * radius * 0.6, 0.25, Math.sin(a) * radius * 0.6), new THREE.Vector3(Math.cos(a) * out, -0.18, Math.sin(a) * out), radius * 0.5, radius * 0.12, 5));
+  const turn = random() * TAU;
+  const crook = (t: number): THREE.Vector3 => new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn)).multiplyScalar(Math.sin(t * 5) * 0.03 * height * t);
+  const trunkAt = (y: number): THREE.Vector3 => dir.clone().multiplyScalar(y).add(crook(Math.max(0, y) / height));
+  const girth = (y: number): number => radius * (1.02 - 0.62 * Math.max(0, y / height)) * (1 + 0.75 * Math.max(0, 1 - Math.max(0, y) / 0.55) ** 2);
+  const heights = [-0.25, 0.05, 0.3, 0.7, height * 0.25, height * 0.38, height * 0.52, height * 0.68, height * 0.84];
+  const lichen = new THREE.Color('#a9b08a');
+  const parts = [tinted(
+    flutedStem(heights.map(trunkAt), heights.map(girth), wood, { sides: 12, flutes: 5, depth: 0.09, twist: 0.35, snap: true }),
+    (p) => new THREE.Color(BLEACHED).lerp(lichen, Math.max(0, 1 - p.y / 2.2) * (0.5 + 0.5 * Math.sin(Math.atan2(p.z, p.x) + turn))),
+  )];
+  const tiers: [number[], number[], number[]] = [[], [], []];
+  /** A limb, branch or twig from `from` along `way`: crooked, tapering and snapped. Returns the points it goes through. */
+  const arm = (tier: 0 | 1 | 2, from: THREE.Vector3, way: THREE.Vector3, len: number, r: number): THREE.Vector3[] => {
+    const steps = [4, 3, 2][tier] ?? 2;
+    const points = [from];
+    const d = way.clone();
+    for (let i = 1; i < steps; i++) {
+      points.push((points[i - 1] ?? from).clone().addScaledVector(d, len / (steps - 1)));
+      d.copy(near(random, d, 0.32)).lerp(UP, 0.12).normalize();
+    }
+    tiers[tier].push(r);
+    parts.push(flutedStem(points, points.map((_, i) => r * (1 - (0.5 * i) / (steps - 1))), wood, { sides: [7, 5, 3][tier], snap: true, shade: BLEACHED }));
+    return points;
+  };
+  /** A point `t` of the way along an arm, and the way it goes there. */
+  const onArm = (points: THREE.Vector3[], t: number): { at: THREE.Vector3, way: THREE.Vector3 } => {
+    const f = Math.min(points.length - 1.001, t * (points.length - 1));
+    const [a, b] = [points[Math.floor(f)] ?? UP, points[Math.floor(f) + 1] ?? UP];
+    return { at: a.clone().lerp(b, f % 1), way: b.clone().sub(a).normalize() };
+  };
+  const grown = (tier: 1 | 2, parent: THREE.Vector3[], count: number, len: number, r: number): void => {
+    const first = random() * TAU;
+    for (let i = 0; i < count; i++) {
+      const t = 0.32 + ((i + random() * 0.6) / count) * 0.68;
+      const { at, way } = onArm(parent, t);
+      const points = arm(tier, at, kick(way, 0.55 + random() * 0.5, first + i * 2.5).lerp(UP, 0.14).normalize(), len * (0.65 + random() * 0.6) * (1.25 - 0.5 * t), r);
+      if (tier === 1) grown(2, points, 4, len * 0.55, r * 0.42);
+    }
+  };
+  const limbs = 8;
+  for (let i = 0; i < limbs; i++) {
+    const y = height * (0.3 + (i / limbs) * 0.5);
+    const a = turn + i * 2.4 + random() * 0.5;
+    const way = kick(dir, 1.05 - (i / limbs) * 0.45 + random() * 0.2, a);
+    const broken = i === 1; // one came down and left its stub
+    const points = arm(0, trunkAt(y), way, height * (broken ? 0.1 : 0.42 - (i / limbs) * 0.16 + random() * 0.07), girth(y) * 0.46);
+    if (!broken) grown(1, points, 4, height * 0.19, girth(y) * 0.22);
   }
-  // A limb that came down, lying by the foot with a stub of a branch on it.
-  const a = random() * TAU;
-  const len = height * (0.3 + random() * 0.15);
-  const p0 = new THREE.Vector3(Math.cos(a) * 0.9, 0.06, Math.sin(a) * 0.9);
-  const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a + 0.4) * len, 0.04, Math.sin(a + 0.4) * len));
-  parts.push(limb(p0, p1, radius * 0.38, radius * 0.22, 6));
-  const mid = p0.clone().lerp(p1, 0.55);
-  parts.push(limb(mid, mid.clone().add(new THREE.Vector3(Math.cos(a + 1.6) * 0.6, 0.25, Math.sin(a + 1.6) * 0.6)), radius * 0.16, radius * 0.08, 5));
-  return mergeGeometries(parts);
+  grown(1, [height * 0.68, height * 0.76, height * 0.84].map(trunkAt), 3, height * 0.18, radius * 0.17); // its broken top's own
+  for (let i = 0; i < 5; i++) {
+    const a = turn + (i / 5) * TAU + random() * 0.7;
+    const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const far = 0.75 + random() * 0.5;
+    parts.push(flutedStem([out.clone().multiplyScalar(radius * 0.7).setY(0.34), out.clone().multiplyScalar(radius * 1.7).setY(0.08), out.clone().multiplyScalar(far).setY(-0.16)], [radius * 0.5, radius * 0.34, radius * 0.1], wood, { sides: 5, shade: BLEACHED }));
+  }
+
+  /** A point on the trunk's skin, `out` m off it. */
+  const skin = (a: number, y: number, out: number): THREE.Vector3 => {
+    const r = girth(y) * 1.09 + out;
+    return trunkAt(y).add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+  };
+  /** A sheet laid over the trunk: `wide` by `tall` cells, each corner where `at` puts it (across and up, 0 to 1), from a column of the atlas. */
+  const sheet = (wide: number, tall: number, at: (s: number, t: number) => THREE.Vector3, col: AtlasColumn, hex: string): THREE.BufferGeometry => {
+    const g = new THREE.PlaneGeometry(1, 1, wide, tall);
+    const p = g.getAttribute('position');
+    const uv = g.getAttribute('uv');
+    const { u0, u1 } = atlasBark(col);
+    for (let i = 0; i < p.count; i++) {
+      const [s, t] = [uv.getX(i), uv.getY(i)];
+      const q = at(s, t);
+      p.setXYZ(i, q.x, q.y, q.z);
+      uv.setXY(i, u0 + (u1 - u0) * s, 0.02 + 0.6 * t);
+    }
+    g.computeVertexNormals();
+    return tinted(g.toNonIndexed(), () => new THREE.Color(hex));
+  };
+  // The last of its bark, browner than the bare wood, each sheet holding by one side and curling off the trunk at the other and at its foot.
+  for (let i = 0; i < 6; i++) {
+    const a0 = turn + 0.9 + i * 1.9 + random() * 0.4;
+    const width = 0.7 + random() * 0.7;
+    const y0 = 0.55 + ((i * 0.37) % 1) * height * 0.36;
+    const long = 0.55 + random() * 0.75;
+    const ragged = [0, 1, 2, 3].map(() => random() * 0.16);
+    parts.push(sheet(3, 3, (s, t) => skin(a0 - s * width, y0 + long * t + (ragged[Math.round(s * 3)] ?? 0) * (t - 0.5) * 2, 0.012 + 0.075 * s * s * (1.2 - t) + 0.03 * (1 - t) ** 2), 'ashBark', i % 2 ? '#a8937d' : '#baa68f'));
+  }
+  // A hollow where a limb tore out: dark going in, with the wood rolled over in a lip round it.
+  {
+    const a = turn + Math.PI * 0.55;
+    const y = Math.min(1.55, height * 0.3);
+    const rim = (r: number, up: number, out: number) => (t: number): THREE.Vector3 => skin(a - (Math.cos(t) * r) / girth(y), y + Math.sin(t) * up, out);
+    const dark = new THREE.BufferGeometry();
+    const edge = rim(0.1, 0.25, 0.006);
+    const middle = skin(a, y, 0.006);
+    const pos = Array.from({ length: 12 }, (_, i) => [middle, edge((i / 12) * TAU), edge(((i + 1) / 12) * TAU)]).flat();
+    dark.setAttribute('position', new THREE.Float32BufferAttribute(pos.flatMap((p) => [p.x, p.y, p.z]), 3));
+    dark.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap(() => [(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5]), 2));
+    dark.computeVertexNormals();
+    parts.push(tinted(dark, () => new THREE.Color('#100c08')));
+    const lip = rim(0.118, 0.275, 0.004);
+    parts.push(flutedStem(Array.from({ length: 13 }, (_, i) => lip((i / 12) * TAU)), Array.from({ length: 13 }, () => 0.026), wood, { sides: 5, shade: '#d8d0c0' }));
+  }
+  // Ivy up one side of its foot: two woody stems and its leaves thick low down, fewer as they climb.
+  const green: Cards = { pos: [], nrm: [], uv: [], col: [] };
+  const ivyAt = turn + Math.PI * 1.25;
+  for (const off of [-0.25, 0.3]) parts.push(flutedStem([0, 0.4, 0.8, 1.25].map((y, i) => skin(ivyAt + off + (i % 2) * 0.25, y, 0.012)), [0.02, 0.017, 0.013, 0.008], wood, { sides: 4, shade: '#8d7760' }));
+  for (let i = 0; i < 64; i++) {
+    const climb = random() ** 1.5;
+    const y = 0.03 + climb * 1.45;
+    const a = ivyAt + (random() - 0.5) * (2.9 - 1.9 * climb);
+    const foot = skin(a, y, 0.025 + random() * 0.05);
+    const out = new THREE.Vector3(Math.cos(a), 0.2, Math.sin(a));
+    const facing = near(random, out, 0.45);
+    const along = near(random, new THREE.Vector3(0, 0.7, 0), 0.8);
+    along.addScaledVector(facing, -along.dot(facing)).normalize();
+    const len = 0.2 + random() * 0.14;
+    const light = 0.4 + random() * 0.3;
+    addLeafCard(green, foot.addScaledVector(along, -len * 0.4), along, new THREE.Vector3().crossVectors(facing, along), len, len * 0.6, [ATLAS.alder[0] + 0.003, ATLAS.alder[1] - 0.003], new THREE.Color(light * 0.72, light, light * 0.7), () => out.clone().addScaledVector(UP, 0.4).normalize());
+  }
+  parts.push(cardsGeometry(green));
+  // A limb that came down, lying by the foot with its branches still on it.
+  const a = turn + Math.PI + random() * 0.8;
+  const len = height * (0.3 + random() * 0.12);
+  const lying = [0, 0.35, 0.7, 1].map((t) => new THREE.Vector3(Math.cos(a) * 0.9 + Math.cos(a + 0.4) * len * t, 0.07 + 0.05 * Math.sin(t * 6), Math.sin(a) * 0.9 + Math.sin(a + 0.4) * len * t));
+  parts.push(flutedStem(lying, [0.38, 0.33, 0.27, 0.18].map((r) => r * radius), wood, { sides: 6, snap: true, shade: BLEACHED }));
+  for (const [t, side] of [[0.45, 1.1], [0.7, -1]] as const) {
+    const { at } = onArm(lying, t);
+    const way = new THREE.Vector3(Math.cos(a + 0.4 + side), 0.22, Math.sin(a + 0.4 + side)).normalize();
+    parts.push(flutedStem([at, at.clone().addScaledVector(way, 0.35), at.clone().addScaledVector(way, 0.62).add(new THREE.Vector3(0, 0.06, 0))], [0.032, 0.024, 0.014], wood, { sides: 4, snap: true, shade: BLEACHED }));
+  }
+  const geo = mergeGeometries(parts);
+  geo.userData.tiers = tiers;
+  return geo;
 }
 
 /**

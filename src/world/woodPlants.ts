@@ -233,144 +233,201 @@ export function brambleGeometry(random: Random, { autumn = false, turn = 0 }: { 
   return finish(pos, uv, colors);
 }
 
+/** Where the hawthorn's bark and its two leafy twigs are across `hawthornTexture`, each a share of its width, kept off its neighbours. */
+export const HAWTHORN_PAGE = { bark: { u0: 0.004, u1: 0.105 }, sprays: [[0.125, 0.555], [0.565, 0.995]] } as const;
+
 /**
- * Leafy sprays for a tree's crown (#1004), 256 by 128, in their own colours, clear between: on the left a hawthorn's, a crooked twig crowded with
- * small dark lobed leaves, a thorn or two and bunches of red haws; on the right an ash's, compound leaves of paired pale leaflets and a hanging bunch
- * of keys; an opaque bark-brown patch in the top left corner for the stems. For the tree kit's crowns (landmarkProps.ts `crownCards`).
+ * A hawthorn's bark and two of its twigs (#1569), 1024 by 512, in their own colours, clear round the twigs. The bark, down the left: grey-brown plates in long narrow
+ * strips that wander and part, orange-brown in the cracks. The twigs: crooked, with side shoots all up them, thorns, and crowded tufts of small glossy leaves cut
+ * into lobes, darker at the back and lighter in front; with `haws`, bunches of red haws on their stalks. For landmarkProps.ts `hawthornModel`.
  */
-export function sprayTexture(random: Random): THREE.CanvasTexture {
-  return canvasTexture(256, 128, (ctx, w, h) => {
+export function hawthornTexture(random: Random, { haws = false }: { haws?: boolean } = {}): THREE.CanvasTexture {
+  return canvasTexture(1024, 512, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgb(112,98,84)';
-    ctx.fillRect(0, 0, 6, 6);
-    const leaf = (x: number, y: number, r: number, a: number, fill: string, edge: string): void => {
-      ctx.fillStyle = fill;
-      for (const [dx, dy, k] of [[0, 0, 1], [-0.5, 0.35, 0.65], [0.5, 0.35, 0.65]]) {
+    const between = (a: number, b: number): number => a + (b - a) * random();
+    // The bark.
+    const wide = 0.11 * w;
+    ctx.fillStyle = 'rgb(106,91,76)';
+    ctx.fillRect(0, 0, wide, h);
+    for (let i = 0; i < 46; i++) {
+      const x0 = between(0, wide);
+      const y0 = between(-60, h);
+      const long = between(70, 230);
+      const half = between(2.5, 6.5);
+      const wander = between(-7, 7);
+      const g = between(0.82, 1.22);
+      const strip = (grow: number, fill: string): void => {
+        ctx.fillStyle = fill;
         ctx.beginPath();
-        ctx.ellipse(x + (Math.cos(a) * dx - Math.sin(a) * dy) * r, y + (Math.sin(a) * dx + Math.cos(a) * dy) * r, r * 0.55 * k, r * k, a, 0, Math.PI * 2);
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(x0 + half + grow, y0 + long * 0.3, x0 + wander + half + grow, y0 + long * 0.6);
+        ctx.quadraticCurveTo(x0 + wander + half * 0.6, y0 + long * 0.85, x0 + wander, y0 + long);
+        ctx.quadraticCurveTo(x0 + wander - half - grow, y0 + long * 0.75, x0 + wander * 0.5 - half - grow, y0 + long * 0.45);
+        ctx.quadraticCurveTo(x0 - half - grow, y0 + long * 0.15, x0, y0);
         ctx.fill();
-      }
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = 0.8;
+      };
+      strip(2.2, random() < 0.3 ? 'rgb(124,88,60)' : 'rgb(74,61,50)'); // the crack round it
+      strip(0, `rgb(${Math.round(122 * g)},${Math.round(110 * g)},${Math.round(95 * g)})`);
+      strip(-1.6, `rgba(${Math.round(144 * g)},${Math.round(133 * g)},${Math.round(117 * g)},0.5)`);
+    }
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = random() < 0.5 ? 'rgba(150,158,120,0.5)' : 'rgba(44,36,30,0.5)'; // lichen, and pits
+      ctx.fillRect(between(0, wide - 3), between(0, h), between(1, 4), between(1, 5));
+    }
+    // A hawthorn leaf from its stalk at (x, y): a wedge cut into five lobes, its rib and the light on one half of it.
+    const half = [[0.05, 0], [0.1, 0.2], [0.44, 0.34], [0.2, 0.46], [0.46, 0.64], [0.2, 0.72], [0.24, 0.9], [0, 1]] as const;
+    const leaf = (x: number, y: number, len: number, a: number, light: number): void => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      const side = (s: number, fill: string): void => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        for (const [px, py] of half) ctx.lineTo(px * len * s, -py * len);
+        ctx.fill();
+      };
+      const tone = (k: number): string => `rgb(${Math.round(70 * k)},${Math.round(98 * k)},${Math.round(44 * k)})`;
+      side(1, tone(light));
+      side(-1, tone(light * 1.2));
+      ctx.strokeStyle = tone(light * 1.55);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(x, y + r * 0.9);
-      ctx.lineTo(x, y - r * 0.8);
+      ctx.moveTo(0, len * 0.12);
+      ctx.lineTo(0, -len * 0.85);
+      ctx.stroke();
+      ctx.restore();
+    };
+    const twig = (x0: number, y0: number, x1: number, y1: number, thick: number): void => {
+      ctx.strokeStyle = 'rgb(78,62,48)';
+      ctx.lineWidth = thick;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
       ctx.stroke();
     };
-    // The hawthorn: a twig and its side shoots, leaves all along them filling a rough round spray, haws in bunches.
-    const cx = w / 4;
-    ctx.strokeStyle = 'rgb(70,54,40)';
-    ctx.lineWidth = 2.5;
-    const shoots = [];
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (random() - 0.5) * 2.2;
-      const len = 26 + random() * 30;
-      const x0 = cx + (random() - 0.5) * 10;
-      const y0 = h - 6 - random() * 30;
-      shoots.push([x0, y0, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len]);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len);
-      ctx.stroke();
-    }
-    for (let i = 0; i < 70; i++) {
-      const [x0, y0, x1, y1] = shoots[Math.floor(random() * shoots.length)];
-      const t = random();
-      const x = x0 + (x1 - x0) * t + (random() - 0.5) * 16;
-      const y = y0 + (y1 - y0) * t + (random() - 0.5) * 16;
-      if (x < 10 && y < 10) continue;
-      const g = 0.8 + random() * 0.4;
-      leaf(Math.max(6, Math.min(w / 2 - 6, x)), Math.max(6, y), 5 + random() * 3, random() * Math.PI * 2, `rgb(${Math.round(72 * g)},${Math.round(106 * g)},${Math.round(46 * g)})`, `rgba(40,58,26,0.6)`);
-    }
-    // Haws, a centimetre across, in small bunches at the shoots' ends.
-    for (let i = 0; i < 4; i++) {
-      const [, , x1, y1] = shoots[Math.floor(random() * shoots.length)];
-      for (let k = 0; k < 3; k++) {
-        const x = x1 + (random() - 0.5) * 6;
-        const y = y1 + (random() - 0.5) * 5 + 3;
-        ctx.fillStyle = 'rgb(128,30,20)';
-        ctx.beginPath();
-        ctx.arc(x, y, 1.3, 0, Math.PI * 2);
-        ctx.fill();
+    for (const [u0, u1] of HAWTHORN_PAGE.sprays) {
+      const [left, right] = [u0 * w + 26, u1 * w - 26];
+      const inside = (x: number): number => Math.max(left, Math.min(right, x));
+      const tufts: Array<[number, number]> = [];
+      let [x, y] = [(left + right) / 2, h];
+      for (let i = 0; i < 9; i++) { // the twig, a little crooked at every shoot, and its shoots to one side and the other
+        const [nx, ny] = [inside(x + between(-22, 22)), y - 50];
+        twig(x, y, nx, ny, 9 - i * 0.8);
+        const way = i % 2 ? 1 : -1;
+        const long = between(95, 185) * (i < 2 ? 0.8 : 1.1 - i * 0.06);
+        const [ex, ey] = [inside(nx + way * long), Math.max(34, ny - long * between(0.25, 0.7))];
+        twig(nx, ny, ex, ey, 4);
+        twig(nx, ny, nx - way * between(14, 24), ny - between(8, 18), 2); // a thorn
+        for (const t of [0.3, 0.52, 0.76, 1]) tufts.push([nx + (ex - nx) * t, ny + (ey - ny) * t]);
+        tufts.push([nx, Math.max(34, ny)]);
+        [x, y] = [nx, ny];
       }
-    }
-    // The ash: four compound leaves from the foot of the spray, each a midrib with five or six pairs of leaflets and one at its end, and keys.
-    const ax = (3 * w) / 4;
-    for (let i = 0; i < 4; i++) {
-      const a = -Math.PI / 2 + (i - 1.5) * 0.45 + (random() - 0.5) * 0.2;
-      const len = 46 + random() * 12;
-      const x0 = ax + (random() - 0.5) * 6;
-      const y0 = h - 4;
-      ctx.strokeStyle = 'rgb(96,110,60)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len);
-      ctx.stroke();
-      for (let k = 1; k <= 6; k++) {
-        const t = k / 6.3;
-        const px = x0 + Math.cos(a) * len * t;
-        const py = y0 + Math.sin(a) * len * t;
-        for (const side of k === 6 ? [0] : [-1, 1]) {
-          const la = a + side * 1.15;
-          const g = 0.85 + random() * 0.3;
-          ctx.fillStyle = `rgb(${Math.round(86 * g)},${Math.round(118 * g)},${Math.round(52 * g)})`;
+      for (const [count, light] of [[15, 0.62], [13, 0.9], [9, 1.16]] as const) { // the leaves at the back, then those over them
+        for (const [tx, ty] of tufts) {
+          for (let k = 0; k < count; k++) leaf(inside(tx + between(-15, 15)), Math.max(34, Math.min(h - 8, ty + between(-15, 15))), between(12, 18), between(-2.3, 2.3), light * between(0.86, 1.14));
+        }
+      }
+      if (!haws) continue;
+      for (let i = 0; i < 10; i++) {
+        const [tx = left, ty = h / 2] = tufts[Math.floor(random() * tufts.length)] ?? [];
+        for (let k = 0; k < 5; k++) {
+          const [hx, hy] = [inside(tx + between(-10, 10)), Math.min(h - 10, ty + between(10, 24))];
+          twig(tx, ty, hx, hy, 1.4);
+          ctx.fillStyle = 'rgb(138,22,20)';
           ctx.beginPath();
-          ctx.ellipse(px + Math.cos(la) * 6, py + Math.sin(la) * 6, 6.5, 2.4, la, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 4.6, 0, Math.PI * 2);
           ctx.fill();
+          ctx.fillStyle = 'rgb(214,92,74)';
+          ctx.fillRect(hx - 3, hy - 3, 2, 2);
         }
       }
     }
-    for (let k = 0; k < 9; k++) {
-      ctx.fillStyle = 'rgb(150,136,84)';
-      ctx.beginPath();
-      ctx.ellipse(ax + 30 + (random() - 0.5) * 10, 30 + k * 3 + random() * 4, 1.6, 6, 0.3 + (random() - 0.5) * 0.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
   });
+}
+
+/** The middles of a clump's `count` cards over a dome, as ways out from its foot: round and up it by the golden angle, so no side of it is left thin. `lowest` below 0 carries it under the ground, which falls away on one side by the lip. */
+function domeWays(random: Random, count: number, lowest: number): THREE.Vector3[] {
+  return Array.from({ length: count }, (_, i) => {
+    const up = lowest + (1 - lowest) * ((i + random() * 0.7) / count);
+    const a = i * 2.4 + random() * 0.6;
+    const out = Math.sqrt(1 - up * up);
+    return new THREE.Vector3(Math.cos(a) * out, up, Math.sin(a) * out);
+  });
+}
+
+/** A card of a bush from `foot` along `along`, `face` the way it looks, as two triangles with v 0 at its foot, lit as the round bush about `heart` is. */
+function bushCard(out: { pos: number[], uv: number[], nrm: number[], col: number[] }, foot: THREE.Vector3, along: THREE.Vector3, face: THREE.Vector3, len: number, wide: number, [u0, u1]: readonly [number, number], shade: Rgb, heart: number): void {
+  const side = new THREE.Vector3().crossVectors(face, along).normalize().multiplyScalar(wide / 2);
+  const p = new THREE.Vector3();
+  for (const [x, t] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) {
+    p.copy(foot).addScaledVector(along, len * t).addScaledVector(side, x);
+    out.pos.push(p.x, p.y, p.z);
+    p.y -= heart;
+    p.normalize().setY(p.y * 0.8 + 0.5).normalize();
+    out.nrm.push(p.x, p.y, p.z);
+    out.uv.push(x < 0 ? u0 : u1, 0.01 + 0.98 * t);
+    out.col.push(...shade);
+  }
+}
+
+function bushGeometry(b: { pos: number[], uv: number[], nrm: number[], col: number[] }): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+  return geo;
 }
 
 /** Triangles in one gorse bush, at most (#1004): the pit's field has a hundred or so of them. */
 export const GORSE_TRIANGLES = 200;
+/** Of its sprays, how many stand upright round its foot, deep in the ground, so there is no gap under it on a slope (#1569). */
+const GORSE_SKIRT = 14;
 
 /**
- * Gorse shoots, 256 by 128 (#1004), in their own colours: two shoots side by side, each a stiff green stem bristling with dark spines all along it, the
- * left one in flower (clusters of yellow pea flowers up its top two-thirds), the right one not, clear between; an opaque dark patch for the bush's heart.
+ * Gorse, 512 by 256 (#1004, painted again in #1569), in its own colours, clear between: two sprays side by side, each several stiff shoots from one foot bristling
+ * with spines from end to end, the left one in flower (yellow pea flowers crowded up its shoots), the right one not.
  */
 export function gorseTexture(random: Random): THREE.CanvasTexture {
-  return canvasTexture(256, 128, (ctx, w, h) => {
+  return canvasTexture(512, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgb(52,72,34)';
-    ctx.fillRect(0, 0, 6, 6);
-    for (const [cx, flowers] of [[w * 0.25, true], [w * 0.75, false]] as const) {
-      ctx.strokeStyle = 'rgb(66,88,40)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, h - 2);
-      ctx.quadraticCurveTo(cx + 4, h / 2, cx - 2, 6);
-      ctx.stroke();
-      // Spines: short, stiff and pointing up the shoot, in tufts all the way along it.
-      for (let i = 0; i < 150; i++) {
-        const y = 6 + random() * (h - 10);
-        const side = random() < 0.5 ? -1 : 1;
-        const len = 9 + random() * 16;
-        const a = -Math.PI / 2 + side * (0.35 + random() * 0.7);
-        ctx.strokeStyle = random() < 0.5 ? 'rgb(44,66,30)' : 'rgb(70,96,44)';
-        ctx.lineWidth = 1 + random() * 1.2;
-        ctx.beginPath();
-        ctx.moveTo(cx + side * random() * 3, y);
-        ctx.lineTo(cx + Math.cos(a) * len, y + Math.sin(a) * len);
-        ctx.stroke();
+    const between = (a: number, b: number): number => a + (b - a) * random();
+    for (const [x0, flowers] of [[0, true], [w / 2, false]] as const) {
+      const inside = (x: number): number => Math.max(x0 + 6, Math.min(x0 + w / 2 - 6, x));
+      const mid = x0 + w / 4;
+      const shoots = Array.from({ length: 9 }, (_, i) => {
+        const lean = (i - 4) / 4 + between(-0.1, 0.1);
+        return { lean, long: h * (0.97 - Math.abs(lean) * 0.22) * between(0.86, 1) };
+      });
+      const at = (s: { lean: number, long: number }, t: number): [number, number] => [mid + s.lean * (16 + 88 * t ** 0.8), h - s.long * t];
+      for (const layer of [0, 1]) {
+        for (const s of shoots) {
+          for (let i = 0; i < 120; i++) { // the spines: short and stiff, all the way up, each shoot a bottle brush of them
+            const t = between(0.02, 0.97);
+            const [x, y] = at(s, t);
+            const a = -Math.PI / 2 + s.lean * 0.5 + between(-1.25, 1.25);
+            const len = between(9, 20) * (1.1 - t * 0.5);
+            const g = layer ? between(0.95, 1.45) : between(0.5, 0.8);
+            ctx.strokeStyle = `rgb(${Math.round(62 * g)},${Math.round(88 * g)},${Math.round(42 * g)})`;
+            ctx.lineWidth = between(1.2, 2.6);
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(inside(x + Math.cos(a) * len), Math.max(3, y + Math.sin(a) * len));
+            ctx.stroke();
+          }
+        }
       }
       if (!flowers) continue;
-      for (let i = 0; i < 26; i++) {
-        const y = 8 + random() * h * 0.62;
-        const x = cx + (random() - 0.5) * 34;
-        for (let k = 0; k < 3; k++) {
-          ctx.fillStyle = k ? 'rgb(240,196,30)' : 'rgb(196,142,20)';
-          ctx.beginPath();
-          ctx.ellipse(x + (random() - 0.5) * 5, y + (random() - 0.5) * 4, 3 + random() * 2, 2.4 + random() * 1.5, random() * Math.PI, 0, Math.PI * 2);
-          ctx.fill();
+      for (const s of shoots) {
+        for (let i = 0; i < 17; i++) {
+          const [x, y] = at(s, between(0.34, 0.93));
+          for (let k = 0; k < 3; k++) {
+            ctx.fillStyle = ['rgb(188,134,18)', 'rgb(232,186,28)', 'rgb(246,210,52)'][k] ?? '';
+            ctx.beginPath();
+            ctx.ellipse(inside(x + between(-6, 6)), Math.max(6, y + between(-4, 4) - k), between(2.6, 4.4), between(2, 3.2), between(0, Math.PI), 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
     }
@@ -378,54 +435,133 @@ export function gorseTexture(random: Random): THREE.CanvasTexture {
 }
 
 /**
- * A gorse bush (#1004), about a metre and a half across and a metre high at scale 1: a dark, dense heart and about forty spiny shoots standing out
- * of it all round and over the top, each a crossed pair of the gorse texture's cards, `flowering` of them in flower. Its foot at the origin. For the
- * pit's field, and anywhere rough ground has gone to gorse. The material is `plantMaterial(gorseTexture(...))`.
+ * A gorse bush (#1004, built again in #1569), about a metre and a half across and a metre high at scale 1: a dense dome of spiny sprays, each with its foot down in
+ * the bush and its shoots standing up and out of it, `flowering` of them in flower and most of those on top. Its foot at the origin. For the pit's field, and
+ * anywhere rough ground has gone to gorse. Its texture is `gorseTexture`.
  */
-export function gorseBushGeometry(random: Random, { shoots = 44, flowering = 0.45 }: { shoots?: number, flowering?: number } = {}): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const colors: number[] = [];
-  const put = (p: readonly number[], q: readonly number[], col: readonly number[]): void => {
-    pos.push(...p);
-    uv.push(...q);
-    colors.push(...col);
-  };
-  // The heart: a low dark-green dome, smaller than the shoots' reach, so you never see through the bush and never see it either.
-  const heart = new THREE.IcosahedronGeometry(0.24, 0).toNonIndexed();
-  const hp = heart.attributes.position;
-  for (let i = 0; i < hp.count; i++) {
-    const y = hp.getY(i);
-    put([hp.getX(i) * 1.15, Math.max(0.02, 0.24 + y * 0.8), hp.getZ(i) * 1.15], [0.012, 0.98], [1, 1, 1]);
+export function gorseBushGeometry(random: Random, { sprays = 96, flowering = 0.45 }: { sprays?: number, flowering?: number } = {}): THREE.BufferGeometry {
+  const out = { pos: [], uv: [], nrm: [], col: [] };
+  for (const way of domeWays(random, sprays - GORSE_SKIRT, -0.05)) {
+    const level = way.clone().setY(0).normalize();
+    const along = new THREE.Vector3(0, 0.75, 0).addScaledVector(level, 0.25 + 0.6 * (1 - way.y)).add(new THREE.Vector3(random() - 0.5, 0, random() - 0.5).multiplyScalar(0.7)).normalize();
+    const face = way.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.9));
+    face.addScaledVector(along, -face.dot(along)).normalize();
+    const long = 0.4 + random() * 0.18;
+    const tip = new THREE.Vector3(way.x * 0.72, way.y * 1.07 - 0.1, way.z * 0.72).multiplyScalar(0.84 + random() * 0.2);
+    const foot = tip.addScaledVector(along, -long * 0.86);
+    foot.y = Math.max(-0.35, foot.y); // well down in the ground, which falls away under it by the lip
+    const k = (0.72 + 0.3 * way.y) * (0.88 + random() * 0.24);
+    bushCard(out, foot, along, face, long, long * 1.05, random() < flowering * (0.5 + way.y) ? [0.005, 0.495] : [0.505, 0.995], [k, k, k * 0.95], 0.2);
   }
-  for (let k = 0; k < shoots; k++) {
-    const a = random() * Math.PI * 2;
-    const up = k < 10 ? 0.02 + random() * 0.2 : 0.15 + random() * 0.85; // a ring of them low round the skirt, the rest over the top
-    const d = [Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up)];
-    const base = [d[0] * 0.22, 0.26 + d[1] * 0.2, d[2] * 0.22];
-    const len = 0.45 + random() * 0.35;
-    const tip = [base[0] + d[0] * len, base[1] + d[1] * len, base[2] + d[2] * len];
-    const half = 0.13 + random() * 0.05;
-    const [u0, u1] = random() < flowering ? [0.0, 0.5] : [0.5, 1.0];
-    const shade = 0.8 + random() * 0.3;
-    const col = [shade, shade, shade * 0.95];
-    // Two cards crossed along the shoot: one across it level, one across it upright.
-    const across = [[-d[2], 0, d[0]], [d[1] * d[0], -(d[0] * d[0] + d[2] * d[2]), d[1] * d[2]]];
-    for (const s of across) {
-      const l = Math.hypot(...s) || 1;
-      const o = s.map((v) => (v / l) * half);
-      const a0 = [base[0] - o[0], base[1] - o[1], base[2] - o[2]];
-      const a1 = [base[0] + o[0], base[1] + o[1], base[2] + o[2]];
-      const b0 = [tip[0] - o[0], tip[1] - o[1], tip[2] - o[2]];
-      const b1 = [tip[0] + o[0], tip[1] + o[1], tip[2] + o[2]];
-      // The canvas is drawn top down with the shoot's foot at its bottom, so v = 0 is the foot.
-      for (const [p, q] of [[a0, [u0, 0]], [a1, [u1, 0]], [b1, [u1, 1]], [a0, [u0, 0]], [b1, [u1, 1]], [b0, [u0, 1]]]) put(p, q, col);
+  for (let i = 0; i < GORSE_SKIRT; i++) {
+    const a = ((i + random() * 0.4) / GORSE_SKIRT) * Math.PI * 2;
+    const away = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const k = 0.66 + random() * 0.16;
+    bushCard(out, away.clone().multiplyScalar(0.5 + random() * 0.1).setY(-0.32), new THREE.Vector3(0, 1, 0).addScaledVector(away, 0.3).normalize(), away, 0.8, 0.6, i % 4 ? [0.505, 0.995] : [0.005, 0.495], [k, k, k * 0.95], 0.2);
+  }
+  return bushGeometry(out);
+}
+
+/** Triangles in one of the pit's bramble bushes, at most (#1569): it has forty in its field and some round each relic. */
+export const BRAMBLE_BUSH_TRIANGLES = 280;
+
+/**
+ * Bramble, 512 by 256 (#1569), in its own colours, clear between: on the left a length of arching cane, purple-red and thorny, with its leaves out to both sides,
+ * each of three or five toothed leaflets on a stalk; on the right a spray of the same leaves crowded together, for filling the bush between its canes.
+ */
+export function brambleSprayTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const between = (a: number, b: number): number => a + (b - a) * random();
+    const line = (x0: number, y0: number, x1: number, y1: number, wide: number, fill: string): void => {
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = wide;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    };
+    const leaflet = (x: number, y: number, len: number, a: number, light: number): void => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      const tone = (k: number): string => `rgb(${Math.round(60 * k)},${Math.round(92 * k)},${Math.round(42 * k)})`;
+      for (const s of [1, -1]) {
+        ctx.fillStyle = tone(s > 0 ? light : light * 1.18);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        for (let i = 1; i <= 14; i++) { // its edge, toothed
+          const t = i / 14;
+          ctx.lineTo(s * len * 0.31 * Math.sin(Math.PI * t ** 0.8) * (i % 2 ? 1.1 : 0.9), -len * t);
+        }
+        ctx.fill();
+      }
+      for (let i = 1; i < 5; i++) for (const s of [1, -1]) line(0, -len * i * 0.17, s * len * 0.24, -len * (i * 0.17 + 0.16), 0.8, tone(light * 0.72));
+      line(0, 0, 0, -len * 0.92, 1.3, tone(light * 1.5));
+      ctx.restore();
+    };
+    /** A leaf of three or five leaflets, its stalk from (x, y) out along `a` (0 up). */
+    const leaf = (x: number, y: number, a: number, len: number, light: number): void => {
+      const [ex, ey] = [x + Math.sin(a) * len * 0.5, y - Math.cos(a) * len * 0.5];
+      line(x, y, ex, ey, 2, 'rgb(104,84,58)');
+      const fan = random() < 0.55 ? [-1.15, 1.15, 0] : [-1.9, 1.9, -0.95, 0.95, 0];
+      for (const f of fan) leaflet(ex, ey, len * (f ? 0.72 : 0.95), a + f, light * between(0.84, 1.16));
+    };
+    const mid = w / 4;
+    for (const light of [0.72, 1.1]) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) leaf(mid, h - 6 - i * 27 - (s > 0 ? 13 : 0) + between(-7, 7), s * between(0.6, 1.9), between(28, 50), light * between(0.9, 1.1));
+    line(mid, h, mid, 0, 6, 'rgb(92,46,44)');
+    line(mid - 1.5, h, mid - 1.5, 0, 2, 'rgb(136,78,66)');
+    for (let y = 6; y < h; y += 13) { const s = y % 2 ? 1 : -1; line(mid, y, mid + s * 9, y + 5, 2, 'rgb(150,96,74)'); } // thorns
+    const fill = (3 * w) / 4;
+    for (const light of [0.62, 0.9, 1.16]) {
+      for (let i = 0; i < 38; i++) {
+        const [x, y] = [fill + between(-82, 82), h * between(0.2, 0.94)];
+        leaf(x, y, (x - fill) / 70 + between(-0.5, 0.5), between(25, 35), light * between(0.9, 1.1));
+      }
+    }
+  });
+}
+
+/**
+ * A bramble bush (#1569) for waste ground, a metre and a half across and two thirds of a metre high at scale 1: a mound of leaves with five long canes out of it,
+ * each arching over to touch the ground where it would root. `brambleGeometry` is the thin trail's-edge one. Its foot at the origin; its texture is `brambleSprayTexture`.
+ */
+export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
+  const out = { pos: [], uv: [], nrm: [], col: [] };
+  for (const way of domeWays(random, 78, -0.3)) {
+    const face = way.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.3, random() - 0.5).multiplyScalar(0.8)).normalize();
+    const along = new THREE.Vector3(random() - 0.5, 0.7, random() - 0.5);
+    along.addScaledVector(face, -along.dot(face)).normalize();
+    const long = 0.42 + random() * 0.14;
+    const foot = new THREE.Vector3(way.x * 0.68, way.y * 0.66 - 0.1, way.z * 0.68).multiplyScalar(0.8 + random() * 0.25).addScaledVector(along, -long * 0.5);
+    foot.y = Math.max(-0.4, foot.y);
+    const k = (0.68 + 0.36 * way.y) * (0.88 + random() * 0.24);
+    bushCard(out, foot, along, face, long, long, [0.505, 0.995], [k, k, k], 0);
+  }
+  const canes = 5;
+  for (let i = 0; i < canes; i++) {
+    const a = i * 2.4 + random() * 1.1;
+    const reach = 0.5 + random() * 0.6;
+    const rise = 0.3 + random() * 0.26;
+    const turn = a + (random() - 0.5) * 0.8; // it swings round a little as it goes out
+    const at = (t: number): THREE.Vector3 => {
+      const way = a + (turn - a) * t;
+      return new THREE.Vector3(Math.cos(way) * (0.1 + reach * t), 0.1 + rise * 4.2 * t * (1 - t) + rise * 0.25 * (1 - t) - 0.3 * t, Math.sin(way) * (0.1 + reach * t));
+    };
+    const roll = (random() - 0.5) * 2; // some lie flat over the bush and some stand on edge, so they are seen from beside it too
+    const shade = 0.88 + random() * 0.26;
+    for (let j = 0; j < 6; j++) {
+      const [p, q] = [at(0.1 + j * 0.16), at(0.1 + (j + 1) * 0.16)];
+      const along = q.clone().sub(p);
+      const len = along.length();
+      along.normalize();
+      const across = new THREE.Vector3(-along.z, 0, along.x).normalize();
+      const face = new THREE.Vector3().crossVectors(across, along).applyAxisAngle(along, roll);
+      if (face.y < 0) face.negate();
+      const wide = 0.28 * (1 - j * 0.13);
+      bushCard(out, p, along, face, len * 1.05, wide, [0.005, 0.495], [shade, shade, shade], 0);
+      bushCard(out, p, along, new THREE.Vector3().crossVectors(along, face), len * 1.05, wide * 0.8, [0.005, 0.495], [shade * 0.9, shade * 0.9, shade * 0.9], 0); // and one across it, so it has leaves from every side
     }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  return bushGeometry(out);
 }

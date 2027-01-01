@@ -84,7 +84,8 @@ const BEFORE = {
   verge: { weeds: 3433, weedHash: '73027b9b', restHash: '811c9dc5', next: '0.94924334' },
   // restHash re-recorded by #1724, which put the sedge's flower heads on their stems, and by #1535, which put the struts of the
   // pit's fence right (with that fence left out, the rest is as it was); the weeds are where they were.
-  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'fc387dee', next: '-' },
+  // #1569 built the pit's trees and scrub again: re-recorded for them, every other mesh as main's.
+  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: '6c58916e', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 
