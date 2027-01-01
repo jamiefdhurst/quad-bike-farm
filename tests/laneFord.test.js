@@ -8,6 +8,7 @@ import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { fordBed, laneSlows } from '../src/world/laneSigns.ts';
 import { laneSignSpots } from '../src/world/lanePlaces.ts';
 import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
+import { coatable, materialKind } from '../src/world/snowCoat.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { glbModel } from './helpers/hedgeModels.js';
@@ -163,6 +164,7 @@ describe('SLOW as it is laid', () => {
         expect(over).toBeLessThan(0.07);
       }
       expect(m.geometry.getAttribute('normal').getY(0)).toBeGreaterThan(0.8); // face up
+      expect(coatable({ kind: materialKind(m.material), transparent: m.material.transparent })).toBe(true); // and snow lies on it
     });
   });
 });

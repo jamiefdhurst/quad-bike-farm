@@ -165,13 +165,13 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
 
 /**
  * SLOW on the lane before its tight bends (`laneSlows`): the word laid on the road like its other paint, over the camber, 2.8 m long and foot first to who reads it.
- * The same worn word at each, in one material.
+ * The same worn word at each, in one material, cut out of its picture rather than seen through so that snow lies on it as it does on the road (snowCoat.ts `coatable`).
  */
 function buildSlows(road: Road, heights: BuildContext['heights'], groupAt: GroupAt): void {
   const random = streamFor('backLaneSlow');
   const map = canvasTexture(512, Math.round((512 * SLOW_MARK.long) / SLOW_MARK.wide), (ctx, w, h) => paintSlow(ctx, w, h, random));
   map.anisotropy = 8;
-  const paint = kit.signFace(map, { roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const paint = kit.signFace(map, { roughness: 0.9, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const rows = [0, 1, 2, SLOW_MARK.long]; // on the road's own metres, so it lies on the same flats
   for (const { s, facing } of laneSlows(road)) {
     const samples = rows.map((d) => {
