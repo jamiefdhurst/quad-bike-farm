@@ -1,6 +1,6 @@
-// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, faded digger paint, the cabin's cladding, the hazard signs and the drums,
+// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, the cabin's cladding, the hazard signs and the drums,
 // and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
-// drums, rust streaks, cracked glass, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
+// drums, rust streaks, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
 
 import { canvasTexture } from './outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
@@ -385,47 +385,6 @@ export function weatherPaint(
   }
 }
 
-/**
- * A faded paint-and-rust texture for the excavator's body: `colour` worn through to the rust in streaks and edges, dirt low down; with `wear` (a
- * random stream) the weathering of a machine left for years over it (`weatherPaint`, #1003).
- */
-export function diggerTexture(random: () => number, colour: string, { wear = null, chalk = 0, rust = 0 }: { wear?: (() => number) | null; chalk?: number; rust?: number } = {}): Texture {
-  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = colour;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 20 + random() * 60;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const col = random() < 0.5 ? '120,64,30' : random() < 0.5 ? '70,56,40' : '214,186,96';
-      g.addColorStop(0, `rgba(${col},${0.1 + random() * 0.14})`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 40; i++) {
-      const x = random() * w;
-      const y = random() * h * 0.7;
-      const len = 14 + random() * 90;
-      const g = ctx.createLinearGradient(0, y, 0, y + len);
-      g.addColorStop(0, 'rgba(110,52,22,0.45)');
-      g.addColorStop(1, 'rgba(110,52,22,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, 1 + random() * 4, len);
-    }
-    ctx.strokeStyle = 'rgba(100,48,20,0.55)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(0, 0, w, h);
-    const dirt = ctx.createLinearGradient(0, h * 0.6, 0, h);
-    dirt.addColorStop(0, 'rgba(120,100,70,0)');
-    dirt.addColorStop(1, 'rgba(120,100,70,0.5)');
-    ctx.fillStyle = dirt;
-    ctx.fillRect(0, h * 0.6, w, h * 0.4);
-    if (wear) weatherPaint(ctx, w, h, wear, { chalk, rust });
-  });
-}
-
 /** A site cabin's ribbed steel cladding: one tile 0.6 m wide and as tall as the cabin (2.65 m), four ribs across it, v up, rusty at the foot. */
 export function cladding(
   random: () => number,
@@ -602,52 +561,6 @@ export function rustStreakTexture(wear: () => number): Texture {
       ctx.lineTo(x - wd * 0.15, len);
       ctx.closePath();
       ctx.fill();
-    }
-  });
-}
-
-/**
- * Glass that has been hit and left (#1003), on a canvas whose alpha is the glass's: a pale dirty pane, a star of cracks out from where it was hit and
- * rings round it, the cracks bright and nearly opaque. `hit` [u, v] 0..1 is where.
- */
-export function crackedGlassTexture(wear: () => number, hit: number[] = [0.4, 0.55]): Texture {
-  return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(70,86,90,0.42)';
-    ctx.fillRect(0, 0, w, h);
-    const grime = ctx.createLinearGradient(0, h * 0.6, 0, h);
-    grime.addColorStop(0, 'rgba(110,98,72,0)');
-    grime.addColorStop(1, 'rgba(110,98,72,0.5)');
-    ctx.fillStyle = grime;
-    ctx.fillRect(0, h * 0.6, w, h * 0.4);
-    const cx = hit[0] * w;
-    const cy = (1 - hit[1]) * h;
-    ctx.strokeStyle = 'rgba(224,230,228,0.85)';
-    ctx.lineWidth = 1;
-    const rays = 9 + Math.floor(wear() * 5);
-    for (let i = 0; i < rays; i++) {
-      let a = (i / rays) * Math.PI * 2 + wear() * 0.4;
-      let x = cx;
-      let y = cy;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let s = 0; s < 14; s++) {
-        a += (wear() - 0.5) * 0.25;
-        x += Math.cos(a) * 7;
-        y += Math.sin(a) * 7;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    for (const r of [8, 16, 27]) {
-      ctx.beginPath();
-      for (let i = 0; i <= 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        const rr = r * (0.8 + wear() * 0.4);
-        if (i) ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-        else ctx.moveTo(cx + rr, cy);
-      }
-      ctx.stroke();
     }
   });
 }

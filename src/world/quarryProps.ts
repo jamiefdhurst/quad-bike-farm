@@ -40,7 +40,7 @@ import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
   drapeGeometry, tarmacChunkGeometry,
 } from './entranceKit.ts';
-import { buildExcavator, excavatorMaterials } from './excavatorModel.ts';
+import { bucketRest, buildExcavator, excavatorMaterials } from './excavatorModel.ts';
 import { buildContainer, containerMaterials } from './containerModel.ts';
 import { buildCabin, cabinMaterials } from './siteCabinModel.ts';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.ts';
@@ -480,13 +480,18 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
     }
   }
 
-  // The excavator: beside the plant's hopper with its bucket by the rim, if the plant has room for it, and if not on the floor where the first road
+  // The excavator: beside the plant's hopper with its bucket down on the pad, if the plant has room for it, and if not on the floor where the first road
   // comes down (on its side away from the climb wall's foot), nose to the wall.
   {
     const { at, turn } = deal.excavator;
-    const { group, boxes } = buildExcavator(needs(made.excavator, 'the excavator\'s materials'));
-    const y0 = settle(group, at, turn, 1.9, 1.3, groundY) - 0.03;
-    group.position.y = y0;
+    const stand = new THREE.Object3D();
+    const y0 = settle(stand, at, turn, 1.9, 1.3, groundY) - 0.03;
+    stand.position.y = y0;
+    stand.updateMatrix();
+    const { dig, padTop = 0 } = plant ?? {}; // by the plant its bucket lies on the pad, which stands over the floor its tracks are on (#1592)
+    const { group, boxes } = buildExcavator(needs(made.excavator, 'the excavator\'s materials'), bucketRest(stand.matrix, dig ? () => padTop : groundY));
+    group.position.copy(stand.position);
+    group.rotation.copy(stand.rotation);
     things.add(group);
     placeBoxes(fixedBox, at, y0, turn, boxes);
     relics.excavator = { at, turn };
