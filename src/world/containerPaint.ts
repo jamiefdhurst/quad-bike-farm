@@ -22,7 +22,7 @@ export const PLATE: Rect = [1744, 1408, 256, 128];
 
 /** The frame: the roof, the sills and headers, the castings and the long rails, 340 px to the metre; posts and everything narrow take the trim. */
 export const FRAME: Page = {
-  w: 2048, h: 704, trim: [0, 620, 2048, 72], trimM: 6, bare: 0.93,
+  w: 2048, h: 704, trim: [0, 620, 2048, 72], trimM: 6, bare: 0.97,
   parts: {
     roof: [0, 0, 1200, 460], sillA: [1204, 0, 736, 56], sillB: [1204, 60, 736, 56], headA: [1204, 120, 736, 68], headB: [1204, 192, 736, 68],
     castA: [1204, 264, 150, 136], castB: [1358, 264, 150, 136], castC: [1512, 264, 150, 136], castD: [1666, 264, 150, 136], railA: [0, 464, 1965, 54], railB: [0, 522, 1965, 54],
@@ -40,6 +40,14 @@ const soft = (ctx: Ctx, x: number, y: number, size: number, colour: string, alph
   ctx.fillRect(-size, -size, size * 2, size * 2);
   ctx.restore();
 };
+
+/** A place where the coat has gone: the steel under it pitted light and dark, rust bled into the paint round it, and as a rule a run down from it. */
+function rusted(ctx: Ctx, r: Random, x: number, y: number, size: number, tall: number, runs: number): void {
+  if (size > 2.5) soft(ctx, x, y + size * 0.4, size * 2.4, '120,66,36', 0.4, tall);
+  if (r() < runs) run(ctx, r, x + (r() - 0.5) * size, y, size * (4 + r() * 7), 1.5 + size * 0.3, 0);
+  flake(ctx, r, x, y, size, tall, 0.97);
+  for (let i = 0; i < size * 1.6; i++) soft(ctx, x + (r() - 0.5) * size * 1.3, y + (r() - 0.5) * size * 1.3 * tall, 1 + r() * size * 0.4, ['62,34,26', '150,86,46', '104,54,30'][i % 3], 0.35 + r() * 0.35);
+}
 
 /** What only happens within `rect`. */
 function within(ctx: Ctx, [x, y, w, h]: Rect, draw: () => void): void {
@@ -63,7 +71,8 @@ function rustedFoot(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, bad: number): voi
     g.addColorStop(0.45, 'rgba(112,60,34,0.6)');
     g.addColorStop(1, 'rgba(74,42,28,0.95)');
     ctx.fillStyle = g;
-    ctx.fillRect(x0 + x, y0 + h - d * 1.7, 3.5, d * 1.7);
+    ctx.fillRect(x0 + x, y0 + h - d * 1.7, 3, d * 1.7);
+    if (r() < 0.12) soft(ctx, x0 + x, y0 + h - d * (0.5 + r() * 1.2), 3 + r() * 9, r() < 0.5 ? '70,38,26' : '140,80,44', 0.5); // not one smooth edge, but patches
   }
 }
 
@@ -90,8 +99,7 @@ function weatherSheet(ctx: Ctx, r: Random, rect: Rect, n: number, bad: number): 
       const flakes = Math.floor(r() ** 1.6 * 9 + worse * 9);
       for (let i = 0; i < flakes; i++) {
         const y = y0 + h * (1 - r() ** 1.6 * (0.42 + worse * 0.3));
-        flake(ctx, r, x0 + (k + 0.28 + r() * 0.44) * pitch, y, 1.5 + r() ** 3 * 13, 0.9 + r() * 1.3, 0.94);
-        if (r() < 0.25) run(ctx, r, x0 + (k + 0.3 + r() * 0.4) * pitch, y, 30 + r() * 90, 2 + r() * 3, 0);
+        rusted(ctx, r, x0 + (k + 0.28 + r() * 0.44) * pitch, y, 1.5 + r() ** 3 * 12, 0.9 + r() * 1.3, 0.5);
       }
       if (r() < 0.45) run(ctx, r, x0 + (k + (r() < 0.5 ? 0.25 : 0.75)) * pitch, y0 + 2, h * (0.08 + r() ** 2 * 0.5), 2 + r() * 4, 0); // off the weld under the top rail
     }
@@ -105,10 +113,13 @@ function weatherLeaf(ctx: Ctx, r: Random, rect: Rect, n: number): void {
     for (let i = 0; i < 16; i++) soft(ctx, x0 + r() * w, y0 + r() * h, 20 + r() * 50, r() < 0.5 ? '66,78,36' : '54,52,38', 0.14 + r() * 0.16, 1 + r());
     for (let k = 0; k < n; k++) {
       const y = y0 + h * (0.03 + (0.94 * (k + 0.3)) / n); // the top of a rib
+      const g = ctx.createLinearGradient(0, y - 18, 0, y + 16); // dirt lies along it
+      for (const [at, alpha] of [[0, 0], [0.35, 0.5], [0.7, 0.5], [1, 0]]) g.addColorStop(at, `rgba(58,66,44,${alpha})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, y - 18, w, 34);
       for (let i = 0; i < 9; i++) {
         const x = x0 + r() * w;
-        if (r() < 0.5) flake(ctx, r, x, y + r() * 8, 1.5 + r() ** 3 * 8, 0.5 + r() * 0.5, 0.94);
-        if (r() < 0.55) run(ctx, r, x, y, 20 + r() ** 2 * 110, 1.5 + r() * 3, 0);
+        if (r() < 0.75) rusted(ctx, r, x, y + r() * 8, 1.5 + r() ** 3 * 8, 0.5 + r() * 0.5, 0.7);
       }
     }
     rustedFoot(ctx, r, rect, r());
@@ -162,7 +173,7 @@ export function skinTexture(r: Random, ribs: { side: number; end: number; leaf: 
 
 /** The frame's page painted, with the roof's sheet ponded and rusted where the wet has lain on it. */
 export function frameTexture(r: Random): THREE.CanvasTexture {
-  const tex = paintPage(r, FRAME, '#5b7262', 0.5);
+  const tex = paintPage(r, FRAME, '#5b7262', 0.38);
   const ctx = context2d(tex.image, "the container's frame");
   ctx.globalCompositeOperation = 'multiply'; // the whole of it dirtied down, the bare primer most, as that is the palest
   ctx.fillStyle = '#c8c6b4';
