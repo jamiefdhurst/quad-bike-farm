@@ -293,7 +293,7 @@ export function farmPlacements(
   }
   // Back Lane's gateposts, signs, fingerpost and drains, and the A-road's bus stop flag (lanePlaces.ts, #1228).
   const backLaneRoad = roads.road('backLane');
-  if (backLaneRoad) add(...backLaneThings(backLaneRoad).map(fromKit));
+  if (backLaneRoad) add(...backLaneThings(backLaneRoad, placementContext(layout, { fields, roads }).heights.heightAt).map(fromKit));
   const aRoad = roads.road('aRoad');
   const layBy = aRoad && layout.aRoadFittings ? layByOf(aRoad, layout.aRoadFittings.layBy) : null;
   if (layBy) add(fromKit(busStopThing(layBy.flag)));
