@@ -14,7 +14,7 @@ import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
@@ -443,7 +443,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
 
   // Reeds and rushes, built once for every wet edge: three heights of clump, tall in the shallows and shorter up the bank. The new farm's (#999) are
   // the textured reed (kits/nature.ts), placed from their own stream so the farm's list of placed things has the same ones.
-  const plants = places ? snowPlant(plantMaterial()) : null; // a blade that arches over is not a roof: read as one it went all white under thin snow
+  const plants = places ? snowPlant(litFromAbove(plantMaterial())) : null; // a blade that arches over is not a roof: read as one it went all white under thin snow
   const kinds: Record<string, ReedShape> = layout.hill.riverside.gates
     ? { tall: { height: 1.9, blades: 16, seeds: 0.6, dead: 3 }, mid: { height: 1.45, blades: 14, seeds: 0.45, dead: 2 }, rush: { height: 0.95, blades: 12, seeds: 0.25, dead: 1 } }
     : { mid: { height: 1.6, blades: 8, seeds: 0, dead: 0 } };

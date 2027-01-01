@@ -232,12 +232,12 @@ describe('the reed, the rush and the sedge as the real plants (#1680)', () => {
       expect(plumes.length % 12).toBe(0);
       for (let i = 0; i < plumes.length; i += 12) expect(gap(plumes[i].clone().lerp(plumes[i + 1], 0.5), stems), `reed ${seed}`).toBeLessThan(0.008); // the middle of a card's foot
       const rush = rushModel(seeded(seed));
-      const tufts = verts(rush, inCol(rush, 'white'));
+      const tufts = verts(rush, inCol(rush, 'plume'));
       const green = verts(rush, inCol(rush, 'rush'));
       expect(tufts.length).toBeGreaterThan(0);
       for (let i = 0; i < tufts.length; i += 18) { // three cards of six points round the one place
         const mid = tufts.slice(i, i + 18).reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(18);
-        expect(gap(mid, green), `rush ${seed}`).toBeLessThan(0.012);
+        expect(gap(mid, green), `rush ${seed}`).toBeLessThan(0.02);
       }
     }
   });

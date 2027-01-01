@@ -26,7 +26,10 @@ export const REED_FROST = { value: 0 };
 
 /** Whitens a reed material with the frost (REED_FROST), the tips most. Lit as before, so it doesn't glow at night. */
 export function frostReeds<M extends THREE.Material>(material: M): M {
-  material.onBeforeCompile = (shader) => {
+  const prior = material.onBeforeCompile;
+  const own = Object.hasOwn(material, 'onBeforeCompile') ? `|${material.customProgramCacheKey()}` : ''; // what was put on it first is kept, as the reeds' light from above is (#1680)
+  material.onBeforeCompile = (shader, renderer) => {
+    prior.call(material, shader, renderer);
     shader.uniforms.uReedFrost = REED_FROST;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vReedUp;')
@@ -35,7 +38,7 @@ export function frostReeds<M extends THREE.Material>(material: M): M {
       .replace('#include <common>', '#include <common>\nuniform float uReedFrost;\nvarying float vReedUp;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.93), uReedFrost * (0.35 + 0.4 * vReedUp));');
   };
-  material.customProgramCacheKey = () => 'reedFrost';
+  material.customProgramCacheKey = () => `reedFrost${own}`;
   return material;
 }
 

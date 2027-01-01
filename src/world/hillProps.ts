@@ -18,7 +18,7 @@ import { drawnEdge, drawnGround, farWater, foamStrips, joinedOnto, stretchesOf, 
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
-import { plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -197,6 +197,12 @@ function ribbonMesh<S extends Section>(
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, colour.length / (pos.length / 3)));
   geo.setIndex(index);
   geo.computeVertexNormals();
+  // Lit as nearly level where it falls over a riffle (#1675): the steep face mirrored the dark ground below it, and read as a gap or a crease in the water.
+  const normal = geo.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) {
+    const [nx, nz] = [normal.getX(i) * WATER_TILT, normal.getZ(i) * WATER_TILT];
+    normal.setXYZ(i, nx, Math.sqrt(1 - nx * nx - nz * nz), nz);
+  }
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   mesh.name = name;
@@ -442,9 +448,12 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
   scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'tussocks' }), 'roughDistance'));
 }
 
+/** How much of the slope of falling water its light is taken from. */
+const WATER_TILT = 0.3;
+
 /** What a pond's old plain reeds took to make (`frondGeometry`), and a clump of its reeds now as the kit takes it. */
 export const OLD_POND_REED_DRAWS = 18;
-export const POND_REED = { height: 1.55, blades: 5, seeds: 0.4, dead: 1 } as const;
+export const POND_REED = { height: 1.55, blades: 5, seeds: 0.6, dead: 1 } as const;
 
 /**
  * A pond: its water a fan out to the edge of where the dished ground holds it, level, and reeds standing round the shore. `source` is the
@@ -505,7 +514,7 @@ export function buildPond(
   if (!withReeds) return;
   // The river's reed (#1680), a smaller clump of it, as there are 260 here: no more triangles than the plain fronds it takes the place of.
   const reeds = reedModel(streamFor('pondReeds'), POND_REED);
-  const material = snowPlant(frostReeds(plantMaterial())); // white with the frost (#248)
+  const material = snowPlant(frostReeds(litFromAbove(plantMaterial()))); // white with the frost (#248)
   scene.add(drawDistance.add(placeInNumbers({ geometry: reeds, material }, matrices, { colors, name: 'reeds' }), 'roughDistance'));
 }
 

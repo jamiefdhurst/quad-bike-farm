@@ -1421,13 +1421,12 @@ function coloured(geo: THREE.BufferGeometry, hex: THREE.ColorRepresentation): TH
 /**
  * One textured strip: `segs` pieces from its foot at (x, 0, z) out along `yaw`, `len` long, `width` wide at its widest, rising at `lean` from upright and
  * bowing over by `droop` (0 straight, 1 its tip at its foot's height). `col` names the atlas column; `taper` 1 to a point, 0 the same width all along.
- * `face` turns its flat about its own length, so a clump's stems don't all show their edge at once (#1680), and `fold` lifts its two edges by that share of
- * its half-width, a leaf keeled down its middle, at twice the triangles. `root` carries its foot that far on down, so it is still in the ground where the ground bends away.
+ * `face` turns its flat about its own length, so a clump's stems don't all show their edge at once (#1680). `root` carries its foot that far on down, so it is still in the ground where the ground bends away.
  */
 export function strip(
-  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff', face = 0, fold = 0, root = 0 }: {
+  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff', face = 0, root = 0 }: {
     x?: number, z?: number, y?: number, yaw?: number, len: number, width: number, lean?: number, droop?: number, segs?: number, col?: PlantColumn,
-    taper?: number, shade?: THREE.ColorRepresentation, face?: number, fold?: number, root?: number,
+    taper?: number, shade?: THREE.ColorRepresentation, face?: number, root?: number,
   },
 ): THREE.BufferGeometry {
   const [u0, u1] = columnSpan(col).map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
@@ -1435,25 +1434,24 @@ export function strip(
   const uv: number[] = [];
   const ca = Math.cos(yaw);
   const sa = Math.sin(yaw);
-  const pts: Array<{ px: number, py: number, pz: number, sx: number, sz: number, t: number }> = [];
+  const pts: Array<{ px: number, py: number, pz: number, sx: number, sy: number, sz: number, t: number }> = [];
+  const [across, over] = [Math.cos(face), Math.sin(face)];
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
     const a = lean + droop * t * 1.6; // it bends further over as it goes
     const out = len * t * Math.sin(a);
     const up = len * t * Math.cos(a) - len * droop * t * t * 0.5;
     const w = (width / 2) * (taper ? 1 - t * taper * 0.92 : 1);
-    pts.push({ px: x + ca * out, py: y + Math.max(-0.02, up), pz: z + sa * out, sx: -Math.sin(yaw + face) * w, sz: Math.cos(yaw + face) * w, t });
+    pts.push({ px: x + ca * out, py: y + Math.max(-0.02, up), pz: z + sa * out, sx: (-sa * across + ca * Math.cos(a) * over) * w, sy: -Math.sin(a) * over * w, sz: (ca * across + sa * Math.cos(a) * over) * w, t });
   }
   if (root && pts[0]) pts[0].py -= root;
   for (let i = 0; i < segs; i++) {
     const a = pts[i];
     const b = pts[i + 1];
-    for (const [l, r] of fold ? [[-1, 0], [0, 1]] as const : [[-1, 1]] as const) {
-      const quad = [[a, l], [a, r], [b, r], [a, l], [b, r], [b, l]] as const;
-      for (const [p, s] of quad) {
-        pos.push(p.px + p.sx * s, p.py + Math.abs(s) * fold * Math.hypot(p.sx, p.sz), p.pz + p.sz * s);
-        uv.push(u0 + ((u1 - u0) * (s + 1)) / 2, p.t);
-      }
+    const quad = [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]] as const;
+    for (const [p, s] of quad) {
+      pos.push(p.px + p.sx * s, p.py + p.sy * s, p.pz + p.sz * s);
+      uv.push(s < 0 ? u0 : u1, p.t);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -1508,16 +1506,16 @@ export function reedModel(
     for (let k = 0; k < 3; k++) { // one leaf above another, each round the far side of the stem from the last
       const t = 0.22 + low * 0.1 + k * 0.23;
       parts.push(strip({
-        ...onStem(t), yaw: yaw + (turn - 0.5) * 1.5 + k * 2.6, len: h * (0.42 - k * 0.05), width: 0.036 - k * 0.004, lean: 0.35 + spread(out, k) * 0.45, droop: 0.35 + spread(arch, k) * 0.5,
-        segs: 2, col: 'blade', taper: 0.9, shade,
+        ...onStem(t), yaw: yaw + (turn - 0.5) * 1.5 + k * 2.6, len: h * (0.5 - k * 0.05), width: 0.042 - k * 0.005, lean: 0.25 + spread(out, k) * 0.35, droop: 0.14 + spread(arch, k) * 0.3,
+        segs: 2, col: 'blade', taper: 0.9, shade, face: (k % 2 ? -1 : 1) * (0.4 + spread(out, k + 3) * 0.7),
       }));
     }
     if (random() < seeds) { // from just under the stem's end, the way the end is going and nodding over, two cards crossed on the one line
-      const plume = { ...onStem(0.94), yaw, len: 0.26 + random() * 0.08, width: 0.1, lean: lean + droop * 1.6 + 0.08, droop: 0.28, segs: 2, col: 'plume', taper: 0.35 } as const;
+      const plume = { ...onStem(0.94), yaw, len: 0.26 + random() * 0.08, width: 0.12, lean: lean + droop * 1.6 + 0.08, droop: 0.28, segs: 2, col: 'plume', taper: 0.35, shade: '#dcc4b6' } as const;
       parts.push(strip(plume), strip({ ...plume, face: Math.PI / 2 }));
     }
   }
-  return merge(parts);
+  return leanNormalsUp(merge(parts), 0.9, true); // lit as a clump, from both faces (`litFromAbove`)
 }
 
 /** Where a `strip` of `segs` pieces is `t` of the way along (0 to 1), out from its foot and up, on the straight pieces it is drawn with. */
@@ -1552,13 +1550,14 @@ export function rushModel(
     const droop = 0.08 + random() * 0.15;
     const flowers = random() < (onStem ? 1 / 3 : 0.3); // decided first, as a stem that flowers is drawn thick enough to carry its tuft
     const face = onStem ? 0 : spread(yaw, 0) * Math.PI;
-    parts.push(strip({ x, z, yaw, len: h, width: flowers ? 0.026 : 0.017, lean, droop, segs: 3, col: 'rush', taper: flowers ? 0.45 : 0.85, face, root: onStem ? 0 : PLANT_ROOT.rush }));
+    parts.push(strip({ x, z, yaw, len: h, width: !flowers ? 0.017 : onStem ? 0.026 : 0.022, lean, droop, segs: 3, col: 'rush', taper: !flowers ? 0.85 : onStem ? 0.45 : 0.65, face, root: onStem ? 0 : PLANT_ROOT.rush }));
     if (!flowers) continue;
     const at = alongStrip(h, lean, droop, 3, onStem ? 0.7 + random() * 0.15 : 0.76 + spread(yaw, 1) * 0.12); // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
     const shade = ['#7e613b', '#725836', '#86673f'][Math.floor(random() * 3)]; // lighter and yellower than the #6b4a2a it shows, as the light on it reddens and darkens it
-    const size = onStem ? 1 : 1.25;
+    const size = onStem ? { k: 1, w: 0.03, col: 'white' } as const : { k: 1.35, w: 0.044, col: 'plume' } as const; // (the river's of spikelets, off the plume's column, leaning as its stem does)
+    const way = onStem ? { lean: lean * 0.5 } : { yaw, lean: lean + droop * 1.3 };
     const tuft = [0, 1, 2].map((k) => strip({
-      x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022 * size, yaw: yaw + (k * Math.PI) / 3, len: 0.045 * size, width: 0.03 * size, lean: lean * 0.5, droop: 0, segs: 1, col: 'white', taper: 0.5, shade,
+      x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022 * size.k, yaw: yaw + (k * Math.PI) / 3, len: 0.045 * size.k, width: size.w, droop: 0, ...way, face: onStem ? 0 : (k * Math.PI) / 3, segs: 1, col: size.col, taper: 0.5, shade: onStem ? shade : '#b39a72',
     }));
     parts.push(leanNormalsUp(merge(tuft), 1)); // three crossed cards round the stem, lit as a lump, not edge-on slivers
     for (let k = 0; !onStem && k < 2; k++) { // the young ones, upright in the middle of it
@@ -1566,10 +1565,10 @@ export function rushModel(
       parts.push(strip({ x: -x * (0.3 + k * 0.5), z: -z * (0.3 + k * 0.5), yaw: way, len: height * (0.68 + spread(yaw, 3 + k) * 0.34), width: 0.016, lean: 0.03 + spread(yaw, 5 + k) * 0.1, droop: 0.05, segs: 3, col: 'rush', taper: 0.8, face: spread(yaw, 7 + k) * Math.PI, root: PLANT_ROOT.rush }));
     }
   }
-  return merge(parts);
+  return onStem ? merge(parts) : leanNormalsUp(merge(parts), 0.9, true);
 }
 
-/** A sedge (#1680): a fountain of long arching yellow-green leaves from a tight base, every other one keeled down its middle, the inner ones standing up before they arch, and two or three stalks each with a drooping dark spike. */
+/** A sedge (#1680): a fountain of long arching yellow-green leaves from a tight base, each keeled down its middle (its column is lit one side of the keel and shaded the other), the inner ones standing up before they arch, and two or three stalks each with a drooping dark spike. */
 export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { height?: number, blades?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < blades; i++) {
@@ -1577,14 +1576,14 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
     const len = height * (0.7 + random() * 0.5);
     const [lean, droop] = [random(), random()];
     const inner = i % 4 === 1; // from the heart, more upright, so the fountain has a middle
-    const leaf = { x: Math.cos(yaw) * 0.03, z: Math.sin(yaw) * 0.03, yaw, len: inner ? len * 1.1 : len, lean: (inner ? 0.06 : 0.22) + lean * 0.35, droop: (inner ? 0.35 : 0.55) + droop * 0.4, root: PLANT_ROOT.sedge, col: 'sedge', shade: ['#ffffff', '#f4f0d0', '#e6f0d2'][i % 3] } as const;
-    parts.push(strip(i % 2 ? { ...leaf, width: 0.04, segs: 3, fold: 0.7 } : { ...leaf, width: 0.03, segs: 4, face: (spread(yaw, 0) - 0.5) * 0.9 }));
+    const leaf = { x: Math.cos(yaw) * 0.03, z: Math.sin(yaw) * 0.03, yaw, len: len * (inner ? 1.2 : 1.1), lean: (inner ? 0.04 : 0.14) + lean * (inner ? 0.12 : 0.34), droop: (inner ? 0.25 : 0.42) + droop * 0.36, root: PLANT_ROOT.sedge, col: 'sedge', shade: ['#ffffff', '#f4f0d0', '#e6f0d2'][i % 3] } as const;
+    parts.push(strip({ ...leaf, width: 0.046, segs: 5, face: (spread(yaw, 0) - 0.5) * 1.6 }));
   }
   const n = 2 + Math.floor(random() * 2);
   for (let i = 0; i < n; i++) {
     const yaw = random() * Math.PI * 2;
     const h = height * (1 + random() * 0.3);
-    parts.push(strip({ yaw, len: h, width: 0.008, lean: 0.12, droop: 0.15, segs: 3, col: 'sedge', taper: 0 }));
+    parts.push(strip({ yaw, len: h, width: 0.013, lean: 0.12, droop: 0.15, segs: 3, col: 'sedge', taper: 0.3 }));
     // The flower head, a slim spike carrying on the way the stem's end is going, from just under the end of it (`strip`'s last point at this lean and droop).
     const tip = new THREE.CylinderGeometry(0.002, 0.008, 0.09, 5);
     tip.translate(0, 0.03, 0);
@@ -1593,7 +1592,7 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
     tip.translate(Math.cos(yaw) * h * 0.352, h * 0.861, Math.sin(yaw) * h * 0.352);
     parts.push(coloured(tip, '#4a3a24'));
   }
-  return merge(parts);
+  return leanNormalsUp(merge(parts), 0.9, true);
 }
 
 /**
@@ -1656,12 +1655,13 @@ function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
 /** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
 export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
 
-/** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. */
-function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
+/** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. `turned` takes the upper face of a leaf hung over past level, whose own points down (#1680). */
+function leanNormalsUp(geo: THREE.BufferGeometry, k: number, turned = false): THREE.BufferGeometry {
   const n = geo.getAttribute('normal');
   const v = new THREE.Vector3();
   for (let i = 0; i < n.count; i++) {
     v.fromBufferAttribute(n, i);
+    if (turned && v.y < 0) v.negate();
     v.y += k;
     v.normalize();
     n.setXYZ(i, v.x, v.y, v.z);
@@ -3075,6 +3075,8 @@ export function hedgeAshModel(random: Random, { height = 15 }: { height?: number
 
 /** The plants' material, for a sample of a plant geometry. */
 const plantSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, plantMaterial());
+/** And of a plant whose model is lit as a clump, as the reed, the rush and the sedge are. */
+const clumpSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, litFromAbove(plantMaterial()));
 const isLeafKind = (k: unknown): k is LeafKind => LEAF_KINDS.some((l) => l === k);
 /** A ring of `n` points `r` out at height `y`, each with the way out there: where a sample's twigs start. */
 const sampleRing = (n: number, r: number, y: number): Array<{ at: THREE.Vector3, out: THREE.Vector3 }> => Array.from({ length: n }, (_, i) => {
@@ -3137,9 +3139,9 @@ export const KIT: Kit = {
       name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade }',
       sample: () => plantSample(strip({ len: 0.8, width: 0.08 })),
     },
-    { name: 'reedModel', about: 'A clump of common reed with plumes and dead stalks, about 1.6 m', takes: 'random, { height, blades, seeds, dead }', sample: () => plantSample(reedModel(sampleRandom())) },
-    { name: 'rushModel', about: 'A clump of rushes, the Moor\'s with its flowers on its stems', takes: 'random, { height, stems, onStem }', kinds: ['river', 'moor'], sample: (kind) => plantSample(rushModel(sampleRandom(), { onStem: kind === 'moor' })) },
-    { name: 'sedgeModel', about: 'A clump of sedge', takes: 'random, { height, blades }', sample: () => plantSample(sedgeModel(sampleRandom())) },
+    { name: 'reedModel', about: 'A clump of common reed with plumes and dead stalks, about 1.6 m', takes: 'random, { height, blades, seeds, dead }', sample: () => clumpSample(reedModel(sampleRandom())) },
+    { name: 'rushModel', about: 'A clump of rushes, the Moor\'s with its flowers on its stems', takes: 'random, { height, stems, onStem }', kinds: ['river', 'moor'], sample: (kind) => clumpSample(rushModel(sampleRandom(), { onStem: kind === 'moor' })) },
+    { name: 'sedgeModel', about: 'A clump of sedge', takes: 'random, { height, blades }', sample: () => clumpSample(sedgeModel(sampleRandom())) },
     {
       name: 'tussockModel', about: 'A low tussock of grass, or the Moor\'s with fine blades, a straw skirt and a raised base', takes: 'random, { height, blades, width, straw, base }',
       kinds: ['meadow', 'moor'], sample: (kind) => plantSample(kind === 'moor' ? tussockModel(sampleRandom(), MOOR_TUSSOCK) : tussockModel(sampleRandom())),
