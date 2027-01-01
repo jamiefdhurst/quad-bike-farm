@@ -262,7 +262,10 @@ function buildTracks(p: Machine, m: ExcavatorMaterials): void {
         p.plain(m.rustDark, without(new THREE.BoxGeometry(0.018, h, 0.606), [0, 1, 0]).rotateZ(pt.a).translate(x, y, z));
       }
       const [lx, ly] = at(0.015, -0.05);
-      p.add(m.dark, without(without(without(new THREE.BoxGeometry(TRACK.pitch + 0.01, i % 2 ? 0.078 : 0.068, i % 2 ? 0.2 : 0.186), [0, -1, 0]), [1, 0, 0]), [-1, 0, 0]), lx, ly, z, 0, 0, pt.a); // the chain's link inside it
+      const big = i % 2 === 1; // every other link is the outer one: its ends close over the smaller links between, whose own are never seen
+      let link = without(new THREE.BoxGeometry(TRACK.pitch + 0.01, big ? 0.078 : 0.068, big ? 0.2 : 0.186), [0, -1, 0]);
+      if (!big || pt.y < 0.1) link = without(without(link, [1, 0, 0]), [-1, 0, 0]);
+      p.add(m.dark, link, lx, ly, z, 0, 0, pt.a); // the chain's link inside it
       for (const dz of pt.y < 0.1 ? [] : [-0.12, -0.05, 0.05, 0.12]) { // and the bolts that hold it to them, but for the run that lies on the ground
         const [x, y] = at(-0.014, 0.019);
         studs.push(new THREE.ConeGeometry(0.02, 0.016, 4, 1, true).rotateZ(Math.PI + pt.a).translate(x, y, z + dz));
@@ -277,8 +280,8 @@ function buildTracks(p: Machine, m: ExcavatorMaterials): void {
     p.plain(m.rustDark, toothed(0.3, 0.355, 17, 0.07).translate(-LOOP_HALF, LOOP_Y, z)); // the sprocket
     p.wheel(m.dark, 0.235, 0.4, -LOOP_HALF, LOOP_Y, z, 18);
     p.wheel(m.rustDark, 0.17, 0.46, -LOOP_HALF, LOOP_Y, z, 16);
-    p.wheel(m.dark, 0.34, 0.07, LOOP_HALF, LOOP_Y, z, 22); // the idler: its flange, its tread and its hub
-    p.wheel(m.rustDark, 0.3, 0.24, LOOP_HALF, LOOP_Y, z, 22);
+    p.wheel(m.dark, 0.34, 0.07, LOOP_HALF, LOOP_Y, z, 20); // the idler: its flange, its tread and its hub
+    p.wheel(m.rustDark, 0.3, 0.24, LOOP_HALF, LOOP_Y, z, 20);
     p.wheel(m.dark, 0.14, 0.36, LOOP_HALF, LOOP_Y, z, 14);
     p.wheel(m.rustDark, 0.07, 0.42, LOOP_HALF, LOOP_Y, z, 10);
     const ring = (x: number, r: number, n: number, out: number, size: number) => p.bolts(Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * 6.283) * r, LOOP_Y + Math.sin((i / n) * 6.283) * r, z + side * out]), [0, 0, side], size);
@@ -430,11 +433,12 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
 
 /** A lamp looking out along +x: its pot, its rim, its lens and the foot it stands on. */
 function buildLampPot(p: Machine, m: ExcavatorMaterials, x: number, y: number, z: number): void {
-  const pot = (mat: THREE.Material, r0: number, r1: number, a: number, b: number) => p.rod(mat, [x + a, y, z], [x + b, y, z], r0, r1, 14);
+  const pot = (mat: THREE.Material, r0: number, r1: number, a: number, b: number) => p.rod(mat, [x + a, y, z], [x + b, y, z], r0, r1, 10);
   pot(m.dark, 0.035, 0.065, -0.07, 0);
   pot(m.dark, 0.065, 0.065, 0, 0.03);
   pot(m.rustDark, 0.07, 0.07, 0.022, 0.034);
-  pot(m.chrome, 0.056, 0.05, 0.03, 0.04); // its glass, dull over a rusted reflector
+  pot(m.orange, 0.056, 0.056, 0.02, 0.0385); // its reflector, gone yellow, and the dusty glass over it
+  pot(m.glass, 0.055, 0.05, 0.039, 0.046);
   p.box(m.dark, 0.03, 0.09, 0.05, x - 0.02, y - 0.07, z);
   p.tally('lamp');
 }
@@ -511,7 +515,7 @@ function buildCab(p: Machine, m: ExcavatorMaterials): void {
     p.rod(m.rustDark, [-0.02, 2.2, z], [-0.02, 2.36, z], 0.014, 0.014, 5);
     p.rod(m.rustDark, [-0.02, 2.2, z], [-0.02, 2.2, cz], 0.014, 0.014, 5);
     p.rod(m.dark, [0.45, 1.8, z], [0.45, 2.2, z], 0.02);
-    p.add(m.dark, new THREE.SphereGeometry(0.04, 6, 5), 0.45, 2.22, z);
+    p.add(m.dark, new THREE.SphereGeometry(0.04, 6, 4), 0.45, 2.22, z);
   }
   p.extrude(m.dark, [[0.4, 1.8], [0.86, 1.8], [0.86, 2.06], [0.66, 2.16], [0.4, 2.16]], 0.12, 0, 0, z1 - 0.13); // the console, its dials in its sloped face
   for (const x of [0.47, 0.57]) p.wheel(m.chrome, 0.034, 0.012, x, 2.07, z1 - 0.191, 10);
@@ -545,18 +549,18 @@ function buildBucket(out: Machine, m: ExcavatorMaterials, S: readonly number[], 
     const n = [(B[1] - A[1]) / L, -(B[0] - A[0]) / L];
     p.beam(mat, A[0] + n[0] * inset, A[1] + n[1] * inset, B[0] + n[0] * inset, B[1] + n[1] * inset, t, w, z, 1.2);
   };
-  for (let i = 0; i < back.length - 1; i++) plate(back[i], back[i + 1], 0.03, i % 2 ? 1.02 : 1.01, zc, 0.0155, m.rustDark);
+  for (let i = 0; i < back.length - 1; i++) plate(back[i], back[i + 1], 0.03, i % 2 ? 1.008 : 1, zc, i === back.length - 2 ? 0.0155 : 0.0195, m.rustDark);
   for (let i = 3; i < 11; i++) for (const z of [-0.34, 0, 0.34]) plate(back[i], back[i + 1], 0.022, 0.08, zc + z, -0.008, m.dark); // the wear strips up its back
-  p.box(m.dark, 0.1, 0.045, 1.01, 0.05, SOLE + 0.0285, zc); // the cutting edge, its adapters and its teeth
+  p.box(m.dark, 0.1, 0.045, 0.99, 0.05, SOLE + 0.0285, zc); // the cutting edge, its adapters and its teeth
   for (let i = 0; i < 5; i++) {
     const z = zc - 0.42 + i * 0.21;
     p.box(m.rustDark, 0.13, 0.075, 0.075, 0.025, SOLE + 0.05, z);
     const tooth = new THREE.CylinderGeometry(0.018, 0.045, 0.13, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).scale(1, 0.75, 1);
     p.add(m.dark, tooth, -0.07, SOLE + 0.0255, z);
   }
-  // What was left in it: spoil dried in the back of it and run down to one side, a few stones on it.
-  for (const [u, z, r, h] of [[0.62, -0.2, 0.3, 0.2], [0.5, 0.17, 0.27, 0.11]]) p.add(m.dark, new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r), u, SOLE + 0.022, zc + z);
-  for (const [u, z, r] of [[0.3, 0.02, 0.045], [0.36, -0.33, 0.035], [0.27, 0.36, 0.05]]) p.add(m.chrome, new THREE.OctahedronGeometry(r).scale(1.2, 0.8, 1), u, SOLE + 0.03 + r * 0.5, zc + z, 0, z * 9, 0.3);
+  // What was left in it: spoil dried on its floor, short of where its back curls up, and a few stones.
+  for (const [u, z, r, h] of [[0.33, -0.19, 0.17, 0.13], [0.35, 0.16, 0.15, 0.08]]) p.add(m.rustDark, new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * 1.7), u, SOLE + 0.022, zc + z);
+  for (const [u, z, r] of [[0.2, 0.02, 0.045], [0.17, -0.3, 0.035], [0.22, 0.38, 0.05]]) p.add(m.chrome, new THREE.OctahedronGeometry(r).scale(1.2, 0.8, 1), u, SOLE + 0.03 + r * 0.5, zc + z, 0, z * 9, 0.3);
   for (const [mat, geos] of p.byMaterial) for (const g of geos) {
     const pos = g.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -573,15 +577,16 @@ function buildBucket(out: Machine, m: ExcavatorMaterials, S: readonly number[], 
   return [u, rest(u, zc) + 0.02];
 }
 
+/** How each beam of the arm lies in the side view, in radians up from level. */
+export const ARM_LEANS = { foot: 0.95, boom: 0.3, stick: -1.15 };
+
 /** The boom, stick and bucket, the rams that work them, and the hoses. Returns the joints and links for a test to hold the machine to. */
 function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
   const zc = ARM_Z;
   const P0 = [1.0, 1.5];
-  const a1 = 0.95;
-  const a2 = 0.3;
+  const { foot: a1, boom: a2, stick: as } = ARM_LEANS;
   const M = [P0[0] + 1.7 * Math.cos(a1), P0[1] + 1.7 * Math.sin(a1)];
   const E = [M[0] + 2.3 * Math.cos(a2), M[1] + 2.3 * Math.sin(a2)];
-  const as = -1.15;
   const stickLen = (E[1] - (0.03 + BUCKET_DROP)) / -Math.sin(as);
   const d = [Math.cos(as), Math.sin(as)];
   const S = [E[0] + d[0] * stickLen, E[1] + d[1] * stickLen];
@@ -684,7 +689,7 @@ function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
   // elbow to the bucket ram's.
   const onTop = (A: number[], B: number[], t: number, h: number, z: number): number[] => [...along(A, B, t, h / 2 + 0.05), z];
   for (const [z, end] of [[zc - 0.16, 0], [zc + 0.13, 1], [zc + 0.18, 2]] as const) {
-    const start = [[0.2, 1.57, zc - 0.05 + end * 0.1], [0.3, 1.86, zc - 0.05 + end * 0.1], onTop(P0, M, 0.12, 0.55, z), onTop(P0, M, 0.5, 0.55, z), onTop(P0, M, 0.9, 0.55, z)];
+    const start = [[0.2, 1.57, zc - 0.05 + end * 0.1], [0.3, 1.86, zc - 0.05 + end * 0.1], onTop(P0, M, 0.12, 0.57, z), onTop(P0, M, 0.5, 0.55, z), onTop(P0, M, 0.9, 0.55, z)];
     if (!end) p.hose([...start, onTop(M, E, 0.2, 0.5, z), onTop(M, E, 0.3, 0.5, z), [stickPort[0] + 0.03, stickPort[1] + 0.05, zc - 0.07], stickPort], 0.02, 0.01);
     else {
       const away = end === 1 ? 0 : 0.04;

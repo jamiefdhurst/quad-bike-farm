@@ -89,8 +89,14 @@ describe('the bucket rests on what is under it (#1592)', () => {
 
 describe('the excavator\'s steel (#1592)', () => {
   it('has no two faces on one plane anywhere on its arm, hidden behind a hose or not', () => {
-    const arm = coplanarOverlaps(group, { gap: 0.003, minArea: 2e-5, textured: true, visibleOnly: false }).filter((f) => f.at[0] > 1.15);
-    expect(arm.map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(2))}`)).toEqual([]);
+    for (const lean of [0, ...Object.values(model.ARM_LEANS)]) { // the helper only sees faces square to an axis, so the arm is turned to lay each beam of it square in its turn
+      const turned = new THREE.Group();
+      for (const m of group.children) turned.add(Object.assign(new THREE.Mesh(m.geometry.clone().rotateZ(-lean), m.material), { name: m.name }));
+      turned.updateMatrixWorld(true);
+      const back = (at) => new THREE.Vector3(...at).applyAxisAngle(new THREE.Vector3(0, 0, 1), lean);
+      const arm = coplanarOverlaps(turned, { gap: 0.003, minArea: 2e-5, textured: true, visibleOnly: false }).filter((f) => back(f.at).x > 1.15 || (back(f.at).x > 0.6 && back(f.at).y > 1.75 && back(f.at).z > 0));
+      expect(arm.map((f) => `${f.a}/${f.b} ${f.area?.toFixed(5)} at ${back(f.at).toArray().map((v) => v.toFixed(2))}`), `turned by ${lean.toFixed(2)}`).toEqual([]);
+    }
   });
 
   it('starts every run of rust clear under its pin, so nothing see-through is drawn inside steel', () => {

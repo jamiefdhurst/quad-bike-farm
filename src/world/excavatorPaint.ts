@@ -95,7 +95,7 @@ function wornEdge(ctx: Ctx, r: Random, x: number, y: number, dx: number, dy: num
 }
 
 /** One face's part of a page: `wear` 0..1 how much of its coat has gone. */
-function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: number): void {
+function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: number, runs = true): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x0, y0, w, h);
@@ -135,7 +135,7 @@ function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: nu
   wornEdge(ctx, r, x0, y0, 0, 1, 1, 0, h, deep);
   wornEdge(ctx, r, x0 + w, y0, 0, 1, -1, 0, h, deep);
   // The runs: off the top edge's bites, and off a few flakes lower down.
-  for (let i = 0; i < (w / 46) * (0.6 + wear); i++) {
+  for (let i = 0; runs && i < (w / 46) * (0.6 + wear); i++) { // none on the trim, where they would lie across a bar like the joints of a cane
     const top = r() < 0.62;
     run(ctx, r, x0 + r() * w, top ? y0 + r() * 6 : y0 + r() * h * 0.6, h * (0.12 + r() ** 1.7 * 0.8), 1.6 + r() ** 2 * 7, lean);
   }
@@ -158,7 +158,7 @@ export function paintPage(r: Random, page: Page, colour: string, wear: number): 
   const tex = canvasTexture(page.w, page.h, (ctx, w, h) => {
     for (let x = 0; x < w; x += 256) for (let y = 0; y < h; y += 256) ctx.drawImage(base.image, x, y);
     for (const [name, rect] of Object.entries(page.parts)) plate(ctx, r, rect, wear, LEAN[name] ?? 0);
-    plate(ctx, r, page.trim, wear, 0);
+    plate(ctx, r, page.trim, wear * 0.45, 0, false);
   });
   base.dispose();
   tex.anisotropy = 8;
@@ -378,12 +378,14 @@ export function sheet(geo: THREE.BufferGeometry, page: Page, rect: Rect, { turn 
     const [du, dv] = [Math.max(1e-6, Math.max(...us) - u0), Math.max(1e-6, Math.max(...vs) - v0)];
     const thin = Math.min(du, dv) < 0.14;
     const [rx, ry, rw, rh] = thin ? page.trim : key === '2-' ? other : key[0] === '2' ? rect : ends;
+    const from = Math.abs(Math.sin((u0 * 3.7 + v0 * 5.3 + list[0][0] + pos.getX(0) * 7.9 + pos.getY(0) * 9.1 + pos.getZ(0) * 4.3) * 43.7)); // where along the trim this one starts, so no two bars are the same picture
     for (const [k, pu, pv] of list) {
       let [s, t] = [(pu - u0) / du, (pv - v0) / dv];
       if (!thin && key[0] === '1' && dv > du !== rh > rw) [s, t] = [t, s]; // a top is laid along its length, as it has no down
       if (thin) {
         if (dv > du) [s, t] = [t, s];
-        s *= Math.min(1, Math.max(du, dv) / page.trimM);
+        const share = Math.min(1, Math.max(du, dv) / page.trimM);
+        s = s * share + from * (1 - share);
       }
       uv[k * 2] = (rx + 1.5 + s * (rw - 3)) / page.w;
       uv[k * 2 + 1] = 1 - (ry + 1.5 + (1 - t) * (rh - 3)) / page.h;
