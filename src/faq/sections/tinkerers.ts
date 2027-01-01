@@ -95,7 +95,7 @@ export const TINKERERS = {
       a: `Because the pit is worked out and the firm that dug it shut it for good. The lane gate is where the lorries came and went: a wide galvanised gate on concrete posts,
           chained and padlocked, with the firm's faded "Works entrance, No tipping" board beside it and a newer "Private land, no access" plate wired to it. Out in front, the old
           bellmouth is breaking up from tarmac into hardcore, its ruts hold puddles after rain, there is a rusty height barrier with reflective bands that show in your lights at night,
-          and two concrete blocks have been dumped across the way, with weeds, buddleia and a scrappy hedge full of litter round it all. Behind the fence, the long grassed bank of spoil
+          and two concrete blocks have been dumped across the way, with weeds, buddleia and a scrappy hedge round it all, with torn carrier bags and crisp packets caught in it and cans and a bottle in the grass. Behind the fence, the long grassed bank of spoil
           either side of the haul road is how you know the pit is there from the lane. You can't get in this way on foot or on a quad: go round by the stone track to the farm gate in the
           west fence. In the console, <code>tp me pitentrance</code> takes you out to it, and <code>scene pitentrance</code> sets up a look at it in daylight.`,
       tip: 'The pit\'s lane gate is chained for good: you get into the Old Pit by the farm gate off the stone track.',
