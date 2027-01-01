@@ -1017,3 +1017,11 @@ The sections below are the record, oldest first. A new decision goes at the end.
 - **Measured** as she sets off by herself at 5 °C, the built game as the laptop, one run each: 738 ms before, 28 ms after, with no frame over 60 ms.
 - **What it costs.** "Ready" as the laptop, two loads each in turn: 50.5 and 50.8 s before, 51.5 and 51.9 s after, so about 1.1 s.
 - **Held** in `tests/frameBudget.test.js`: nothing is built as she sets off in any weather (the main branch built 29 geometries for the softshell).
+
+## A far tree the size of the near one, and swapped where it should be (#1570)
+
+- **What jumped.** The tall tree by the Old Pit's farm gate is the ash standard 27 m from it. `HedgeSwap` measured how far off a tile was from the bounds of its first batch alone, and that tile's first batch is one oak at its far end, 66 m from the gate. So the ash went thin 53 m from you as you rode out to the west and filled out again only 34 m from you as you came back. A tile is now measured to the nearest thing in it, whichever batch it is in: the same ash changes at 84 and 70 m. It was so in every tile with more than one kind of tree.
+- **The oaks were a quarter too wide.** Their far crowns (`farTree`) stood 21% and 24% wider than the near ones. They go through `fitCards` now, as the pit's own trees do since #1569.
+- **Fitted without shrinking.** `fitCards` squeezed the crown to the box, its cards with it, so it lost mass. It moves each card in and keeps its size. Share of the picture a far tree fills against its near one, from 75 m: oaks 1.08 to 1.18 before, 0.86 to 0.91 now; ash 0.88 to 0.93, now 0.92 to 0.96; hawthorns 0.71 to 0.87, now 0.76 to 0.90; birch 0.89 to 0.92, now 0.91 to 0.93. Bigger cards (2 times, not 1.75) filled no more of the oak, as they only lie over each other.
+- **Cost.** A far tree has the triangles it had. Trees between about 35 and 70 m that were wrongly the far ones are the near ones now: at the budget's spots, the pit gate 968 to 972 calls and 2.215M to 2.230M triangles and the Moor's ridge 895 to 896 and 2.286M to 2.288M, every other spot as it was. No budget raised.
+- **Held** in `tests/treeFar.test.js` (the real oaks within 10% of the near ones' box, and a tile of two kinds drawn in full within the distance) and `tests/pitScrub.test.js` (the pit's own).
