@@ -190,7 +190,7 @@ export function conveyor(
     }
     for (let i = 1; i < lengths; i++) {
       const s = -0.12 + i * one;
-      put(m.rustDark, 'plate', [0.26, 0.2, 0.012], s, BELT.foot + deep / 2, sz * (BELT.web + 0.012));
+      put(m.frame, 'plate', [0.26, 0.2, 0.012], s, BELT.foot + deep / 2, sz * (BELT.web + 0.012));
       bolts(p, m.rustDark, [-0.09, -0.04, 0.04, 0.09].flatMap((ds) => [-0.06, 0.06].map((dn) => [...at(s + ds, BELT.foot + deep / 2 + dn), sz * (BELT.web + 0.017)])), [0, 0, sz], 0.022);
     }
   }

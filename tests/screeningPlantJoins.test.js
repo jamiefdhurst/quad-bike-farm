@@ -150,9 +150,9 @@ describe("the plant's pieces (#1594)", () => {
     expect(bad).toEqual([]);
   });
 
-  it("keeps the hopper out of the crusher but for its throat, and the box's own pieces clear of the steel but for its channels and clips", () => {
+  it("keeps the hopper out of the crusher but for its throat, welded into the feed plate and its flanges, and the box's own pieces clear of the steel but for its channels and clips", () => {
     const a = assembled(SHAPES[0]);
-    expect(meet(a.hopper, a.crusher).filter((l) => !/crusher rustDark at 0\.00, 2\.20, 0\.00$/.test(l))).toEqual([]);
+    expect(meet(a.hopper, a.crusher).filter((l) => !/crusher (rustDark|crusher) at 0\.00, 2\.(19|20|25), 0\.00$/.test(l))).toEqual([]);
     const box = a.junctionBox.filter((p) => p.box.max.x < -1.23); // the box, its lid, its glands, the cable and its cores: all of it that isn't a channel or a clip
     expect(box.length).toBeGreaterThan(20);
     expect(meet(box, Object.entries(a).filter(([k]) => k !== 'junctionBox' && k !== 'streaks').flatMap(([, v]) => v))).toEqual([]);

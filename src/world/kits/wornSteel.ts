@@ -18,7 +18,7 @@ export type Rect = readonly [number, number, number, number];
  * A page: its size, its parts by name, and `trim`, the strip a narrow face takes, `trimM` metres of it along its length;
  * and `lean`, for a part laid at an angle, which way is down it, as an angle from the canvas's own down, so its rust still runs to the ground.
  */
-export interface Page { w: number; h: number; trim: Rect; trimM: number; parts: Record<string, Rect>; lean?: Record<string, number> }
+export interface Page { w: number; h: number; trim: Rect; trimM: number; parts: Record<string, Rect>; lean?: Record<string, number>; bare?: number }
 
 /** One run of rust: from (x, y), `len` px down the way `lean` says, wandering a little, narrowing and fading to nothing. */
 function run(ctx: Ctx, r: Random, x: number, y: number, len: number, wide: number, lean: number): void {
@@ -45,9 +45,12 @@ function run(ctx: Ctx, r: Random, x: number, y: number, len: number, wide: numbe
   }
 }
 
+/** How much of a worn edge's band is rust, the rest of it primer, where a page doesn't say (`bare`). */
+const BARE = 0.62;
+
 /** A flake off the coat, `size` px about, with a ragged outline: grey primer, and rust in its middle where that has gone too. */
-function flake(ctx: Ctx, r: Random, x: number, y: number, size: number, flat = 1): void {
-  for (const [k, colour] of [[1.25, 'rgba(146,139,122,0.75)'], [0.85, r() < 0.5 ? 'rgba(112,58,30,0.9)' : 'rgba(86,46,30,0.9)']] as const) {
+function flake(ctx: Ctx, r: Random, x: number, y: number, size: number, flat = 1, bare = BARE): void {
+  for (const [k, colour] of [[0.85 + 0.4 * ((1 - bare) / (1 - BARE)), 'rgba(146,139,122,0.75)'], [0.85, r() < 0.5 ? 'rgba(112,58,30,0.9)' : 'rgba(86,46,30,0.9)']] as const) {
     ctx.fillStyle = colour;
     ctx.beginPath();
     for (let i = 0; i < 14; i++) {
@@ -61,8 +64,8 @@ function flake(ctx: Ctx, r: Random, x: number, y: number, size: number, flat = 1
 }
 
 /** The wear along one edge, from (x, y) along (dx, dy) for `len` px and in towards (nx, ny): the coat gone to primer in a ragged band, the primer to rust. */
-function wornEdge(ctx: Ctx, r: Random, x: number, y: number, dx: number, dy: number, nx: number, ny: number, len: number, deep: number): void {
-  for (const [colour, k] of [['rgba(150,142,124,0.8)', 1], ['rgba(108,58,32,0.92)', 0.62]] as const) {
+function wornEdge(ctx: Ctx, r: Random, x: number, y: number, dx: number, dy: number, nx: number, ny: number, len: number, deep: number, bare = BARE): void {
+  for (const [colour, k] of [['rgba(150,142,124,0.8)', 1], ['rgba(108,58,32,0.92)', bare]] as const) {
     ctx.fillStyle = colour;
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -80,7 +83,7 @@ function wornEdge(ctx: Ctx, r: Random, x: number, y: number, dx: number, dy: num
 }
 
 /** One face's part of a page: `wear` 0..1 how much of its coat has gone. */
-function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: number, runs = true): void {
+function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: number, runs = true, bare = BARE): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(x0, y0, w, h);
@@ -112,13 +115,13 @@ function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: nu
     const near = r() < 0.85;
     const side = r() < 0.5;
     const inward = r() ** 2.5 * Math.min(w, h) * 0.3;
-    flake(ctx, r, near && !side ? x0 + (r() < 0.5 ? inward : w - inward) : x0 + r() * w, near && side ? y0 + (r() < 0.5 ? inward : h - inward) : y0 + r() * h, 1 + r() ** 4 * 15 * (0.5 + wear), 0.45 + r() * 0.9);
+    flake(ctx, r, near && !side ? x0 + (r() < 0.5 ? inward : w - inward) : x0 + r() * w, near && side ? y0 + (r() < 0.5 ? inward : h - inward) : y0 + r() * h, 1 + r() ** 4 * 15 * (0.5 + wear), 0.45 + r() * 0.9, bare);
   }
   const deep = Math.min(13, h * 0.1) * (0.6 + wear);
-  wornEdge(ctx, r, x0, y0, 1, 0, 0, 1, w, deep);
-  wornEdge(ctx, r, x0, y0 + h, 1, 0, 0, -1, w, deep * 1.2);
-  wornEdge(ctx, r, x0, y0, 0, 1, 1, 0, h, deep);
-  wornEdge(ctx, r, x0 + w, y0, 0, 1, -1, 0, h, deep);
+  wornEdge(ctx, r, x0, y0, 1, 0, 0, 1, w, deep, bare);
+  wornEdge(ctx, r, x0, y0 + h, 1, 0, 0, -1, w, deep * 1.2, bare);
+  wornEdge(ctx, r, x0, y0, 0, 1, 1, 0, h, deep, bare);
+  wornEdge(ctx, r, x0 + w, y0, 0, 1, -1, 0, h, deep, bare);
   // The runs: off the top edge's bites, and off a few flakes lower down.
   for (let i = 0; runs && i < (w / 46) * (0.6 + wear); i++) { // none on the trim, where they would lie across a bar like the joints of a cane
     const top = r() < 0.62;
@@ -149,8 +152,8 @@ export function paintPage(r: Random, page: Page, colour: string, wear: number): 
       ctx.drawImage(base.image, 0, 0);
       ctx.restore();
     }
-    for (const [name, rect] of Object.entries(page.parts)) plate(ctx, r, rect, wear, page.lean?.[name] ?? 0);
-    plate(ctx, r, page.trim, wear * 0.45, 0, false);
+    for (const [name, rect] of Object.entries(page.parts)) plate(ctx, r, rect, wear, page.lean?.[name] ?? 0, true, page.bare);
+    plate(ctx, r, page.trim, wear * 0.45, 0, false, page.bare);
   });
   base.dispose();
   tex.anisotropy = 8;

@@ -15,7 +15,7 @@ export type P3 = readonly number[];
 
 /** The plant's grey frames: the conveyors' sides in their bolted lengths, the legs, and plates. About 430 px to the metre. */
 export const FRAME: Page = {
-  w: 1024, h: 1024, trim: [150, 940, 874, 84], trimM: 2,
+  w: 1024, h: 1024, trim: [150, 940, 874, 84], trimM: 2, bare: 0.84,
   parts: {
     sideA: [0, 0, 1024, 140], sideB: [0, 140, 1024, 140], sideC: [150, 280, 874, 140],
     legA: [0, 280, 74, 744], legB: [75, 280, 74, 744], plate: [150, 420, 300, 260], beam: [450, 420, 574, 130], beamB: [450, 550, 574, 130], small: [150, 680, 300, 260], flat: [450, 680, 574, 260],
@@ -24,7 +24,7 @@ export const FRAME: Page = {
 
 /** The faded blue of the machines: the hopper's outside, the crusher's body and the screen's. About 300 px to the metre. */
 export const MACHINE: Page = {
-  w: 3072, h: 1536, trim: [0, 1368, 3072, 168], trimM: 5,
+  w: 3072, h: 1536, trim: [0, 1368, 3072, 168], trimM: 5, bare: 0.88,
   parts: {
     hopA: [0, 0, 1050, 540], hopB: [1050, 0, 1050, 540], hopC: [2100, 0, 900, 540], hopD: [0, 540, 900, 486], bodyA: [900, 540, 620, 486], bodyB: [1520, 540, 620, 486],
     bodyEnd: [2140, 540, 460, 486], screenEnd: [2600, 540, 472, 240], small: [2600, 780, 472, 246], screenA: [0, 1026, 1230, 216], screenB: [1230, 1026, 1230, 216], lid: [2460, 1026, 612, 342],
@@ -34,7 +34,7 @@ export const MACHINE: Page = {
 
 /** The generator's green canopy. About 400 px to the metre. */
 export const CANOPY: Page = {
-  w: 1024, h: 1344, trim: [0, 1280, 1024, 64], trimM: 2.4,
+  w: 1024, h: 1344, trim: [0, 1280, 1024, 64], trimM: 2.4, bare: 0.82,
   parts: {
     sideA: [0, 0, 1024, 330], sideB: [0, 330, 1024, 330], end: [0, 660, 330, 300], roof: [330, 660, 400, 300], doorA: [730, 660, 294, 300], doorB: [0, 970, 294, 300], doorC: [310, 970, 294, 300],
   },
@@ -43,7 +43,7 @@ export const CANOPY: Page = {
 /** The swatches of `bitsTexture`, left to right. */
 export const BITS = ['red', 'copper', 'brown', 'blue', 'green', 'yellow', 'hole', 'black'] as const;
 export type Bit = (typeof BITS)[number];
-const BIT_COLOURS: Record<Bit, string> = { red: '#8a2c20', copper: '#b8703f', brown: '#6b4630', blue: '#3c5a78', green: '#6f7c3a', yellow: '#b39a45', hole: '#15130f', black: '#24231f' };
+const BIT_COLOURS: Record<Bit, string> = { red: '#8a2c20', copper: '#8f5f3e', brown: '#5c4434', blue: '#42566a', green: '#6a7044', yellow: '#b39a45', hole: '#15130f', black: '#24231f' };
 
 /** The colours of the small bright things (the stop button, a cable's cores and their copper, a warning plate), a swatch each, dirtied. */
 export function bitsTexture(r: Random): THREE.CanvasTexture {
@@ -57,7 +57,7 @@ export function bitsTexture(r: Random): THREE.CanvasTexture {
       }
     });
     // Under them the junction box's warning plate: a lightning flash in its triangle over the one word, on a yellow that has faded.
-    ctx.fillStyle = '#b9a04a';
+    ctx.fillStyle = '#aa9a5c';
     ctx.fillRect(0, 32, 256, 128);
     const shape = (colour: string, points: readonly P3[]): void => {
       ctx.fillStyle = colour;
@@ -68,7 +68,7 @@ export function bitsTexture(r: Random): THREE.CanvasTexture {
     };
     const ink = '#2b2922';
     shape(ink, [[128, 38], [180, 116], [76, 116]]);
-    shape('#b9a04a', [[128, 50], [168, 110], [88, 110]]);
+    shape('#aa9a5c', [[128, 50], [168, 110], [88, 110]]);
     shape(ink, [[134, 62], [116, 88], [127, 88], [121, 107], [141, 80], [130, 80]]);
     ctx.fillStyle = ink;
     ctx.font = 'bold 36px Arial, sans-serif';

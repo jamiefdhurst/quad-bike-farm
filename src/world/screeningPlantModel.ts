@@ -60,7 +60,7 @@ export function plantMaterials(random: Random, wear: Random = random): PlantMate
     dark: lit({ map: greyedBlack(seeded(15943)) }),
     concrete: lit({ map: concreteTexture(seeded(15944), 'poured'), roughness: 1 }),
     red: lit({ map: bitsTexture(seeded(15945)), roughness: 0.75 }), // the stop button and the cable's cores
-    box: lit({ map: dulledGalvanising(seeded(15946)), roughness: 0.7, metalness: 0.15 }),
+    box: lit({ map: dulledGalvanising(seeded(15946)), color: 0xcfcabf, roughness: 0.7, metalness: 0.15 }),
     streak: streakMaterial(seeded(15947)),
   };
   m.streak.color.set(0xa08c78); // old runs gone brown
@@ -89,7 +89,7 @@ function pad(m: PlantMaterials): Parts {
     const roll = seeded(seed);
     const geo = new THREE.ConeGeometry(1, 1, SIDES, 6, true).translate(0, 0.5, 0);
     const pos = geo.getAttribute('position');
-    const lump = Array.from({ length: SIDES }, () => 0.72 + roll() * 0.5); // run out further here and less there
+    const lump = Array.from({ length: SIDES }, () => 0.84 + roll() * 0.3); // run out further here and less there
     const rough = Array.from({ length: SIDES * 7 }, () => 0.82 + roll() * 0.4);
     for (let i = 0; i < pos.count; i++) {
       const [px, py, pz] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
@@ -191,8 +191,10 @@ function hopper(m: PlantMaterials, side: number): Parts {
   for (const q of ring) p.add(m.frame, sheet(plates([q]), FRAME, FRAME.parts.beam));
   for (const sz of [-1, 1]) bolts(p, m.rustDark, [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((x) => [x, 3.87, sz * (hi[2] + 0.084)]), [0, 0, sz], 0.026);
   for (const sx of [-1, 1]) bolts(p, m.rustDark, [-1.2, -0.6, 0, 0.6, 1.2].map((z) => [sx * (hi[0] + 0.084), 3.87, z]), [sx, 0, 0], 0.026);
-  for (let i = -5; i <= 5; i++) steel(p, m.rustDark, FRAME, 'beam', [0.045, 0.06, 2 * hopperAt(2, 3.86) - 0.03], [i * 0.29, 3.868, 0]);
+  for (const i of [-5, -4, -3, -2, 0, 1, 2, 3, 4, 5]) steel(p, m.rustDark, FRAME, 'beam', [0.045, 0.06, 2 * hopperAt(2, 3.86) - 0.03], [i * 0.29, 3.868, 0]);
   steel(p, m.rustDark, FRAME, 'beam', [2 * hopperAt(0, 3.815) - 2 * t + 0.016, 0.05, 0.05], [0, 3.815, 0]); // the bar under them that holds them up
+  const roll = seeded(15950);
+  for (let i = 0; i < 12; i++) p.add(m.hardcore, new THREE.DodecahedronGeometry(0.145 + roll() * 0.03, 0).scale(1, 0.75, 0.9), (i % 10) * 0.29 - 1.305, 3.9, (roll() - 0.5) * 2.2, roll() * 3, roll() * 3); // lumps stuck in it, where one bar has gone
   // A ladder up the generator's side from the pad to the rim, stayed to the frame at two heights and to the rim.
   const z = side * (L.z + 0.34);
   for (const dx of [-0.2, 0.2]) {
@@ -214,12 +216,36 @@ function flywheel(p: Parts, m: PlantMaterials, x: number, y: number, z: number):
   p.add(m.rustDark, geo, x, y, z, Math.PI / 2);
 }
 
+/** An electric motor lying along z about `at`, `r` its body's radius and `long` its length: fins along it, a cowl over its fan, a bell and a shaft at the other (`way`) end, and a terminal box. */
+function motor(p: Parts, m: PlantMaterials, [x, y, z]: P3, r: number, long: number, way: number): void {
+  p.wheel(m.dark, r, long, x, y, z, 16);
+  for (let i = 0; i < 18; i++) {
+    const a = ((i + 0.5) / 18) * Math.PI * 2;
+    if (Math.sin(a) < -0.85) continue; // none where its feet are
+    p.add(m.dark, new THREE.BoxGeometry(0.034, 0.008, long * 0.72), x + Math.cos(a) * (r + 0.012), y + Math.sin(a) * (r + 0.012), z, 0, 0, a);
+  }
+  p.wheel(m.rustDark, r + 0.03, long * 0.16, x, y, z - way * long * 0.44, 18); // the fan's cowl
+  p.wheel(m.dark, r * 0.7, 0.008, x, y, z - way * (long * 0.52 + 0.004), 14); // and its grille
+  p.wheel(m.rustDark, r + 0.018, long * 0.1, x, y, z + way * long * 0.47, 18); // the bell it turns in, bolted round
+  bolts(p, m.rustDark, [0, 1, 2, 3, 4, 5].map((i) => [x + Math.cos((i * Math.PI) / 3) * r * 0.82, y + Math.sin((i * Math.PI) / 3) * r * 0.82, z + way * long * 0.52]), [0, 0, way], r * 0.14);
+  p.wheel(m.rustDark, r * 0.17, 0.24, x, y, z + way * (long * 0.5 + 0.1), 10);
+  p.box(m.box, r * 0.95, r * 0.5, r * 0.95, x, y + r * 1.27, z + 0.01, 0, 0.5); // the terminal box, its lid and what is left of its cable
+  p.box(m.box, r * 1.05, 0.012, r * 1.05, x, y + r * 1.27 + r * 0.25 + 0.004, z + 0.01, 0, 0.4);
+  const side = x + r * 0.47;
+  p.add(m.rustDark, new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8).rotateZ(Math.PI / 2), side + 0.01, y + r * 1.27, z + 0.01);
+  p.add(m.red, swatch(cableGeometry([[side + 0.02, y + r * 1.27, z + 0.01], [side + 0.07, y + r * 1.25, z + 0.015], [side + 0.1, y + r * 0.9, z + 0.02]], 0.01, { sag: 0, steps: 5, radial: 6 }), 'black'));
+}
+
 /** The jaw crusher under the hopper's throat: a ribbed cast body on a stand, a flywheel each side, a guard over one of them, and its motor on a bracket. */
 function crusher(m: PlantMaterials): Parts {
   const p = new Parts();
   const body = (part: string, size: P3, at: P3, ends = part): void => steel(p, m.crusher, MACHINE, part, size, at, [0, 0, 0], { ends });
   steel(p, m.crusher, MACHINE, 'bodyA', [1.6, 1.2, 1.24], [0, 1.6, 0], [0, 0, 0], { ends: 'bodyEnd', other: 'bodyB' });
   p.box(m.rustDark, 1.7, 0.16, 1.3, 0, 2.2, 0, 0, 1.2); // the feed plate on top, which the hopper's throat is welded into
+  steel(p, m.crusher, MACHINE, 'beamB', [1.76, 0.045, 1.36], [0, 2.245, 0], [0, 0, 0], { ends: 'lid' }); // in two flanges bolted face to face
+  steel(p, m.crusher, MACHINE, 'beam', [1.755, 0.045, 1.355], [0, 2.19, 0], [0, 0, 0], { ends: 'lid' });
+  for (const sz of [-1, 1]) bolts(p, m.rustDark, [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((x) => [x, 2.27, sz * 0.645]), [0, 1, 0], 0.03);
+  for (const sx of [-1, 1]) bolts(p, m.rustDark, [-0.4, 0, 0.4].map((z) => [sx * 0.845, 2.27, z]), [0, 1, 0], 0.03);
   p.box(m.rustDark, 1.3, 0.1, 1.36, 0, 1.0, 0, 0, 1.2); // the discharge frame under it
   for (const y of [1.22, 1.96]) body('beam', [1.68, 0.05, 1.31], [0, y, 0]); // the flanges its halves are bolted by
   for (const y of [1.2475, 1.9875]) for (const sx of [-1, 1]) bolts(p, m.rustDark, [-0.5, -0.25, 0, 0.25, 0.5].map((z) => [sx * 0.822, y - 0.0025, z]), [0, 1, 0], 0.03);
@@ -238,11 +264,8 @@ function crusher(m: PlantMaterials): Parts {
   // The motor: finned, on a bracket off the discharge frame with two struts under it.
   body('small', [0.7, 0.05, 0.94], [-0.2, 1.0, 1.1]);
   for (const x of [-0.45, 0.05]) pole(p, m.rustDark, FRAME, [x, 0.98, 1.5], [x, 0.6, 0.64], 0.022, { sides: 6 });
-  p.wheel(m.dark, 0.17, 0.5, -0.2, 1.3, 1.235, 14);
-  for (let i = 0; i < 7; i++) p.wheel(m.dark, 0.205, 0.02, -0.2, 1.3, 1.06 + i * 0.055, 14);
-  p.wheel(m.dark, 0.2, 0.05, -0.2, 1.3, 1.478, 14);
+  motor(p, m, [-0.2, 1.3, 1.235], 0.17, 0.5, -1);
   for (const dx of [-0.12, 0.12]) p.box(m.dark, 0.07, 0.12, 0.35, -0.2 + dx, 1.08, 1.23, 0, 1);
-  p.box(m.box, 0.16, 0.1, 0.16, -0.2, 1.54, 1.245, 0, 1);
   // The stand: four posts, a beam along each side for the crusher's frame to sit on, and the tie between them.
   for (const sz of [-1, 1]) {
     steel(p, m.frame, FRAME, 'beam', [1.62, 0.11, 0.1], [0, 0.898, sz * 0.64]);
@@ -323,10 +346,18 @@ function screen(m: PlantMaterials): Parts {
   p.add(m.rust, slab([[6.19, 1.904, -0.745], [6.19, 1.904, 0.745], [6.19, 2.48, 0.745], [6.19, 2.48, -0.745]], [1, 0, 0], 0.02));
   for (const sz of [-1, 1]) steel(p, m.rustDark, FRAME, 'beam', [1.0, 0.045, 0.03], [5.68, 1.95, sz * 0.764]);
   steel(p, m.rustDark, FRAME, 'beam', [0.03, 0.045, 1.48], [6.204, 1.95, 0]);
+  for (const sz of [-1, 1]) { // an angle round its top and up its front corners, bolted
+    const lean = Math.atan2(0.16, 1.04);
+    steel(p, m.frame, FRAME, 'beam', [1.06, 0.045, 0.036], [5.69, 2.372, sz * 0.77], [0, 0, lean]);
+    steel(p, m.frame, FRAME, 'beam', [0.05, 0.5, 0.026], [6.17, 2.19, sz * 0.77]);
+    steel(p, m.frame, FRAME, 'small', [0.04, 0.37, 0.028], [5.6, 2.145, sz * 0.769]); // and a stiffener up each cheek
+    bolts(p, m.rustDark, [5.3, 5.56, 5.84, 6.1].map((x) => [x, 2.372 + (x - 5.69) * Math.tan(lean), sz * 0.788]), [0, 0, sz], 0.022);
+  }
+  steel(p, m.frame, FRAME, 'beam', [0.036, 0.045, 1.56], [6.21, 2.462, 0]);
   // The motor on the lid, finned, on its plate.
   steel(p, m.frame, FRAME, 'plate', [0.44, 0.03, 0.5], [6.9, 1.94, -0.35]);
-  p.wheel(m.dark, 0.12, 0.38, 6.9, 2.1, -0.35, 14);
-  for (let i = 0; i < 6; i++) p.wheel(m.dark, 0.145, 0.016, 6.9, 2.1, -0.49 + i * 0.056, 14);
+  motor(p, m, [6.9, 2.1, -0.35], 0.115, 0.36, 1);
+  p.wheel(m.rustDark, 0.09, 0.05, 6.9, 2.1, -0.06, 16); // the pulley on its shaft, its belt long gone
   for (const dx of [-0.09, 0.09]) p.box(m.dark, 0.05, 0.1, 0.28, 6.9 + dx, 1.99, -0.35, 0, 1);
   // The chute out to the second belt: a floor that narrows to fall inside the belt's sides, and a board up each edge of it.
   const [hx, hy, lx, ly] = [8.37, 1.53, 8.95, 1.06];
@@ -348,7 +379,11 @@ function generator(m: PlantMaterials, g: { x: number; z: number }, near: number)
   for (const sz of [-0.55, 0.55]) steel(p, m.frame, FRAME, 'beam', [2.9, 0.14, 0.13], [g.x, 0.07, g.z + sz]);
   for (const dx of [-1.2, 0, 1.2]) steel(p, m.frame, FRAME, 'beam', [0.12, 0.12, 1.16], [g.x + dx, 0.19, g.z]);
   p.box(m.rustDark, 2.46, 0.38, 1.04, g.x, 0.405, g.z, 0, 1.2); // the tank under it
-  p.wheel(m.dark, 0.045, 0.06, g.x - 1.0, 0.45, g.z + near * 0.54, 10); // its filler
+  for (const sz of [-1, 1]) { // its seam, and the straps that hold it down
+    steel(p, m.frame, FRAME, 'beam', [2.5, 0.03, 0.02], [g.x, 0.43, g.z + sz * 0.525]);
+    for (const dx of [-0.8, 0.8]) steel(p, m.frame, FRAME, 'small', [0.06, 0.34, 0.016], [g.x + dx, 0.4, g.z + sz * 0.533]);
+  }
+  p.wheel(m.dark, 0.045, 0.06, g.x - 1.0, 0.5, g.z + near * 0.54, 10); // its filler
   steel(p, m.canopy, CANOPY, 'sideA', [2.5, 1.2, 1.1], [g.x, 1.18, g.z], [0, 0, 0], { ends: 'end', other: 'sideB' });
   steel(p, m.canopy, CANOPY, 'sideA', [2.64, 0.05, 1.24], [g.x, 1.8, g.z], [0, 0, 0], { ends: 'roof' }); // the roof, overhanging
   const face = (z: number): number => g.z + near * (0.55 + z);
@@ -368,6 +403,13 @@ function generator(m: PlantMaterials, g: { x: number; z: number }, near: number)
     p.box(m.dark, 0.06, 0.16, 0.014, g.x + x - 0.38, 1.1, at(0.025), 0, 1);
     p.box(m.rustDark, 0.025, 0.12, 0.02, g.x + x - 0.38, 1.1, at(0.04), 0, 1.2);
   }
+  // On the far side, which faces out: louvres let into one door, the gauges' window and the maker's plate on the other.
+  const far = (z: number): number => g.z - near * (0.55 + z);
+  p.box(m.dark, 0.6, 0.36, 0.01, g.x - 0.54, 1.4, far(0.0185), 0, 1);
+  for (let i = 0; i < 5; i++) steel(p, m.canopy, CANOPY, 'sideA', [0.61, 0.07, 0.006], [g.x - 0.54, 1.26 + i * 0.07, far(0.036)], [near * 0.7, 0, 0]);
+  steel(p, m.canopy, CANOPY, 'sideA', [0.34, 0.24, 0.014], [g.x + 0.68, 1.46, far(0.0265)]);
+  p.box(m.dark, 0.28, 0.18, 0.006, g.x + 0.68, 1.46, far(0.034), 0, 1);
+  p.box(m.box, 0.2, 0.1, 0.005, g.x + 0.68, 1.2, far(0.0215), 0, 0.5);
   p.box(m.box, 0.14, 0.14, 0.04, g.x + 0.65, 1.52, face(0.036), 0, 1); // the stop button's box, on the near door
   p.add(m.red, swatch(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12).rotateX(Math.PI / 2), 'red'), g.x + 0.65, 1.52, face(0.068));
   pole(p, m.rustDark, FRAME, [g.x + 1.0, 1.8, g.z - near * 0.2], [g.x + 1.0, 2.7, g.z - near * 0.2], 0.05, { sides: 12 });
@@ -431,7 +473,10 @@ function junctionBox(m: PlantMaterials, side: number): Parts {
     const hang = cy > 2.4;
     const back = hang ? -LEG.x - 0.06 : x + 0.004;
     p.box(m.box, back - cx + 0.026, 0.02, 0.025, (back + cx - 0.026) / 2, cy, cz, 0, 0.5);
-    if (hang) p.box(m.box, 0.02, deep + 0.012, 0.016, cx - 0.012, cy - (deep - 0.004) / 2 - 0.008, cz, 0, 0.5);
+    if (hang) {
+      p.box(m.box, 0.02, deep - 0.012, 0.016, cx - 0.012, cy - (deep - 0.004) / 2 + 0.003, cz, 0, 0.5);
+      p.wheel(m.box, 0.022, 0.024, cx, cy - deep, cz, 10); // its strap, round the pipe
+    }
     else p.box(m.box, 0.012, 0.05, 0.05, cx - 0.015, cy, cz, 0, 0.5);
   }
   return p;
@@ -476,6 +521,13 @@ export function plantAssemblies(
   const [tail2, head2, legs2] = [[PLANT.tailX, PLANT.tailY], [headX, headY], secondLegs(headX)];
   const second = conveyor(conveyor2, m, tail2, head2, legs2, floorAt, { torn: tornAt(legs2, tail2, head2) });
   tailPosts(conveyor2, m, second.tailDrum);
+  const roll = seeded(15953);
+  const [a, b] = [FIRST_CONVEYOR.tail, FIRST_CONVEYOR.head];
+  for (let i = 0; i < 26; i++) { // stone left lying on the first belt when it stopped
+    const [t, size] = [0.14 + roll() * 0.66, 0.02 + roll() ** 2 * 0.035];
+    const y = a[1] + (b[1] - a[1]) * t;
+    conveyor1.add(m.hardcore, new THREE.DodecahedronGeometry(size, 0).scale(1, 0.7, 0.85), a[0] + (b[0] - a[0]) * t, y + size * 0.72 + 0.006, (roll() - 0.5) * 0.3, 0, roll() * 3, Math.atan2(b[1] - a[1], b[0] - a[0]));
+  }
   return {
     pad: pad(m), hopper: hopper(m, side), crusher: crusher(m), conveyor1, conveyor2, screen: screen(m), generator: generator(m, g, -side), junctionBox: junctionBox(m, side), streaks: streaks(m, g, side),
   };
