@@ -8,12 +8,12 @@
 // which way the haul road winds, where the pond and the heaps are.
 
 import { createRandom, stream } from '../core/random.ts';
-import { dealPlant, inPlantsWay, plantPadWeight, type Pit } from './plantSite.ts';
+import { dealPlant, inPlantsWay, movePlant, plantFootprints, plantPadWeight, type Pit } from './plantSite.ts';
 import { polygonEdges, pointInPolygon, outsidePolygon, polygonBounds, outsideBounds } from './polygons.ts';
 import { laneGateOf, spoilBankOf, bankRise, type PitGate } from './pitEntrance.ts';
 import { streamFor } from './propStreams.ts';
 import { byArea, fieldArea, bowlArea, scrubOk } from './pitScrub.ts';
-import { WAY, climbWay, endShortOfWay } from './pitWay.ts';
+import { KEPT, WAY, climbStrip, climbWay, endShortOfWay, inStrip, stepClear, type Footprint } from './pitWay.ts';
 
 type XZ = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -188,10 +188,11 @@ export function dealPit(q: QuarryData, random: () => number): Pit {
   const roadPaths = [1, -1].map((dir) => descentPath(pit, dir));
   const roadEnds = roadPaths.map((pts) => pts[pts.length - 1]); // where each road really finishes, not where the sweep says it should
   const cAngle = climbAngle(pit);
-  const climbFoot = at(cAngle, floorEdge(cAngle) - 9);
+  const climbFoot = at(cAngle, floorEdge(cAngle) - START_BACK);
   const count = 3 + Math.floor(random() * 3);
   // The screening plant first, and the heap its conveyor ends over: the floor is too crowded to find it room after the other heaps.
-  const dealt = dealPlant(pit, { at, floorEdge, roadEnds, climbFoot, roadPaths: roadPaths.map((pts) => pts.filter((pt) => pt.t > 0.5)) }, random);
+  const ctx = { at, floorEdge, roadEnds, climbFoot, roadPaths: roadPaths.map((pts) => pts.filter((pt) => pt.t > 0.5)) };
+  const dealt = dealPlant(pit, ctx, random);
   if (dealt) {
     pit.heaps.push(dealt.heap);
     pit.plant = dealt.plant;
@@ -209,7 +210,61 @@ export function dealPit(q: QuarryData, random: () => number): Pit {
     if (inPlantsWay(pit, p.x, p.z, rad)) continue;
     pit.heaps.push({ x: p.x, z: p.z, r: rad, h: r(1.8, 3.6), kind: random() < 0.5 ? 'gravel' : 'sand' });
   }
+
+  // Then whatever of them came out in the climb's way is moved out of it, by as little as will do and with no more numbers drawn, so a pit with nothing
+  // in the way is dealt as it always was and the rest of another's stays where it stood.
+  const strip = stripOf(pit);
+  const was = { plant: pit.plant, heaps: [...pit.heaps] };
+  const [first] = pit.heaps;
+  const plant = pit.plant;
+  if (plant && first && inStrip(strip, [first, ...plantFootprints(plant, first)])) {
+    const moved = movePlant(pit, ctx, strip, { heap: first, plant }, pit.heaps.slice(1).filter((h) => !inStrip(strip, [h])));
+    if (moved) {
+      pit.plant = moved.plant;
+      pit.heaps[0] = moved.heap;
+    }
+    pit.was = was;
+  }
+  const heapClear = (i: number, p: XZ, rad: number, gap = 0): boolean => !inStrip(strip, [{ ...p, r: rad }]) && !(pit.was && inPlantsWay(pit, p.x, p.z, rad))
+    && !pit.heaps.some((h, k) => k !== i && Math.hypot(h.x - p.x, h.z - p.z) < h.r + rad + gap);
+  for (let i = pit.plant ? 1 : 0; i < pit.heaps.length; i++) {
+    const h = pit.heaps[i];
+    if (heapClear(i, h, h.r)) continue;
+    pit.was = was;
+    for (const [size, gap] of [[1, 3], [0.85, 3], [0.7, 3], [0.6, 3], [0.6, 1], [0.5, 0.5]]) { // smaller, then closer to the next, as the floor fills
+      const rad = h.r * size;
+      const to = stepClear(h, (p) => {
+        const { a, s } = inFrame(pit, p.x, p.z);
+        return s <= floorEdge(a) - rad * 0.9 && Math.hypot(p.x - pit.pond.x, p.z - pit.pond.z) >= rad + Math.max(prx, prz) + 2
+          && roadEnds.every((e) => Math.hypot(p.x - e.x, p.z - e.z) >= rad + 7) && Math.hypot(p.x - climbFoot.x, p.z - climbFoot.z) >= rad + 8 && heapClear(i, p, rad, gap);
+      }, 45);
+      if (!to) continue;
+      pit.heaps[i] = { ...h, ...to, r: rad };
+      break;
+    }
+  }
   return pit;
+}
+
+/** (x, z) in a pit's own frame: the angle round it and the distance from its middle. */
+function inFrame(pit: Pick<Pit, 'x' | 'z' | 'yaw'>, x: number, z: number): { a: number; s: number } {
+  const dx = x - pit.x;
+  const dz = z - pit.z;
+  const cos = Math.cos(pit.yaw);
+  const sin = Math.sin(pit.yaw);
+  return { a: Math.atan2(-dx * sin + dz * cos, dx * cos + dz * sin), s: Math.hypot(dx, dz) };
+}
+
+const GATE_HALF = 9; // m from the climb's line to its flags
+const START_BACK = 9; // m the START flags stand out on the floor from the wall's foot
+const FINISH_ON = 5; // m past the lip the FINISH flags stand
+
+/** The ground a pit's climb is kept clear on (pitWay.ts `climbStrip`): what every deal asks. */
+function stripOf(pit: Pit): Footprint[] {
+  const rim = ellipseRadius(pit, pit.climbAt) * rimFactor(pit, pit.climbAt);
+  const s = rim - runFor(pit, pit.climbAt) - START_BACK;
+  const up = { x: Math.cos(pit.climbAt + pit.yaw), z: Math.sin(pit.climbAt + pit.yaw) };
+  return climbStrip({ x: pit.x + up.x * s, z: pit.z + up.z * s }, up, rim + FINISH_ON - s, GATE_HALF);
 }
 
 /** Whether the field has had its pit dealt. */
@@ -319,9 +374,9 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     return pts;
   };
   // The climb's line up the wall: metres up it from the START flags, and across it.
-  const gateHalf = 9;
+  const gateHalf = GATE_HALF;
   const cAngle = climbAngle(pit);
-  const startS = floorEdge(cAngle) - 9;
+  const startS = floorEdge(cAngle) - START_BACK;
   const upX = Math.cos(cAngle + pit.yaw);
   const upZ = Math.sin(cAngle + pit.yaw);
   const alongClimb = (x: number, z: number): number => (x - pit.x) * upX + (z - pit.z) * upZ - startS;
@@ -399,14 +454,17 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
   const bank = laneGate ? spoilBankOf(laneGate) : null;
   const bankAt = (x: number, z: number, rd: RoadNear): number => (bank ? bankRise(bank, x, z, () => rd.d, roadHalf) : 0);
 
-  const heapRise = (x: number, z: number): number => {
+  const riseOf = (heaps: Pit['heaps'], x: number, z: number): number => {
     let h = 0;
-    for (const m of pit.heaps) {
+    for (const m of heaps) {
       const k = 1 - Math.hypot(x - m.x, z - m.z) / m.r;
       if (k > 0) h += m.h * k ** 1.25 * smoothstep(0, 0.12, k);
     }
     return h;
   };
+  const heapRise = (x: number, z: number): number => riseOf(pit.heaps, x, z);
+  // The pit as it was dealt before anything was moved off the climb: what the later deals draw their numbers against, so moving one thing leaves the rest.
+  const was = pit.was ? { pit: { ...pit, ...pit.was }, heapRise: (x: number, z: number): number => riseOf(pit.was?.heaps ?? [], x, z) } : { pit, heapRise };
 
   /** How deep a wall is at (x, z) below the pit's level, given `cut`, the bowl's: the climb's way laid over it (pitWay.ts). */
   const wayCut = (x: number, z: number, cut: number): number => {
@@ -547,8 +605,12 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     return rd.d === Infinity ? 0 : 1 - smoothstep(roadHalf - 0.6, roadHalf + 0.4, rd.d);
   };
 
-  /** Whether the ground at (x, z) was shaped again for the climb (#1591): on its way or the sides of it, or along the lower half of a haul road. */
+  /**
+   * Whether the ground at (x, z) was shaped again for the climb (#1591): on its way or the sides of it, along the lower half of a haul road, or where a
+   * heap or the plant's pad was moved from or to.
+   */
   const relaid = (x: number, z: number): boolean => {
+    if (pit.was && (Math.abs(heapRise(x, z) - was.heapRise(x, z)) > 0.05 || plantPadWeight(pit.plant, x, z) !== plantPadWeight(pit.was.plant, x, z))) return true;
     const d = alongClimb(x, z);
     if (!inPit(x, z) && (d < WAY.flat || d > climbUp.end)) return false; // the climb is cut on through the lip
     const rd = roadNear(x, z);
@@ -561,11 +623,14 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     const p = frameAt(cAngle, s);
     return [p.x, p.z];
   };
-  const finishS = rimAt(cAngle) + 5;
+  const finishS = rimAt(cAngle) + FINISH_ON;
   const climb = {
     points: [gateAt(startS), gateAt(rimAt(cAngle) - runAt(cAngle) * 0.5), gateAt(finishS)],
     gateHalf,
   };
+  const strip = stripOf(pit);
+  /** Whether any of `things` stands in the climb's way, or within `room` of it. */
+  const inClimbsWay = (things: readonly Footprint[], room = 0): boolean => inStrip(strip, things, room);
   /** Whether the lip's fence must be open at angle `a` (the post at (x, z)): where the haul road comes in, and over the lip where the climb finishes. */
   const fenceOpen = (a: number, x: number, z: number): boolean => roadNear(x, z).d < roadHalf + 6 || Math.abs(angleDiff(a, cAngle)) * (rimAt(cAngle) + 2.4) < climb.gateHalf + 1.5;
 
@@ -595,7 +660,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     .filter(([x, z]) => x > rect.minX - 5 && x < rect.maxX + 5 && z > rect.minZ - 5 && z < rect.maxZ + 5);
 
   return {
-    rect, outline, name: q.name, pit, gate, gates, way, pond, waitSpot, climb, held,
+    rect, outline, name: q.name, pit, was, inClimbsWay, gate, gates, way, pond, waitSpot, climb, held,
     weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, heapBuried, relaid, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
     bankAt: (x: number, z: number): number => bankAt(x, z, roadNear(x, z)),
     polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, reachMax,
@@ -633,12 +698,14 @@ const pickKind = (shares: Record<string, number>, v: number): string | undefined
  * Where the scrub and the boulders go round the pit: hawthorn, gorse, bramble and birch thick along the lip and over the field (thinned into patches by
  * a slow pattern, kept off the ride: pitScrub.js), a few oaks standing in the rough, flints over it, and boulders and stones strewn at the foot of the
  * banks, each as many as the field's or the bowl's area gives, to its cap (`PIT_PLANTS`). From the pit's plants' own stream unless `random` is given
- * (0..1). Returns { bushes: [[x, z, scale, kind]], trees: [[x, z, scale]], stones: [[x, z, size]], boulders: [[x, z, size]], big: [[x, z, size]] }.
+ * (0..1). Returns { bushes: [[x, z, scale, kind]], trees: [[x, z, scale]], stones: [[x, z, size]], boulders: [[x, z, size]], big: [[x, z, size]],
+ * stepped: the big ones that were in the way and are not where they were dealt }.
  */
 export function quarryPlants(quarry: Quarry, random: () => number = streamFor('pitPlants')): {
-  bushes: Array<[number, number, number, string | undefined]>; trees: number[][]; stones: number[][]; boulders: number[][]; big: number[][];
+  bushes: Array<[number, number, number, string | undefined]>; trees: number[][]; stones: number[][]; boulders: number[][]; big: number[][]; stepped: number[][];
 } {
-  const { pit, rect } = quarry;
+  const { rect } = quarry;
+  const pit = quarry.was.pit;
   const field = fieldArea(quarry) / HECTARE;
   const bowl = bowlArea(quarry) / HECTARE;
   const P = PIT_PLANTS;
@@ -710,5 +777,36 @@ export function quarryPlants(quarry: Quarry, random: () => number = streamFor('p
     if (big.some(([bx, bz]) => Math.hypot(bx - p.x, bz - p.z) < 6)) continue;
     big.push([p.x, p.z, 0.8 + random() * 0.6]);
   }
-  return { bushes, trees, stones, boulders, big };
+  return { bushes, trees, stones, ...clearStones(quarry, boulders, big) };
+}
+
+/**
+ * The boulders with each that is in the way stepped clear, the rest where they were dealt: the big ones out of the climb's way, and both off the plant and
+ * the heaps where those were moved. A big one keeps off the pond's edge too, where the drums are dumped.
+ */
+function clearStones(quarry: Quarry, boulders: number[][], big: number[][]): { boulders: number[][]; big: number[][]; stepped: number[][] } {
+  const { pit, pond } = quarry;
+  const moved = quarry.was.pit !== pit;
+  const inWorkings = (x: number, z: number, heap: number, plant: number): boolean => pit.heaps.some((m) => Math.hypot(m.x - x, m.z - z) < m.r + heap) || inPlantsWay(pit, x, z, plant);
+  const floor = (x: number, z: number, road: number): boolean => quarry.inPit(x, z) && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d >= road;
+  const out = big.map((b) => [...b]);
+  const stepped: number[][] = [];
+  for (const b of out) {
+    const r = b[2] * 1.05; // its collider's corners, however it is turned, and a little
+    if (!quarry.inClimbsWay([{ x: b[0], z: b[1], r }]) && !(moved && inWorkings(b[0], b[1], 1.5, 1.5))) continue;
+    const to = stepClear({ x: b[0], z: b[1] }, ({ x, z }) => !quarry.inClimbsWay([{ x, z, r }], KEPT.room) && !inWorkings(x, z, 1.5, 1.5) && floor(x, z, 8) && Math.hypot(x - pond.x, z - pond.z) > Math.max(pond.rx, pond.rz) + 8
+      && out.every((o) => o === b || Math.hypot(o[0] - x, o[1] - z) >= 6));
+    if (!to) continue;
+    [b[0], b[1]] = [to.x, to.z];
+    stepped.push(b);
+  }
+  return {
+    boulders: boulders.map((b) => {
+      const ok = (x: number, z: number): boolean => !inWorkings(x, z, 0, 0.6);
+      const to = !moved || ok(b[0], b[1]) ? null : stepClear({ x: b[0], z: b[1] }, ({ x, z }) => ok(x, z) && floor(x, z, quarry.roadHalf + 1.2));
+      return to ? [to.x, to.z, b[2]] : b;
+    }),
+    big: out,
+    stepped,
+  };
 }

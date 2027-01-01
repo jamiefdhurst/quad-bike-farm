@@ -1,6 +1,7 @@
 // The way up the Old Pit's climb wall (#1591), pure: the ramp from the floor to the lip between the climb's flags, level across, and the haul roads
 // finished short of it. The bowl alone leaves a narrow spur there: the buttresses' short walls let the floor in close on both sides of the line, and
 // the roads, which end under the climb's foot, cut what was left of it into a step. quarry.ts shapes the ground with this, and only within the way.
+// And the strip that is kept clear of everything dealt to the pit (`inStrip`): the one rule each deal asks.
 
 type Along = { x: number; z: number; t: number; at: number; a: number; s: number };
 
@@ -19,6 +20,68 @@ export const WAY = {
   steepenFrom: 0.5, // how far down (0..1) a road starts to fall faster, to reach the floor by its new end,
   steepenBy: 1.5, // or from higher up where that would make it more than this many times as steep
 };
+
+/**
+ * What is kept clear of the climb besides the ground between its flags (metres). The lead-in is the way a quad comes at it: two quads' width either side
+ * of the line and two lengths and more to straighten up in. Any wider or longer and it takes the middle of the floor, which the plant needs.
+ */
+export const KEPT = {
+  leadBack: 8, // behind the START flags
+  leadHalf: 4, // either side of the line there
+  past: 4, // on past the FINISH flags, out over the lip
+  room: 0.3, // what is moved out of the way stands this much clear of it
+};
+
+/** What a thing covers on the ground: a circle, or a box turned `turn` about y (its own +x runs (cos turn, -sin turn)). */
+export type Footprint = { x: number; z: number; r: number } | { x: number; z: number; hx: number; hz: number; turn: number };
+type Box = Extract<Footprint, { turn: number }>;
+
+const isBox = (f: Footprint): f is Box => 'turn' in f;
+/** (x, z) in the box's own frame. */
+const inBox = (b: Box, x: number, z: number): { x: number; z: number } => ({
+  x: Math.cos(b.turn) * (x - b.x) - Math.sin(b.turn) * (z - b.z),
+  z: Math.sin(b.turn) * (x - b.x) + Math.cos(b.turn) * (z - b.z),
+});
+
+/** Whether two footprints come within `room` of each other (by the boxes' own sides, so a little more at two corners). */
+export function meets(a: Footprint, b: Footprint, room = 0): boolean {
+  if (!isBox(a)) {
+    if (!isBox(b)) return Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r + room;
+    const p = inBox(b, a.x, a.z);
+    return Math.hypot(Math.max(0, Math.abs(p.x) - b.hx), Math.max(0, Math.abs(p.z) - b.hz)) < a.r + room;
+  }
+  if (!isBox(b)) return meets(b, a, room);
+  const cos = Math.abs(Math.cos(a.turn - b.turn));
+  const sin = Math.abs(Math.sin(a.turn - b.turn));
+  const apart = (p: Box, q: Box): boolean => {
+    const c = inBox(p, q.x, q.z);
+    return Math.abs(c.x) >= p.hx + q.hx * cos + q.hz * sin + room || Math.abs(c.z) >= p.hz + q.hx * sin + q.hz * cos + room;
+  };
+  return !apart(a, b) && !apart(b, a);
+}
+
+/** The ground kept clear for the climb: between its flags from START to past FINISH, and the lead-in behind START. `up` is the unit vector up the line. */
+export function climbStrip(start: { x: number; z: number }, up: { x: number; z: number }, length: number, gateHalf: number): Footprint[] {
+  const turn = Math.atan2(-up.z, up.x);
+  const from = (a: number, b: number, hz: number): Box => ({ x: start.x + (up.x * (a + b)) / 2, z: start.z + (up.z * (a + b)) / 2, hx: (b - a) / 2, hz, turn });
+  return [from(0, length + KEPT.past, gateHalf), from(-KEPT.leadBack, 0, KEPT.leadHalf)];
+}
+
+/** Whether any of `things` stands in the climb's way, or within `room` of it. */
+export const inStrip = (strip: readonly Footprint[], things: readonly Footprint[], room = 0): boolean => things.some((f) => strip.some((s) => meets(f, s, room)));
+
+/** The nearest place to `from` that `ok` allows, looking in rings half a metre apart and then a metre, out to `reach`, or null: for moving one thing and drawing no numbers. */
+export function stepClear(from: { x: number; z: number }, ok: (p: { x: number; z: number }) => boolean, reach = 30): { x: number; z: number } | null {
+  for (let d = 0; d <= reach; d += d < 4 ? 0.5 : 1) {
+    const n = d === 0 ? 1 : Math.ceil(Math.max(12, d * 6));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const p = { x: from.x + Math.cos(a) * d, z: from.z + Math.sin(a) * d };
+      if (ok(p)) return p;
+    }
+  }
+  return null;
+}
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 

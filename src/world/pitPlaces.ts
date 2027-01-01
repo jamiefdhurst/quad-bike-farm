@@ -3,12 +3,13 @@
 // making each one's materials (which draw from the same stream) where `makers` says; the placement list (farmPlacement.ts) deals the same with those
 // draws skipped by the counts in `PIT_DRAWS`, so it has the very things the builder stands. tests/pitHillWoodPlaces.test.js counts each draw.
 
-import { plantSite, plantPoint, inPlantsWay, secondLegs, PLANT, type PlantSite } from './plantSite.ts';
+import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
+import { KEPT, meets, stepClear, type Footprint } from './pitWay.ts';
 import { CONTAINER_SIZE, HARDSTANDING, framePoint, excavatorGrowth, drumWeeds, containerDressing } from './pitGrowth.ts';
 import { relicScrub, scrubOk } from './pitScrub.ts';
 import { skipDraws } from './lanePlaces.ts';
 import { streamFor } from './propStreams.ts';
-import type { Quarry } from './quarry.ts';
+import { quarryPlants, type Quarry } from './quarry.ts';
 import type { KitThing } from './yardPlaces.ts';
 
 type XZ = { x: number, z: number };
@@ -162,18 +163,18 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
   const container = { at: hut, turn: hutYaw, side };
 
   // The plant where the pit was dealt it, and its cabin on the pad's far side from the generator, or behind the hopper.
+  // All of this is dealt against the pit as it was first dealt (`quarry.was`), so that where something was moved off the climb (#1591) the rest draws the
+  // numbers it always did; `clearClimb` then moves only what is in the way.
+  const was = quarry.was;
   const onFloor = (x: number, z: number): boolean => {
     const p = quarry.polar(x, z);
-    return p.s < quarry.floorEdge(p.a) - 1.5 && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d > quarry.roadHalf + 3 && quarry.heapRise(x, z) < 0.05;
+    return p.s < quarry.floorEdge(p.a) - 1.5 && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d > quarry.roadHalf + 3 && was.heapRise(x, z) < 0.05;
   };
-  const plant = plantSite(quarry, groundY);
+  const plant = plantSite({ ...quarry, pit: was.pit }, groundY);
   let cabin: PitSiteDeal['cabin'] = null;
   if (plant) {
     makers.plant();
-    const cabinSide = plant.dig ? -plant.dig.side : 1;
-    const spots = [{ at: plantPoint(plant, 4.2, cabinSide * 2.6), turn: cabinSide > 0 ? plant.turn : plant.turn + Math.PI }];
-    spots.push({ at: plantPoint(plant, PLANT.padX0 - 2.8, 0), turn: plant.turn + Math.PI / 2 });
-    cabin = spots.find(({ at }) => [[0, 0], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]].every(([ox = NaN, oz = NaN]) => onFloor(at.x + ox, at.z + oz))) ?? null;
+    cabin = cabinSpots(plant).find(({ at }) => [[0, 0], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]].every(([ox = NaN, oz = NaN]) => onFloor(at.x + ox, at.z + oz))) ?? null;
     if (cabin) makers.cabin();
   }
 
@@ -181,7 +182,7 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
   const road = quarry.pit.road;
   const endA = road.from + road.dir * road.sweep;
   const floorAt = (a: number, back: number): XZ => quarry.frameAt(a, quarry.floorEdge(a) - back);
-  const fallback = findSpot(300, (p) => !quarry.pit.heaps.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 4) && quarry.waterAt(p.x, p.z) === 0 && quarry.roadNear(p.x, p.z).d > 7, () => floorAt(endA - road.dir * (0.3 + random() * 0.4), 10 + random() * 6)) ?? floorAt(endA - road.dir * 0.5, 12);
+  const fallback = findSpot(300, (p) => !was.pit.heaps.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 4) && quarry.waterAt(p.x, p.z) === 0 && quarry.roadNear(p.x, p.z).d > 7, () => floorAt(endA - road.dir * (0.3 + random() * 0.4), 10 + random() * 6)) ?? floorAt(endA - road.dir * 0.5, 12);
   const dig = plant?.dig ?? fallback;
   const turn = plant?.dig ? plant.dig.turn : Math.atan2(quarry.pit.x - dig.x, quarry.pit.z - dig.z) + Math.PI + (random() - 0.5) * 0.6 - Math.PI / 2;
   makers.excavator();
@@ -192,7 +193,7 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
   const pond = quarry.pond;
   const rim = (r: number): XZ => ({ x: pond.x + Math.cos(r) * pond.rx * 1.25, z: pond.z + Math.sin(r) * pond.rz * 1.25 });
   const dirToCentre = Math.atan2(quarry.pit.z - pond.z, quarry.pit.x - pond.x);
-  const dry = (x: number, z: number): boolean => quarry.waterAt(x, z) === 0 && quarry.inPit(x, z) && !inPlantsWay(quarry.pit, x, z, 0.5);
+  const dry = (x: number, z: number): boolean => quarry.waterAt(x, z) === 0 && quarry.inPit(x, z) && !inPlantsWay(was.pit, x, z, 0.5);
   const centre = findSpot(60, (p) => dry(p.x, p.z), () => rim(dirToCentre + (random() - 0.5) * 1.4));
   if (centre) {
     const around = (near: number, far: number) => (): XZ => {
@@ -233,7 +234,105 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
     const h = 4 + random() * 2.5;
     return { ...p, lean, h, yaw: random() * TAU };
   });
-  return { posts, spans, signs, container, plant, cabin, excavator, debris, deadTrees };
+  return clearClimb({ posts, spans, signs, container, plant, cabin, excavator, debris, deadTrees }, quarry, groundY);
+}
+
+/** What the cabin covers, its door side's clutter and steps with it. */
+const cabinFootprint = (at: XZ, turn: number): Footprint => ({ ...framePoint(at, turn, 0, 0.6), hx: CABIN.length / 2 + 0.05, hz: CABIN.width / 2 + 0.65, turn });
+const LYING = Math.hypot(DRUM.height / 2, DRUM.radius); // m: as far as a drum on its side reaches, however it is turned
+
+/**
+ * The deal with whatever is in the climb's way stepped clear of it (`quarry.inClimbsWay`), and, where the plant or a heap was moved off it, whatever is in
+ * theirs. Everything else stands where it was dealt, and no numbers are drawn.
+ */
+function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: number) => number): PitSiteDeal {
+  const { pit } = quarry;
+  const moved = quarry.was.pit !== pit;
+  const [first] = pit.heaps;
+  const plant = moved ? plantSite(quarry, groundY) : deal.plant;
+  const plantCovers = pit.plant && first ? plantFootprints(pit.plant, first) : [];
+  const taken: Footprint[] = [...plantCovers, ...pit.heaps];
+  const blocked = (f: Footprint, room = 0): boolean => quarry.inClimbsWay([f], room) || (room || moved ? taken.some((t) => meets(f, t, room)) : false);
+  const floor = (x: number, z: number, road = 3): boolean => {
+    const p = quarry.polar(x, z);
+    return p.s < quarry.floorEdge(p.a) - 1.5 && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d > quarry.roadHalf + road;
+  };
+  const corners = (f: Extract<Footprint, { turn: number }>): XZ[] => [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([u = 0, v = 0]) => framePoint(f, f.turn, u * f.hx, v * f.hz));
+
+  // The excavator goes with its plant, or stands by itself.
+  let excavator = deal.excavator;
+  if (plant?.dig) excavator = { at: { x: plant.dig.x, z: plant.dig.z }, turn: plant.dig.turn };
+  else {
+    const { at, turn } = excavator;
+    if (blocked(excavatorFootprint(at, turn))) {
+      const to = stepClear(at, (p) => {
+        const f = excavatorFootprint(p, turn);
+        return !blocked(f, KEPT.room) && 'turn' in f && corners(f).every((c) => floor(c.x, c.z));
+      });
+      if (to) excavator = { at: to, turn };
+    }
+    taken.push(excavatorFootprint(excavator.at, excavator.turn));
+  }
+
+  // The cabin: where it stood by its plant, at either of the places it is dealt, or stepped along from there.
+  let cabin = deal.cabin;
+  if (cabin && plant) {
+    const fits = (at: XZ, turn: number): boolean => {
+      const f = cabinFootprint(at, turn);
+      return !quarry.inClimbsWay([f], KEPT.room) && 'turn' in f && corners(f).every((c) => floor(c.x, c.z)) && taken.slice(1).every((t) => !meets(f, t, KEPT.room));
+    };
+    const stood = cabinFootprint(cabin.at, cabin.turn);
+    if (pit.plant !== quarry.was.pit.plant || quarry.inClimbsWay([stood]) || (moved && pit.heaps.some((h) => meets(stood, h)))) { // its plant gone from it, or in the way itself
+      const spots = cabinSpots(plant);
+      const offPad = (at: XZ, turn: number): boolean => fits(at, turn) && plantCovers.every((t) => !meets(cabinFootprint(at, turn), t, KEPT.room));
+      const stepped = spots.slice(1).map(({ at, turn }) => ({ at: stepClear(at, (p) => offPad(p, turn), 20), turn })).flatMap(({ at, turn }) => (at ? [{ at, turn }] : []));
+      cabin = spots.find(({ at, turn }) => fits(at, turn)) ?? stepped[0] ?? cabin;
+    }
+    taken.push(cabinFootprint(cabin.at, cabin.turn));
+  }
+
+  // The drums, the tyres and the pallet, one at a time, each clear of the others.
+  const pile = deal.debris;
+  let debris = pile;
+  if (pile) {
+    const all: Array<{ x: number; z: number; r: number }> = Object.values(pile).flat();
+    const stones = quarryPlants(quarry);
+    const stone = ([x = NaN, z = NaN, size = NaN]: number[]): Footprint => ({ x, z, r: size });
+    const [big, stepped] = [stones.big.map(stone), stones.stepped.map(stone)]; // nothing moved goes onto a boulder, nor stays where one was stepped to
+    const standing = new Map(all.map((s) => [s, s]));
+    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0): S[] => list.map((s) => {
+      const r = Math.max(s.r, reach);
+      if (!blocked({ x: s.x, z: s.z, r }) && !stepped.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
+      const to = stepClear(s, (p) => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
+        && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1));
+      const put = to ? { ...s, ...to } : s;
+      standing.set(s, put);
+      return put;
+    });
+    debris = {
+      pallets: clear(pile.pallets, 0.85), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
+      tyres: clear(pile.tyres), rolledDrums: clear(pile.rolledDrums, LYING), rolledTyres: clear(pile.rolledTyres),
+    };
+  }
+
+  // The dead trees at the rim, which only the climb's way out over the lip can meet.
+  const deadTrees = deal.deadTrees.map((t) => ({ ...t }));
+  for (const t of deadTrees) {
+    const trunk = (p: XZ): Footprint => ({ x: p.x, z: p.z, r: 0.36 });
+    if (!quarry.inClimbsWay([trunk(t)])) continue;
+    const to = stepClear(t, (p) => !quarry.inClimbsWay([trunk(p)], 1) && quarry.plantOk(p.x, p.z, 3) && deadTrees.every((o) => o === t || Math.hypot(o.x - p.x, o.z - p.z) >= 14));
+    if (to) Object.assign(t, to);
+  }
+  return { ...deal, plant, cabin, excavator, debris, deadTrees };
+}
+
+/** Where the cabin may stand by its plant, the better first: on the pad's far side from the generator, its back to the belts, or behind the hopper. */
+function cabinSpots(plant: PlantSite): Array<{ at: XZ; turn: number }> {
+  const side = plant.dig ? -plant.dig.side : 1;
+  return [
+    { at: plantPoint(plant, 4.2, side * 2.6), turn: side > 0 ? plant.turn : plant.turn + Math.PI },
+    { at: plantPoint(plant, PLANT.padX0 - 2.8, 0), turn: plant.turn + Math.PI / 2 },
+  ];
 }
 
 /** The makers the placement list hands `pitSiteDeal`: each skips the draws its piece's materials take, by `PIT_DRAWS`. */
@@ -253,8 +352,7 @@ export function skippedMakers(random: Random): PitMakers {
   };
 }
 
-/** The excavator's colliders in its frame (excavatorModel.ts `buildExcavator`), [x, z, hx, hz]: the tracks and deck, the house and cab, and the bucket. */
-export const EXCAVATOR_BOXES = [[-0.3, 0, 2.2, 1.31], [-0.9, 0, 1.6, 1.2], [5.50762, 0.35, 0.75, 0.55]];
+export { EXCAVATOR_BOXES };
 
 /** m: how far a danger sign at the pit's lip reaches from its post, half its board across and a little (quarryDebris.ts `buildSign`, a board 0.9 m wide). */
 export const PIT_SIGN_REACH = 0.5;

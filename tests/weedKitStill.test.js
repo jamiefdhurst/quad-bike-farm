@@ -88,7 +88,9 @@ const BEFORE = {
   // #1570 fitted its far hawthorns' and birches' leaf cards again: re-recorded for them (with the old fitting it is as main's), the weeds where they were.
   // #1591 shaped the ground under the pit's climb: re-recorded for the loose stones, scree, roots and one far bush that follow it up or down, the weeds where they were.
   // #1592 built the excavator again and moved the nettles and docks round its tracks out of its steel: re-recorded for them, every other weed and mesh as main's.
-  quarry: { weeds: 55, weedHash: '7acff52d', restHash: '7181e19c', next: '-' },
+  // The pit's climb cleared (after #1591): the plant, its heap, the cabin, the excavator, two big boulders and the rolled tyre moved out of its way, and the weeds
+  // at the plant's footings and round the excavator with them: both re-recorded for those, the same 55 weeds (tests/pitHillWoodStill.test.js says what else follows).
+  quarry: { weeds: 55, weedHash: '6646609a', restHash: 'd67c7410', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 

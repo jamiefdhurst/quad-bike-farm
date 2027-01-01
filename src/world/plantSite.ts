@@ -4,6 +4,8 @@
 // from the hopper to the heap, +z is to its right and y = 0 is the pad's top; screeningPlantModel.ts builds it there and quarryProps.ts stands it
 // on the ground, at the height `plantSite` finds.
 
+import { KEPT, inStrip, stepClear, type Footprint } from './pitWay.ts';
+
 type XZ = { x: number; z: number };
 
 /** A heap of graded stone on the pit's floor. */
@@ -32,6 +34,8 @@ export interface Pit {
   heaps: Heap[];
   plant: PlantSpot | null;
   climbAt: number;
+  /** The plant and the heaps as first dealt, where one was in the climb's way and was moved: what the deals after it still draw their numbers against. */
+  was?: { plant: PlantSpot | null; heaps: Heap[] };
 }
 /** The pit's own working that the plant is dealt against (see `dealPlant`). */
 export interface PlantContext { at(a: number, s: number): XZ; floorEdge(a: number): number; roadEnds: XZ[]; climbFoot: XZ; roadPaths: XZ[][] }
@@ -98,14 +102,12 @@ export function headFor(h: number, slope: number, params: PlantParams = PLANT): 
   return { headY, headX: params.tailX + (headY - params.tailY) / Math.tan(rad(slope)) };
 }
 
-/**
- * Deals the plant with the pit, on the flat floor (the floor is level, so the heap's height is all the climb needs): a heap, and a pad, a conveyor
- * and room for the excavator laid in a line away from it, every part of it on floor off the pond and the road feet. `ctx` is the pit's own
- * working: `{ at(a, s), floorEdge(a), roadEnds, climbFoot, roadPaths }` (`roadPaths` the lower halves of the two roads down the wall). Returns `{ heap, plant }` or null: `plant` is `{ x, z, turn, slope, side }`,
- * `side` which side of the hopper (+1 or -1 along z) the excavator stands (0 for neither), for `plantSite` to turn into a place.
- */
-export function dealPlant(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, ctx: PlantContext, random: () => number, params: PlantParams = PLANT): { heap: Heap; plant: PlantSpot } | null {
-  const r = (lo: number, hi: number): number => lo + random() * (hi - lo);
+/** What the floor allows a plant and its heap, for the deal and for moving one: the heap's own place, and where the plant stands at a heading and a climb. */
+function plantRules(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, ctx: PlantContext, params: PlantParams): {
+  heapOk(p: XZ, heapR: number): boolean;
+  /** The hopper's place and the sides the excavator has room on, for a plant ending over `heap`, or null where it doesn't fit. */
+  standing(heap: Pick<Heap, 'x' | 'z' | 'r' | 'h'>, turn: number, slope: number): { at: XZ; sides: number[] } | null;
+} {
   const roadClear = pit.road.halfWidth + 2.5; // a road's edge and a few metres more
   const roadsClear = (x: number, z: number, d: number): boolean => ctx.roadPaths.every((path) => path.every((pt, i) => i + 1 >= path.length || segmentDistance(x, z, pt.x, pt.z, path[i + 1].x, path[i + 1].z) > d));
   const floorOk = (x: number, z: number, margin: number): boolean => {
@@ -119,6 +121,37 @@ export function dealPlant(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, c
       && roadsClear(x, z, roadClear)
       && Math.hypot(x - ctx.climbFoot.x, z - ctx.climbFoot.z) > 5;
   };
+  return {
+    heapOk: (p, heapR) => floorOk(p.x, p.z, heapR * 0.85)
+      // The same rules as any heap: off the pond, the roads and the climb's foot.
+      && Math.hypot(p.x - pit.pond.x, p.z - pit.pond.z) >= heapR + Math.max(pit.pond.rx, pit.pond.rz) + 2
+      && roadsClear(p.x, p.z, heapR + pit.road.halfWidth + 2)
+      && Math.hypot(p.x - ctx.climbFoot.x, p.z - ctx.climbFoot.z) >= heapR + 7.2,
+    standing(heap, turn, slope) {
+      const { headX } = headFor(heap.h, slope, params);
+      if (headX - heap.r < params.padX1 + 1.5) return null; // the heap's foot must not reach the pad
+      const site = { x: heap.x - Math.cos(turn) * headX, z: heap.z + Math.sin(turn) * headX, turn };
+      const ok = (lx: number, lz: number, margin = 0.5): boolean => {
+        const p = plantPoint(site, lx, lz);
+        return floorOk(p.x, p.z, margin);
+      };
+      for (const u of [0, 0.5, 1]) for (const v of [-1, 0, 1]) if (!ok(params.padX0 + u * (params.padX1 - params.padX0), v * params.padHz)) return null;
+      for (let lx = params.padX1; lx < headX; lx += 2.5) if (!ok(lx, 0, -3)) return null;
+      const room = (side: number): boolean => DIG_FOOTPRINT.every(([ox, oz]) => ok(ox, side * (params.digZ + oz), 1));
+      return { at: { x: site.x, z: site.z }, sides: [1, -1].filter(room) };
+    },
+  };
+}
+
+/**
+ * Deals the plant with the pit, on the flat floor (the floor is level, so the heap's height is all the climb needs): a heap, and a pad, a conveyor
+ * and room for the excavator laid in a line away from it, every part of it on floor off the pond and the road feet. `ctx` is the pit's own
+ * working: `{ at(a, s), floorEdge(a), roadEnds, climbFoot, roadPaths }` (`roadPaths` the lower halves of the two roads down the wall). Returns `{ heap, plant }` or null: `plant` is `{ x, z, turn, slope, side }`,
+ * `side` which side of the hopper (+1 or -1 along z) the excavator stands (0 for neither), for `plantSite` to turn into a place.
+ */
+export function dealPlant(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, ctx: PlantContext, random: () => number, params: PlantParams = PLANT): { heap: Heap; plant: PlantSpot } | null {
+  const r = (lo: number, hi: number): number => lo + random() * (hi - lo);
+  const { heapOk, standing } = plantRules(pit, ctx, params);
   // Looking first for a place where the excavator has room too, and for any place at all only when there is none.
   for (let tries = 0; tries < 2400; tries++) {
     const needDig = tries < 1600;
@@ -126,32 +159,69 @@ export function dealPlant(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, c
     const h = needDig ? r(2.2, 3.6) : r(1.8, 2.4);
     const a = r(0, Math.PI * 2);
     const hp = ctx.at(a, random() * ctx.floorEdge(a));
-    if (!floorOk(hp.x, hp.z, heapR * 0.85)) continue;
-    // The same rules as any heap: off the pond, the roads and the climb's foot.
-    if (Math.hypot(hp.x - pit.pond.x, hp.z - pit.pond.z) < heapR + Math.max(pit.pond.rx, pit.pond.rz) + 2) continue;
-    if (!roadsClear(hp.x, hp.z, heapR + pit.road.halfWidth + 2)) continue;
-    if (Math.hypot(hp.x - ctx.climbFoot.x, hp.z - ctx.climbFoot.z) < heapR + 7.2) continue;
+    if (!heapOk(hp, heapR)) continue;
     const start = r(0, Math.PI * 2);
     for (let k = 0; k < 24; k++) {
       const turn = -(start + (k * Math.PI) / 12); // the plant's heading: its +x runs (cos(-turn), sin(-turn)) in the world
       for (const slope of params.slopes) {
-        const { headX } = headFor(h, slope, params);
-        if (headX - heapR < params.padX1 + 1.5) continue; // the heap's foot must not reach the pad
-        const site = { x: hp.x - Math.cos(turn) * headX, z: hp.z + Math.sin(turn) * headX, turn };
-        const ok = (lx: number, lz: number, margin = 0.5): boolean => {
-          const p = plantPoint(site, lx, lz);
-          return floorOk(p.x, p.z, margin);
-        };
-        let fits = true;
-        for (const u of [0, 0.5, 1]) for (const v of [-1, 0, 1]) fits = fits && ok(params.padX0 + u * (params.padX1 - params.padX0), v * params.padHz);
-        for (let lx = params.padX1; lx < headX && fits; lx += 2.5) fits = ok(lx, 0, -3);
-        if (!fits) continue;
-        const room = (side: number): boolean => DIG_FOOTPRINT.every(([ox, oz]) => ok(ox, side * (params.digZ + oz), 1));
-        const side = room(1) ? 1 : room(-1) ? -1 : 0;
+        const room = standing({ ...hp, r: heapR, h }, turn, slope);
+        if (!room) continue;
+        const side = room.sides[0] ?? 0;
         if (needDig && !side) continue;
-        return { heap: { x: hp.x, z: hp.z, r: heapR, h, kind: random() < 0.5 ? 'gravel' : 'sand' }, plant: { x: site.x, z: site.z, turn, slope, side } };
+        return { heap: { x: hp.x, z: hp.z, r: heapR, h, kind: random() < 0.5 ? 'gravel' : 'sand' }, plant: { ...room.at, turn, slope, side } };
       }
     }
+  }
+  return null;
+}
+
+/** The excavator's colliders in its frame (excavatorModel.ts `buildExcavator`), [x, z, hx, hz]: the tracks and deck, the house and cab, and the bucket. */
+export const EXCAVATOR_BOXES = [[-0.3, 0, 2.2, 1.31], [-0.9, 0, 1.6, 1.2], [5.50762, 0.35, 0.75, 0.55]];
+
+/** What the excavator covers, from the back of its tracks to its bucket's teeth, its boom between them over your head or not. */
+export const excavatorFootprint = (at: XZ, turn: number): Footprint => ({ ...plantPoint({ ...at, turn }, 1.9, 0), hx: 4.4, hz: 1.35, turn });
+
+/** What the plant covers: its pad, its second conveyor out to the head, and the excavator's place beside the hopper if it has one. */
+export function plantFootprints(plant: PlantSpot, heap: Pick<Heap, 'x' | 'z'>, params: PlantParams = PLANT): Footprint[] {
+  const headX = Math.hypot(heap.x - plant.x, heap.z - plant.z);
+  const along = (a: number, b: number, hz: number): Footprint => ({ ...plantPoint(plant, (a + b) / 2, 0), hx: (b - a) / 2, hz, turn: plant.turn });
+  const out = [along(params.padX0, params.padX1, params.padHz), along(params.padX1, headX, 0.97)];
+  if (plant.side) out.push(excavatorFootprint(plantPoint(plant, 0, plant.side * params.digZ), plant.turn + (plant.side * Math.PI) / 2));
+  return out;
+}
+
+/**
+ * Moves a dealt plant out of the climb's way (`strip`) by as little as will do it: the excavator to the hopper's other side, then the plant turned about
+ * its heap, then both stepped along the floor, clear of the `others` and then, where there is no such place, wherever there is one (the others are moved
+ * after it), and last with the smaller heap of a tight floor. It draws no numbers. Null if nothing fits.
+ */
+export function movePlant(pit: Pick<Pit, 'x' | 'z' | 'yaw' | 'road' | 'pond'>, ctx: PlantContext, strip: readonly Footprint[], was: { heap: Heap; plant: PlantSpot }, others: readonly Heap[], params: PlantParams = PLANT): { heap: Heap; plant: PlantSpot } | null {
+  const { heapOk, standing } = plantRules(pit, ctx, params);
+  const headings = (n: number): number[] => Array.from({ length: n }, (_, i) => was.plant.turn + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI * 2) / n); // the nearest first
+  const [fine, coarse] = [headings(180), headings(36)];
+  const slopes = [was.plant.slope, ...params.slopes.filter((v) => v !== was.plant.slope)];
+  const small = { ...was.heap, r: Math.min(was.heap.r, 4.1), h: Math.min(was.heap.h, 2.1) };
+  for (const [size, clearOf] of [[was.heap, others], [was.heap, []], [small, others], [small, []]] as const) {
+    let found: PlantSpot | null = null;
+    const at = stepClear(was.heap, (p) => {
+      const heap = { ...size, ...p };
+      const still = p.x === was.heap.x && p.z === was.heap.z;
+      if (!still && !heapOk(p, heap.r)) return false;
+      if (inStrip(strip, [heap], KEPT.room) || clearOf.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + heap.r + 3)) return false;
+      for (const turn of still ? fine : coarse) for (const slope of slopes) {
+        const room = standing(heap, turn, slope);
+        if (!room) continue;
+        for (const side of was.plant.side ? [was.plant.side, -was.plant.side].filter((v) => room.sides.includes(v)) : [0]) {
+          const plant = { ...room.at, turn, slope, side };
+          if (inStrip(strip, plantFootprints(plant, heap, params), KEPT.room)) continue;
+          if (clearOf.some((o) => inPlantsWay({ plant, heaps: [heap] }, o.x, o.z, o.r))) continue;
+          found = plant;
+          return true;
+        }
+      }
+      return false;
+    }, 45);
+    if (at && found) return { heap: { ...size, ...at }, plant: found };
   }
   return null;
 }

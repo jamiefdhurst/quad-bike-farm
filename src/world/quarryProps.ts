@@ -150,7 +150,7 @@ function birchScrubModel(random: () => number): THREE.Group {
  * exactly where it did. The plants now come from a stream of their own, so changing them never moves the relics again.
  */
 function takeOldPlantDraws(quarry: Quarry, random: () => number): void {
-  const { pit, rect } = quarry;
+  const { rect, was: { pit } } = quarry; // the pit as it was first dealt, or moving a heap off the climb would move every relic
   const patch = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.07 + z * 0.05 + 0.7) + 0.25 * Math.sin(z * 0.1 - x * 0.045 + 2.1);
   let bushes = 0;
   for (let tries = 0; bushes < 90 && tries < 20000; tries++) {
