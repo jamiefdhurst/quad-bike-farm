@@ -44,8 +44,22 @@ export class RiverRemarks {
     const cz = world.heights.brook.zAt(river.cross.x);
     for (const ev of this.watch.update(dt, { you: { x: at.x, z: at.z }, crossing: { x: river.cross.x, z: cz }, drowned, girls: riverListeners(companions) })) {
       const girl = girlOf(companions, ev.girl); // said as it happens; mid-line, it is tried again (riverWatch.js `missed`)
-      if (!girl?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: true })) this.watch.missed(ev.type);
+      if (girl?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: true })) continue;
+      this.watch.missed(ev.type);
+      const held = ev.type === 'near' && girl?.voice.whyQuiet?.('riverNear');
+      if (held) this.watch.heldBack(held);
     }
+  }
+
+  /** Why a girl did or didn't warn you when you last came down to the crossing (#1684). */
+  describe(): string {
+    return this.watch.describe();
+  }
+
+  /** The warning ready to be given again: the watch's cooldown, and each girl's own on the line (scene riverWarn). */
+  clearWarning(): void {
+    this.watch.clearWarning();
+    for (const c of this.game.companions) c.voice.chatter?.ready('riverNear');
   }
 }
 
@@ -56,6 +70,7 @@ export const riverWatchFeature = defineFeature({
   tier: 'tenth',
   why: 'notices',
   needs: ['boardUnit', 'camera', 'companions', 'riddenUnit', 'seed', 'world'],
+  field: 'riverRemarks',
   setup: (game) => {
     if (!isRiverGame(game)) throw new Error('updateRiverWatch needs the world, the girls and the seed');
     return new RiverRemarks(game);

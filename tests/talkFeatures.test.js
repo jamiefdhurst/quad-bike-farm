@@ -168,6 +168,64 @@ describe('the river\'s remarks (updateRiverWatch)', () => {
   });
 });
 
+describe('why she did or didn\'t warn you at the crossing (updateRiverWatch, #1684)', () => {
+  /** Amy on the back of your quad, riding down to a crossing at the origin, and what the console's river.warn reads. */
+  function ride(voice) {
+    const red = { id: 'red', quad: quad(40) };
+    const amy = girl('amy', { state: 'seated', root: new THREE.Object3D(), tmpV: new THREE.Vector3(), availability: () => ({ free: false, canRemark: false }) });
+    amy.state = 'seated';
+    Object.assign(amy.voice, voice);
+    const world = { river: { cross: { x: 0 }, zoneAt: () => 'bank' }, heights: { brook: { zAt: () => 0 } } };
+    const game = standInGame(riverWatchFeature, { boardUnit: red, camera: { position: at(0) }, companions: [amy], riddenUnit: red, seed: 1, world });
+    const h = riverWatchFeature.setup(game);
+    const to = (x, dt = 0.1) => {
+      red.quad.position = at(x);
+      amy.root.position.set(x, 0, 0.4);
+      riverWatchFeature.update(h, frame(dt));
+    };
+    return { h, amy, to };
+  }
+
+  it('is kept on the game as riverRemarks, and says she said it once you have ridden down to it with her on the back', () => {
+    expect(riverWatchFeature.field).toBe('riverRemarks');
+    const { h, amy, to } = ride({});
+    for (let x = 40; x > 20; x -= 2) to(x);
+    expect(h.describe()).toBe('you have not come within reach of the crossing yet');
+    for (let x = 20; x > 2; x -= 2) to(x);
+    expect(said(amy)).toEqual(['riverNear']);
+    expect(h.describe()).toBe('1 s ago you came within reach: Amy said it. Amy 0 m, seated, could warn');
+  });
+
+  it('says what kept her quiet, as her voice tells it, and that she said it once she could', () => {
+    let why = { why: 'mid-line', left: 0 };
+    const whyQuiet = vi.fn(() => why);
+    const { h, amy, to } = ride({ say: vi.fn(() => !why), whyQuiet });
+    to(40);
+    to(15);
+    expect(whyQuiet).toHaveBeenCalledWith('riverNear');
+    expect(h.describe()).toMatch(/Amy mid-line, to be tried again/);
+    why = { why: 'cooling', left: 200 };
+    to(14);
+    expect(h.describe()).toMatch(/Amy's own line cooling down, 200 s left, to be tried again/);
+    why = null;
+    to(13);
+    expect(h.describe()).toMatch(/Amy said it/);
+    expect(amy.voice.say).toHaveBeenCalledTimes(3);
+  });
+
+  it('clears the warning\'s cooldown and each girl\'s own on that line, so the next ride down is warned again', () => {
+    const ready = vi.fn();
+    const { h, amy, to } = ride({ chatter: { ready } });
+    to(40);
+    to(10);
+    to(40);
+    h.clearWarning();
+    expect(ready).toHaveBeenCalledWith('riverNear');
+    to(10);
+    expect(said(amy)).toEqual(['riverNear', 'riverNear']);
+  });
+});
+
 describe('the gravel pit\'s remarks (updateQuarryWatch)', () => {
   it('says how far you are from the lip and has her say it', () => {
     const jess = girl('jess');

@@ -1210,6 +1210,13 @@ export class CompanionVoice {
     return this.speak(line, { shout: !!this.chatter.lines[situation]?.shout, situation }) === null ? null : line;
   }
 
+  /** Why `say` just refused an urgent line for `situation`, in the order it looks, for a readout (the river's warning, #1684). */
+  whyQuiet(situation: string): { why: 'asleep' | 'off' | 'mid-line' | 'cooling', left: number } {
+    if (this.floor.banter) return { why: 'mid-line', left: 0 }; // the two of them are bickering
+    if (this.companion.nap?.asleep) return { why: 'asleep', left: 0 };
+    return this.chatter.whyNot(situation) ?? { why: 'mid-line', left: 0 };
+  }
+
   /**
    * Says one particular line (or plays a { sound }) now, cutting off whatever
    * she was saying. Returns how long it lasts in seconds, 0 if nobody could hear

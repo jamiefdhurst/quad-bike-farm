@@ -42,6 +42,7 @@ export interface PlacesTreeGame extends AnimalButtonsGame {
   neighbourHost: Describes & { describeWear(): unknown, debugGreet(): unknown, debugGoTo(): unknown };
   describeRiver(): unknown;
   describeRiverSound(): unknown;
+  riverRemarks: Describes;
   pitClimb?: { youArmed: boolean } | null;
   askForPit(): unknown;
   villageHost: Describes & { mot?: Mot | null, describeSound(): unknown, debugGoTo(place: string): unknown };
@@ -115,6 +116,7 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
   const river = group(() => ({
     now: text(() => g.describeRiver(), 'where you are at the river (on the crossing, on a riffle, in a deep pool, on the bank) and how far up it is'),
     sound: text(() => g.describeRiverSound(), 'how loud the river is where you are: its babble and murmur, the willows and how often a bird calls (#999)'),
+    warn: text(() => g.riverRemarks.describe(), 'why a girl did or didn\'t warn you when you last came down to the crossing: how long ago, who said it or what stopped her, and how far off each girl was, what she was at and whether she could (#1684)'),
   }), 'the river past the pasture, and its crossing');
   const pit = group(() => ({
     now: text(() => describeQuarry(g), 'where you are at the gravel pit, how it is dealt on this farm, and the pit climb'),

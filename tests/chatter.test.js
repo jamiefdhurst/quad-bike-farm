@@ -36,6 +36,23 @@ describe('chatter', () => {
     expect(c.pick('rough')).not.toBeNull();
   });
 
+  it('says why an urgent line can\'t be said, and is ready to say it again once told (#1684)', () => {
+    const c = new Chatter(LINES, { random: seededRandom(2), minGap: 1 });
+    expect(c.whyNot('rough')).toBeNull();
+    expect(c.pick('rough', { urgent: true })).not.toBeNull();
+    c.holdFor(3);
+    expect(c.whyNot('rough')).toEqual({ why: 'mid-line', left: 3 });
+    c.update(4);
+    expect(c.whyNot('rough')).toEqual({ why: 'cooling', left: 6 });
+    expect(c.pick('rough', { urgent: true })).toBeNull();
+    expect(c.whyNot('fast')).toBeNull();
+    c.ready('rough');
+    expect(c.whyNot('rough')).toBeNull();
+    expect(c.pick('rough', { urgent: true })).not.toBeNull();
+    c.chattiness = 0;
+    expect(c.whyNot('fast')).toEqual({ why: 'off', left: 0 });
+  });
+
   it('always answers when asked, even mid-gap', () => {
     const c = new Chatter(LINES, { random: seededRandom(3), minGap: 6 });
     c.pick('rough');

@@ -706,6 +706,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   for (const name of DAIRY_SOUND_NAMES) button(out, `Start ${entryOf(DAIRY_SOUNDS, name, 'dairy sound').label} at the neighbour's`, () => g.neighbourHost.debugDairy(name) || toast('This farm\'s neighbour has nowhere for that'));
   show(out, 'the river', () => g.describeRiver());
   show(out, 'the river\'s sound', () => g.describeRiverSound());
+  show(out, 'the warning at the river\'s crossing', () => g.riverRemarks.describe());
   show(out, 'the gravel pit', () => describeQuarry(g));
   button(out, 'Ask to be timed up the pit climb', () => g.askForPit());
   show(out, 'the village down the lane', () => g.villageHost.describe());
