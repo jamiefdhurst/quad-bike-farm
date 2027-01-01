@@ -1,13 +1,10 @@
 // The Old Pit's screening plant's steel (#1594): its three pages of worn paint (kits/wornSteel.ts), the swatches its small bright things take their colour
-// from, and the ways a piece is laid on them: `steel` for a box, `pole` for a round bar, `flat` for a plate of any four corners. Each takes its wear by its
-// own size, so a long thin member isn't the same tile pulled along it.
+// from, and its plates of any four corners. A box or a round bar is laid on a page by the kit's `steel` and `pole`.
 
 import * as THREE from 'three';
 import { canvasTexture } from './outbuildingProps.ts';
 import { context2d } from '../core/pageElement.ts';
-import { paintPage, sheet, type Page, type Rect } from './kits/wornSteel.ts';
-import { boltsMesh } from './kits/fixings.ts';
-import type { Parts } from './parts.ts';
+import { paintPage, type Page, type Rect } from './kits/wornSteel.ts';
 
 type Random = () => number;
 /** A point as [x, y, z]. */
@@ -110,31 +107,6 @@ export function plantPages(r: Random): { frame: THREE.CanvasTexture; machine: TH
   };
 }
 
-/** A steel box on a page: the rect `side` on its z faces, `ends` on the others, each seen square on; placed as `Parts.add` places a piece. */
-export function steel(
-  p: Parts, m: THREE.Material, page: Page, side: string, [w, h, d]: P3, [x, y, z]: P3, [rx, ry, rz]: P3 = [0, 0, 0], { ends = side, other = side }: { ends?: string; other?: string } = {},
-): void {
-  const geo = sheet(new THREE.BoxGeometry(w, h, d).translate(x, y, z), page, page.parts[side], { ends: page.parts[ends], other: page.parts[other] }); // laid where it stands, so no two bars start at the same place along the trim
-  p.add(m, geo.translate(-x, -y, -z), x, y, z, rx, ry, rz);
-}
-
-/** A round bar from `a` to `b` on a page's trim, its wear by its length. */
-export function pole(p: Parts, m: THREE.Material, page: Page, a: P3, b: P3, r: number, { r2 = r, sides = 8, open = true }: { r2?: number; sides?: number; open?: boolean } = {}): void {
-  const way = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const len = way.length();
-  const geo = new THREE.CylinderGeometry(r2, r, len, sides, 1, open);
-  const uv = geo.getAttribute('uv');
-  const [tx, ty, tw, th] = page.trim;
-  const share = Math.min(1, len / page.trimM);
-  const from = Math.abs(Math.sin(a[0] * 7.9 + a[1] * 9.1 + a[2] * 4.3 + b[2] * 3.1) * 43.7) % 1;
-  for (let i = 0; i < uv.count; i++) {
-    const u = (from * (1 - share) + uv.getY(i) * share) * (tw - 4) + tx + 2;
-    uv.setXY(i, u / page.w, 1 - (ty + th * (0.15 + 0.7 * Math.abs(uv.getX(i) * 2 - 1))) / page.h); // out and back round it, so there is no seam
-  }
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize()));
-  p.add(m, geo, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-}
-
 /** Flat plates from `corners` (four of each, going round), each turned to face `out`, in one geometry with texture coordinates `tile` metres a tile. */
 export function plates(quads: ReadonlyArray<{ at: readonly P3[]; out: P3 }>, tile = 1.2): THREE.BufferGeometry {
   const pos: number[] = [];
@@ -184,15 +156,6 @@ export function bands(loops: readonly P3[], sides: readonly number[] = [0, 1, 2,
     }
   }
   return out;
-}
-
-/** Bolt heads (the fixings kit's) at `points`, all facing `normal`. */
-export function bolts(p: Parts, m: THREE.Material, points: readonly P3[], normal: P3, size = 0.024, kind = 'hex'): void {
-  const geo = boltsMesh(points, normal, m, { size, kind, washer: false }).geometry;
-  const uv = new Float32Array(geo.getAttribute('position').count * 2);
-  for (let i = 0; i < uv.length; i++) uv[i] = (i * 0.37) % 0.3; // a patch of the rust, so each head is a little uneven
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  p.add(m, geo);
 }
 
 /** The junction box's warning plate, `w` by `h`, facing -x. */

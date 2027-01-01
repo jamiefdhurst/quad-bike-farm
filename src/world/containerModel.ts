@@ -1,20 +1,21 @@
 // The pit's steel container: a 20 foot shipping container, long left in the field and gone green and rusty, on three railway sleepers. Built in a
 // local frame with its length along x, the doors on the +x end, standing on y = 0, so a caller can turn it to any heading. Since #1003 both leaves
-// are shut and chained through their inner handles with a padlock, and the paint is faded and chalked with rust breaking through.
+// are shut and chained round their inner locking bars, and since #1596 the chain's ends meet in the padlock, rubber closes the leaves on each other and on
+// the frame, and every face has steel, paint or rubber of its own (containerPaint.ts).
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.ts';
-import { rustTexture, plateTexture, stencilTexture } from './quarryTextures.ts';
-import { paintedSteelTexture } from './kits/metal.ts';
 import { timberTexture } from './kits/timber.ts';
-import { addChainAndLock, lockMaterials } from './entranceKit.ts';
+import { bolts, greyedBlack, scaledRust, sheet, steel, type Rect } from './kits/wornSteel.ts';
+import { addChainAndLock, addPadlock } from './entranceKit.ts';
+import { FRAME, PLATE, SKIN, frameTexture, gearTexture, skinTexture } from './containerPaint.ts';
+import { rustDraws } from './pitOldDraws.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 
 type Mat = THREE.MeshStandardMaterial;
 
 /** The container's materials (`containerMaterials`), each named after its key. */
-export interface ContainerMaterials {
-  wall: Mat; leaf: Mat; frame: Mat; rust: Mat; dark: Mat; bar: Mat; wood: Mat; stencil: Mat; plate: Mat; chain: THREE.Material; lock: THREE.Material;
-}
+export interface ContainerMaterials { skin: Mat; frame: Mat; rust: Mat; rubber: Mat; gear: Mat; wood: Mat; chain: Mat; lock: Mat }
 
 export const CONTAINER = { length: 6.06, width: 2.44, height: 2.59, lift: 0.2 };
 
@@ -53,87 +54,192 @@ export function dentGeometry<G extends THREE.BufferGeometry>(geo: G, x: number, 
   return geo;
 }
 
-/** A copy of `tex` stretched so one tile covers a corrugated sheet `h` metres tall, whose v runs from 1 - h at its foot to 1 at its top. */
-function tallSheet(tex: THREE.Texture, h: number): THREE.Texture {
-  const t = tex.clone();
-  t.repeat.set(1, 1 / h);
-  t.offset.set(0, (h - 1) / h);
-  t.needsUpdate = true;
-  return t;
+export const WALL_HEIGHT = CONTAINER.lift + CONTAINER.height - 0.12 - (CONTAINER.lift + 0.16) + 0.02; // the side walls' sheet, between the rails
+const SIDE = CONTAINER.length - 0.26; // m: a side's sheet, a centimetre into each post
+const END = CONTAINER.width - 0.27; // m: the blind end's
+const DEPTH = 0.04; // m: how deep their corrugations are
+const PITCH = 0.22; // m: from one to the next
+const FRONT = CONTAINER.length / 2; // the door end's face
+const BAR_X = FRONT + 0.025; // where the locking bars stand, just clear of the sill and the header they run up over
+
+/** A leaf, by its distance from the middle and its height: its two edges, its foot and its head, the rubber round it, and its ribs, which run across it. */
+const LEAF = { in: 0.004, out: 1.06, foot: CONTAINER.lift + 0.182, head: CONTAINER.lift + CONTAINER.height - 0.222, front: FRONT - 0.035, back: FRONT - 0.085, trough: FRONT - 0.081, rib: 0.036, ribs: 5 };
+/** A rib's middle, by its number from the foot: where there is flat steel to bolt to. */
+const ribY = (k: number): number => LEAF.foot + 0.06 + ((LEAF.head - LEAF.foot - 0.12) * (k + 0.5)) / LEAF.ribs;
+/** Each leaf's two locking bars, this far from the middle, and how high the handle on each is. */
+const BARS = [{ z: 0.32, handle: 1.62, way: 1 }, { z: 0.79, handle: 1.36, way: -1 }];
+
+/** How many numbers the textures of before #1596 took from each stream, still taken, so what is dealt after them stands and looks as it did. */
+function oldTextureDraws(random: () => number, wear: () => number): void {
+  skipDraws(random, 2 * 320);
+  for (const rust of [0.8, 1]) skipDraws(wear, 40 * 4 + 700 * 3 + Math.ceil(28 * rust) * 7 + Math.ceil(34 * rust) * 4);
+  rustDraws(random);
 }
 
-export const WALL_HEIGHT = CONTAINER.lift + CONTAINER.height - 0.12 - (CONTAINER.lift + 0.16) + 0.02; // the side walls' sheet, between the rails
-export const LEAF_HEIGHT = 2.17; // a door leaf's sheet
-
-/** The container's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
+/** The container's materials, made once; `random` and `wear` give the numbers they always did, and the paint draws from a stream of its own (#1596). */
 export function containerMaterials(random: () => number, wear: () => number = random): ContainerMaterials {
-  const lit = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
-  const paint = paintedSteelTexture(random, '#647d6a', 0.6, { wear, chalk: 0.9, rust: 0.8 }); // the green faded and chalky, rust coming through
+  const lit = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
+  oldTextureDraws(random, wear);
+  const r = streamFor('containerPaint');
+  const gear = gearTexture(r);
   const m: ContainerMaterials = {
-    wall: lit({ map: tallSheet(paint, WALL_HEIGHT), roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide }),
-    leaf: lit({ map: tallSheet(paint, LEAF_HEIGHT), roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide }),
-    frame: lit({ map: paintedSteelTexture(random, '#4b6052', 0.9, { wear, chalk: 0.6, rust: 1 }), roughness: 0.85, metalness: 0.15 }),
-    rust: lit({ map: rustTexture(random), roughness: 0.9 }),
-    dark: lit({ color: 0x1f1f1d, roughness: 0.9 }),
-    bar: lit({ color: 0x7d7a72, metalness: 0.5, roughness: 0.6 }), // the locking bars' galvanising gone dull
+    skin: lit({ map: skinTexture(r, { side: Math.round(SIDE / PITCH), end: Math.round(END / PITCH), leaf: LEAF.ribs }), metalness: 0.1, side: THREE.DoubleSide }),
+    frame: lit({ map: frameTexture(r), metalness: 0.1 }),
+    rust: lit({ map: scaledRust(r) }),
+    rubber: lit({ map: greyedBlack(r) }),
+    gear: lit({ map: gear, metalness: 0.35, roughness: 0.7 }),
     wood: lit({ map: timberTexture(random, 'bare', [92, 76, 58]), roughness: 0.95 }),
-    stencil: lit({ map: stencilTexture(['GRVL 204118 6', '22G1']), roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false }), // half worn off
-    plate: lit({ map: plateTexture(['CSC SAFETY', 'APPROVAL', 'GB/6047']), roughness: 0.6, metalness: 0.3 }),
-    ...(({ chain, lock }) => ({ chain, lock }))(lockMaterials()),
+    chain: lit({ map: gear, color: 0xc4ad96, metalness: 0.4, roughness: 0.65 }),
+    lock: lit({ map: gear, color: 0xe6e2d8, metalness: 0.5, roughness: 0.5 }),
   };
   for (const [k, v] of Object.entries(m)) v.name = k;
   return m;
 }
 
-const DEPTH = 0.04;
-const HINGE_INSET = 0.05;
-
-/** One door leaf's parts in its own frame: the hinge's axis up the y axis through the origin, the leaf running `dir` (+1 or -1) along z, its face towards +x. */
-function buildLeaf(m: ContainerMaterials, dir: number, { hasp }: { hasp: boolean }): Parts {
-  const p = new Parts();
-  const w = CONTAINER.width / 2 - HINGE_INSET - 0.01;
-  const y0 = CONTAINER.lift + 0.21;
-  const y1 = y0 + LEAF_HEIGHT;
-  const h = LEAF_HEIGHT;
-  const px = -0.03 - DEPTH; // the sheet's trough plane, so its crests stand at x = -0.03
-  const sheet = corrugatedGeometry(w, h, { crest: dir > 0 ? -1 : 1, steps: 1 });
-  sheet.rotateY(dir > 0 ? -Math.PI / 2 : Math.PI / 2);
-  p.add(m.leaf, sheet, px, y0, 0);
-  // The frame round the leaf, standing a little proud of the sheet (each bar from `back` to `front` in x, every one different so none shares a plane
-  // with the sheet's crests or each other).
-  const zc = (u: number) => dir * u; // a distance along the leaf, in z
-  const bar = (mat: THREE.Material, back: number, front: number, w: number, hh: number, y: number, u: number) => p.box(mat, front - back, hh, w, (back + front) / 2, y, zc(u));
-  bar(m.frame, -0.056, 0.012, 0.07, h - 0.04, y0 + h / 2, 0.025);
-  bar(m.frame, -0.05, 0.006, 0.057, h - 0.04, y0 + h / 2, w - 0.0345);
-  bar(m.frame, -0.062, 0.018, w - 0.02, 0.07, y0 + 0.023, w / 2);
-  bar(m.frame, -0.047, 0.024, w - 0.02, 0.07, y1 - 0.023, w / 2);
-  // Two locking bars with their guides, cams top and bottom, and a handle on each folding into a keeper.
-  for (const [i, u] of [0.22, 0.85].entries()) {
-    const bx = 0.015;
-    p.rod(m.bar, [bx, y0 - 0.02, zc(u)], [bx, y1 + 0.02, zc(u)], 0.017);
-    for (const y of [y0 + 0.4, y0 + 1.1, y1 - 0.4]) bar(m.dark, -0.052, 0.027, 0.06, 0.06, y, u);
-    for (const y of [y0 - 0.01, y1 + 0.01]) p.box(m.bar, 0.07, 0.045, 0.11, bx, y, zc(u));
-    const hy = y0 + 0.95 + i * 0.25;
-    const out = i === 0 ? dir : -dir; // the first handle folds away from the hinge, the second towards it
-    const end = zc(u) + out * 0.34;
-    p.rod(m.bar, [bx, hy, zc(u)], [bx + 0.05, hy, zc(u) + out * 0.05], 0.014);
-    p.rod(m.bar, [bx + 0.05, hy, zc(u) + out * 0.05], [bx + 0.05, hy, end], 0.014);
-    p.box(m.dark, 0.04, 0.04, 0.05, bx + 0.05, hy, end + out * 0.01); // its grip
-    p.box(m.dark, 0.066, 0.08, 0.06, -0.0165, hy, end + out * 0.01); // the keeper it folds into
-    if (hasp && i === 1) {
-      // A hasp on the keeper and a padlock through it.
-      p.box(m.rust, 0.012, 0.16, 0.07, 0.036, hy - 0.04, end + out * 0.01);
-      p.box(m.bar, 0.03, 0.075, 0.06, 0.05, hy - 0.16, end + out * 0.01);
-      p.add(m.bar, new THREE.TorusGeometry(0.025, 0.007, 5, 10, Math.PI), 0.05, hy - 0.12, end + out * 0.01, 0, Math.PI / 2, 0);
+/** Lays a texture of `tile` metres over a geometry by where each face stands, so no two pieces show the same part of it. Returns it with no index. */
+function byPlace(geo: THREE.BufferGeometry, tile: number): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g.getAttribute('position');
+  const uv = new Float32Array(pos.count * 2);
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1).sub(a);
+    c.fromBufferAttribute(pos, i + 2).sub(a).cross(b);
+    const [nx, ny, nz] = [Math.abs(c.x), Math.abs(c.y), Math.abs(c.z)];
+    const [u, v] = nx >= ny && nx >= nz ? [2, 1] : ny >= nz ? [0, 2] : [0, 1];
+    for (let k = i; k < i + 3; k++) {
+      uv[k * 2] = (pos.getComponent(k, u) + pos.getComponent(k, 3 - u - v) * 0.7) / tile;
+      uv[k * 2 + 1] = pos.getComponent(k, v) / tile;
     }
   }
-  // The hinge: three knuckles on the axis, each with a strap to the leaf.
-  p.rod(m.bar, [0, y0 + 0.05, 0], [0, y1 - 0.05, 0], 0.013);
-  for (const y of [y0 + 0.25, y0 + h / 2, y1 - 0.25]) {
-    p.rod(m.dark, [0, y - 0.08, 0], [0, y + 0.08, 0], 0.032);
-    p.box(m.dark, 0.032, 0.12, 0.13, -0.034, y, zc(0.075));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/** Lays a part of the sheets' page over a sheet as it is seen from outside: `across` gives how far along it a point is, left to right. */
+function onSkin(geo: THREE.BufferGeometry, [rx, ry, rw, rh]: Rect, across: (x: number, z: number) => number): THREE.BufferGeometry {
+  const pos = geo.getAttribute('position');
+  const at = Array.from({ length: pos.count }, (_, i) => [across(pos.getX(i), pos.getZ(i)), pos.getY(i)]);
+  const [lo, hi] = [0, 1].map((k) => at.reduce(([a, b], p) => [Math.min(a, p[k]), Math.max(b, p[k])], [Infinity, -Infinity]));
+  const uv = new Float32Array(pos.count * 2);
+  at.forEach(([u, v], i) => {
+    uv[i * 2] = (rx + 1.5 + ((u - lo[0]) / (lo[1] - lo[0])) * (rw - 3)) / SKIN.w;
+    uv[i * 2 + 1] = 1 - (ry + 1.5 + (1 - (v - hi[0]) / (hi[1] - hi[0])) * (rh - 3)) / SKIN.h;
+  });
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+/** A box between two corners, each given as from and to along x, y and z. */
+function between([x0, x1]: number[], [y0, y1]: number[], [z0, z1]: number[]): THREE.BufferGeometry {
+  return new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+}
+/** An upright round bar or collar of radius `r` at (x, z) from `y0` to `y1`. */
+const upright = (r: number, x: number, z: number, y0: number, y1: number, sides = 8): THREE.BufferGeometry => new THREE.CylinderGeometry(r, r, y1 - y0, sides).translate(x, (y0 + y1) / 2, z);
+
+/** One corner casting: thick walls with the oval holes a crane's hooks and a lorry's locks go in, and the dark inside it. `e` and `s` are its end and side, `up` 1 for a top one. */
+function addCasting(p: Parts, m: ContainerMaterials, e: number, s: number, up: number): void {
+  const [x, y, z] = [e * (CONTAINER.length / 2 + 0.01), CONTAINER.lift + (up ? CONTAINER.height + 0.01 : -0.01), s * (CONTAINER.width / 2 + 0.01)]; // its outer corner
+  const rise = up ? -1 : 1;
+  const T = 0.025;
+  const part = FRAME.parts[['castA', 'castB', 'castC', 'castD'][(e > 0 ? 1 : 0) + (s > 0 ? 2 : 0)]];
+  const wall = (w: number, h: number, hole: number, high: number): THREE.BufferGeometry => {
+    const shape = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([a, b]) => new THREE.Vector2(a, b)));
+    const k = (hole - high) / 2;
+    shape.holes.push(new THREE.Path().absarc(k, 0, high / 2, -Math.PI / 2, Math.PI / 2, false).absarc(-k, 0, high / 2, Math.PI / 2, Math.PI * 1.5, false));
+    return new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -T / 2);
+  };
+  const add = (geo: THREE.BufferGeometry): unknown => p.add(m.frame, sheet(geo, FRAME, part));
+  const mid = y + rise * 0.09;
+  add(wall(0.2, 0.18, 0.064, 0.045).rotateY(Math.PI / 2).translate(x - (e * T) / 2, mid, z - s * 0.1));
+  add(wall(0.2 - T, 0.18, 0.08, 0.045).translate(x - e * (T + 0.0875), mid, z - (s * T) / 2));
+  if (up) add(wall(0.2 - T, 0.2 - T, 0.11, 0.06).rotateX(Math.PI / 2).translate(x - e * (T + 0.0875), y - T / 2, z - s * (T + 0.0875)));
+  const [cx, cz] = [x - e * T, z - s * T];
+  p.add(m.frame, sheet(between([cx - e * 0.001, cx - e * 0.171], up ? [y - 0.176, y - T - 0.001] : [y + 0.004, y + 0.176], [cz - s * 0.001, cz - s * 0.171]), FRAME, part));
+  const dark = (geo: THREE.BufferGeometry): unknown => p.add(m.rubber, byPlace(geo, 1));
+  dark(between([cx - e * 0.01, cx + e * 0.006], [mid - 0.03, mid + 0.03], [z - s * 0.06, z - s * 0.14]));
+  dark(between([x - e * 0.065, x - e * 0.16], [mid - 0.03, mid + 0.03], [cz - s * 0.01, cz + s * 0.006]));
+  if (up) dark(between([x - e * 0.05, x - e * 0.175], [y - T - 0.01, y - T + 0.015], [z - s * 0.075, z - s * 0.15]));
+}
+
+/** One leaf on the side `s` (+1 or -1 in z) of the middle, shut: its frame, its ribbed sheet, the rubber round it, its hinges and its locking gear. */
+function addLeaf(p: Parts, m: ContainerMaterials, s: number): void {
+  const { in: i0, out, foot, head, front, back } = LEAF;
+  const z = (...d: number[]): number[] => d.map((v) => s * v);
+  const gear = (geo: THREE.BufferGeometry): unknown => p.add(m.gear, byPlace(geo, 0.5));
+  const painted = (geo: THREE.BufferGeometry): unknown => p.add(m.frame, sheet(geo, FRAME, FRAME.parts.castA));
+  const rubber = (x0: number, x1: number, y: number[], zs: number[]): unknown => p.add(m.rubber, byPlace(between([x0, x1], y, zs), 1));
+  // Its frame, the rails 4 mm inside the stiles' faces, and the sheet between them with its ribs across it.
+  painted(between([back, front], [foot, head], z(i0, i0 + 0.09)));
+  painted(between([back, front], [foot, head], z(out - 0.09, out)));
+  painted(between([back + 0.004, front - 0.004], [foot + 0.004, foot + 0.1], z(i0 + 0.08, out - 0.08)));
+  painted(between([back + 0.004, front - 0.004], [head - 0.1, head - 0.004], z(i0 + 0.08, out - 0.08)));
+  const [low, high] = [foot + 0.06, head - 0.06];
+  const ribbed = corrugatedGeometry(high - low, out - i0 - 0.12, { crest: 1, pitch: (high - low) / LEAF.ribs, depth: LEAF.rib, thick: 0.01 });
+  ribbed.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+  ribbed.translate(LEAF.trough, low, s > 0 ? i0 + 0.06 : -(out - 0.06));
+  p.add(m.skin, onSkin(ribbed, s > 0 ? SKIN.parts.leafA : SKIN.parts.leafB, (_x, zz) => -zz));
+  // The rubber: squeezed into the gap to the post, the sill and the header, and where the leaves meet, a bead on each and a lip on one lapped over the other.
+  const step = s > 0 ? 0 : 0.005; // the two leaves' never on one plane where they meet
+  rubber(FRONT - 0.078, FRONT - 0.044, [foot - 0.01, head + 0.01], z(out - 0.01, out + 0.03));
+  rubber(FRONT - 0.074 + step, FRONT - 0.048 - step, [foot - 0.03 - step, foot + 0.008 - step], z(-0.006, out + 0.01));
+  rubber(FRONT - 0.074 + step, FRONT - 0.048 - step, [head - 0.008 + step, head + 0.03 + step], z(-0.006, out + 0.01));
+  rubber(...(s > 0 ? [FRONT - 0.058, FRONT - 0.042] as const : [FRONT - 0.079, FRONT - 0.061] as const), [foot + 0.012, head - 0.012], z(-0.0035, 0.03));
+  if (s > 0) {
+    rubber(front - 0.003, front + 0.005, [foot + 0.005, head - 0.005], [-0.022, 0.034]);
+    bolts(p, m.gear, [0.5, 1.2, 1.84, 2.46].map((y) => [front + 0.005, y, 0.022]), [1, 0, 0], 0.01, 'dome');
   }
-  return p;
+  // The hinges: a pin between two lugs on the post, and a cranked blade off it bolted to the stile.
+  for (const y of [0.58, 1.2, 1.84, 2.4]) {
+    const pin = [BAR_X - 0.005, s * 1.13] as const;
+    for (const d of [-1, 1]) painted(between([FRONT - 0.005, FRONT + 0.042], [y + d * 0.064, y + d * 0.094], z(1.106, 1.154)));
+    gear(upright(0.009, ...pin, y - 0.108, y + 0.104, 8));
+    gear(upright(0.014, ...pin, y + 0.1, y + 0.112, 8));
+    painted(upright(0.021, ...pin, y - 0.058, y + 0.058));
+    const blade = [[1.13, 0.016], [1.05, 0.016], [1.034, -0.024], [0.974, -0.024], [0.974, -0.039], [1.043, -0.039], [1.06, 0.005], [1.13, 0.005]];
+    const shape = new THREE.Shape(blade.map(([a, x]) => new THREE.Vector2(FRONT + x, -s * a)));
+    painted(new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y - 0.05, 0));
+    bolts(p, m.gear, [[FRONT - 0.024, y - 0.028, s * 1.0], [FRONT - 0.024, y + 0.028, s * 1.0]], [1, 0, 0], 0.015);
+  }
+  // Two locking bars up over the sill and the header, each in three bearings bolted to a rib, its cam in the jaws of a keeper at top and bottom.
+  for (const b of BARS) {
+    const bz = s * b.z;
+    const way = s * b.way; // the way its handle folds: towards the leaf's other bar
+    gear(upright(0.017, BAR_X, bz, CONTAINER.lift + 0.035, CONTAINER.lift + CONTAINER.height - 0.055, 12));
+    for (const y of [0, 2, 4].map(ribY)) {
+      const rib = LEAF.trough + LEAF.rib;
+      gear(between([rib - 0.005, rib + 0.007], [y - 0.026, y + 0.026], [bz - 0.056, bz + 0.056]));
+      gear(between([rib, BAR_X - 0.012], [y - 0.02, y + 0.02], [bz - 0.016, bz + 0.016]));
+      gear(upright(0.026, BAR_X, bz, y - 0.024, y + 0.024, 10));
+      bolts(p, m.gear, [[rib + 0.007, y, bz - 0.041], [rib + 0.007, y, bz + 0.041]], [1, 0, 0], 0.015);
+    }
+    for (const y of [CONTAINER.lift + 0.085, CONTAINER.lift + CONTAINER.height - 0.11]) {
+      const face = FRONT - 0.004;
+      gear(upright(0.025, BAR_X, bz, y - 0.02, y + 0.02, 10));
+      gear(between([BAR_X - 0.012, BAR_X + 0.012], [y - 0.013, y + 0.013], [bz, bz + way * 0.062]));
+      gear(between([face - 0.004, face + 0.008], [y - 0.045, y + 0.045], [bz + way * 0.008, bz + way * 0.1]));
+      for (const d of [-1, 1]) gear(between([face, BAR_X + 0.02], [y + d * 0.017, y + d * 0.03], [bz + way * 0.032, bz + way * 0.07]));
+      bolts(p, m.gear, [-0.03, 0.03].map((d) => [face + 0.008, y + d, bz + way * 0.085]), [1, 0, 0], 0.014);
+    }
+    // The handle: a hub pinned to the bar, a flat arm off it, and the catch on the leaf its end is held in.
+    const y = b.handle;
+    gear(upright(0.029, BAR_X, bz, y - 0.027, y + 0.027, 10));
+    gear(between([BAR_X + 0.01, BAR_X + 0.038], [y - 0.012, y + 0.012], [bz, bz + way * 0.04]));
+    gear(between([BAR_X + 0.03, BAR_X + 0.042], [y - 0.017, y + 0.017], [bz + way * 0.01, bz + way * 0.37]));
+    const at = bz + way * 0.3;
+    gear(between([LEAF.trough - 0.001, BAR_X + 0.026], [y - 0.045, y - 0.021], [at - 0.022, at + 0.022]));
+    gear(between([LEAF.trough - 0.005, LEAF.trough + LEAF.rib + 0.008], [y - 0.06, y + 0.06], [at - 0.034, at + 0.034]));
+    gear(between([BAR_X + 0.02, BAR_X + 0.056], [y - 0.041, y - 0.025], [at - 0.018, at + 0.018]));
+    gear(between([BAR_X + 0.048, BAR_X + 0.06], [y - 0.05, y + 0.012], [at - 0.022, at + 0.022]));
+    bolts(p, m.gear, [[LEAF.trough + LEAF.rib + 0.008, y + 0.042, at]], [1, 0, 0], 0.016);
+    if (s < 0 && b.way > 0) { // the lock it was left with, long since rusted solid, through an eye under the catch
+      p.add(m.gear, byPlace(new THREE.TorusGeometry(0.014, 0.004, 6, 12).translate(BAR_X + 0.04, y - 0.055, at), 0.5));
+      const lock = new Parts();
+      addPadlock(lock, { lock: m.gear, dark: m.rubber }, 0, y - 0.0995, 0);
+      p.merge(lock, placement(BAR_X + 0.04, 0, at, Math.PI / 2));
+    }
+  }
 }
 
 /**
@@ -144,71 +250,55 @@ export function buildContainer(m: ContainerMaterials, random: () => number): { g
   const { length: L, width: W, height: H, lift } = CONTAINER;
   const top = lift + H;
   const p = new Parts();
+  const frame = (side: string, size: number[], at: number[], ends = side): void => steel(p, m.frame, FRAME, side, size, at, [0, 0, 0], { ends });
   // Sleepers it stands on (sunk into the ground below).
   for (const x of [-2.3, 0, 2.3]) p.box(m.wood, 0.24, 0.55, W + 0.3, x, lift - 0.27, 0, 0, 0.6);
-  // The frame: bottom side rails, top side rails (both between the posts), the end sills and headers, and the corner posts with their castings.
+  // The frame: the corner posts with their castings, and between them, 4 mm inside their faces, the bottom and top side rails, the sills and the headers.
   for (const s of [-1, 1]) {
-    p.box(m.frame, L - 0.28, 0.16, 0.12, 0, lift + 0.08, s * (W / 2 - 0.06), 0, 1.2);
-    p.box(m.frame, L - 0.28, 0.12, 0.12, 0, top - 0.06, s * (W / 2 - 0.06), 0, 1.2);
+    frame(s > 0 ? 'railA' : 'railB', [L - 0.36, 0.156, 0.116], [0, lift + 0.082, s * (W / 2 - 0.062)]);
+    frame('railA', [L - 0.36, 0.116, 0.116], [0, top - 0.062, s * (W / 2 - 0.062)]);
     for (const e of [-1, 1]) {
-      p.box(m.frame, 0.14, H, 0.14, e * (L / 2 - 0.07), lift + H / 2, s * (W / 2 - 0.07), 0, 1.2);
-      for (const y of [lift + 0.08, top - 0.08]) {
-        p.box(m.frame, 0.2, 0.18, 0.2, e * (L / 2 - 0.09), y, s * (W / 2 - 0.09)); // a corner casting, standing a centimetre proud of the post
-        p.box(m.dark, 0.234, 0.07, 0.09, e * (L / 2 - 0.1), y, s * (W / 2 - 0.09)); // its slot
-      }
+      frame('castA', [0.136, H - 0.33, 0.136], [e * (L / 2 - 0.068), lift + H / 2, s * (W / 2 - 0.068)]); // into the castings, and no further, as you see into those
+      for (const up of [0, 1]) addCasting(p, m, e, s, up);
     }
   }
   for (const e of [-1, 1]) {
-    p.box(m.frame, 0.14, 0.16, W - 0.28, e * (L / 2 - 0.07), lift + 0.08, 0, 0, 1.2);
-    p.box(m.frame, 0.14, 0.2, W - 0.28, e * (L / 2 - 0.07), top - 0.1, 0, 0, 1.2);
+    frame('castB', [0.126, 0.152, W - 0.25], [e * (L / 2 - 0.067), lift + 0.084, 0], e > 0 ? 'sillA' : 'sillB');
+    frame('castB', [0.126, 0.194, W - 0.25], [e * (L / 2 - 0.067), top - 0.103, 0], e > 0 ? 'headA' : 'headB');
   }
   // Cross members under the floor, then the floor itself.
-  for (let i = 0; i < 9; i++) p.box(m.dark, 0.1, 0.1, W - 0.2, -L / 2 + 0.5 + i * 0.64, lift + 0.11, 0);
+  for (let i = 0; i < 9; i++) p.add(m.rust, byPlace(new THREE.BoxGeometry(0.1, 0.09, W - 0.2).translate(-L / 2 + 0.5 + i * 0.64, lift + 0.105, 0), 1.2));
   p.box(m.wood, L - 0.2, 0.05, W - 0.2, 0, lift + 0.185, 0, 0, 1.2);
-  // The roof sheet with its pressed ribs, and a rusty patch.
-  p.box(m.frame, L - 0.2, 0.04, W - 0.2, 0, top - 0.03, 0, 0, 1.2);
-  for (let i = 0; i < 7; i++) p.box(m.frame, 0.12, 0.025, W - 0.36, -L / 2 + 0.55 + i * 0.83, top - 0.0, 0, 0, 1.2);
-  p.box(m.rust, 0.9, 0.012, 0.8, 0.7, top - 0.004, 0.3, 0, 1.2);
+  // The roof sheet with its pressed ribs.
+  p.add(m.frame, sheet(new THREE.BoxGeometry(L - 0.2, 0.04, W - 0.2).translate(0, top - 0.03, 0), FRAME, FRAME.parts.castA, { ends: FRAME.parts.roof }));
+  for (let i = 0; i < 7; i++) frame('castA', [0.12, 0.025, W - 0.36], [-L / 2 + 0.55 + i * 0.83, top, 0]);
   // The corrugated walls: both sides (the near one dented), and the blind end.
-  const wallH = WALL_HEIGHT;
   const yb = lift + 0.15;
-  const side = L - 0.28 + 0.02;
   const nearSide = random() < 0.5 ? 1 : -1;
   for (const s of [-1, 1]) {
-    const geo = corrugatedGeometry(side, wallH, { crest: s, steps: s === nearSide ? 14 : 1 });
+    const geo = corrugatedGeometry(SIDE, WALL_HEIGHT, { crest: s, pitch: PITCH, depth: DEPTH, steps: s === nearSide ? 14 : 1 });
     if (s === nearSide) {
-      dentGeometry(geo, side * (0.2 + random() * 0.15), wallH * 0.5, 0.7, 0.05, -s);
-      dentGeometry(geo, side * (0.75 + random() * 0.1), wallH * 0.12, 0.55, 0.07, -s);
+      dentGeometry(geo, SIDE * (0.2 + random() * 0.15), WALL_HEIGHT * 0.5, 0.7, 0.05, -s);
+      dentGeometry(geo, SIDE * (0.75 + random() * 0.1), WALL_HEIGHT * 0.12, 0.55, 0.07, -s);
     }
-    geo.translate(-side / 2, yb, s * (W / 2 - 0.015) - s * DEPTH);
-    p.add(m.wall, geo, 0, 0, 0);
+    geo.translate(-SIDE / 2, yb, s * (W / 2 - 0.015) - s * DEPTH);
+    p.add(m.skin, onSkin(geo, s > 0 ? SKIN.parts.sideA : SKIN.parts.sideB, (x) => s * x));
   }
-  const endH = wallH;
-  const blind = corrugatedGeometry(W - 0.28 + 0.02, endH, { crest: 1 });
+  const blind = corrugatedGeometry(END, WALL_HEIGHT, { crest: 1, pitch: PITCH, depth: DEPTH });
   blind.rotateY(-Math.PI / 2);
-  blind.translate(-L / 2 + 0.015 + DEPTH, yb, -(W - 0.28 + 0.02) / 2);
-  p.add(m.wall, blind, 0, 0, 0);
-  // The stencilled code on the near side and the end; the approval plate by the doors.
-  const stencil = (w: number, h: number, x: number, y: number, z: number, ry: number) => p.add(m.stencil, new THREE.PlaneGeometry(w, h), x, y, z, 0, ry, 0);
-  stencil(1.5, 0.375, -1.6, top - 0.35, nearSide * (W / 2 - 0.015 + 0.004), nearSide > 0 ? 0 : Math.PI);
-  stencil(1.5, 0.375, -1.6, top - 0.35, -nearSide * (W / 2 - 0.015 + 0.004), nearSide > 0 ? Math.PI : 0);
-  stencil(1.1, 0.275, -L / 2 + 0.015 - 0.004, top - 0.5, 0.0, -Math.PI / 2);
-  // The leaves hang on pins at each post, both shut (#1003), the one with the hasp padlocked; the keepers on the header are where the cams lock, and
-  // the approval plate is by it.
-  const leaves = [
-    { dir: -1, z: W / 2 - HINGE_INSET, open: 0, hasp: false },
-    { dir: 1, z: -(W / 2 - HINGE_INSET), open: 0, hasp: true },
-  ];
-  for (const l of leaves) p.merge(buildLeaf(m, l.dir, { hasp: l.hasp }), placement(L / 2 + 0.01, 0, l.z, l.open));
-  // A chain round the two inner locking bars, just under their handles, and a padlock through it: someone has made sure it stays shut (#1003).
-  const inner = W / 2 - HINGE_INSET - 0.85; // each leaf's inner bar, this far either side of the middle
+  blind.translate(-L / 2 + 0.015 + DEPTH, yb, -END / 2);
+  p.add(m.skin, onSkin(blind, SKIN.parts.end, (_x, z) => z));
+  // The leaves, both shut (#1003), and the approval plate riveted to a rib of one.
+  for (const s of [1, -1]) addLeaf(p, m, s);
+  const plateX = LEAF.trough + LEAF.rib;
+  p.add(m.skin, onSkin(between([plateX - 0.004, plateX + 0.004], [ribY(1) - 0.075, ribY(1) + 0.075], [-0.705, -0.405]), PLATE, (_x, z) => -z));
+  bolts(p, m.gear, [-0.69, -0.42].flatMap((z) => [-0.062, 0.062].map((y) => [plateX + 0.004, ribY(1) + y, z])), [1, 0, 0], 0.01, 'dome');
+  // A chain round the two inner locking bars, resting on their middle bearings under the handles, its ends in the padlock: someone has made sure it stays shut (#1003).
   const chain = new Parts();
-  addChainAndLock(chain, { chain: m.chain, lock: m.lock, dark: m.dark }, CONTAINER.lift + 0.21 + 1.17, 2 * inner);
-  p.merge(chain, placement(L / 2 + 0.035, 0, 0, Math.PI / 2));
-  for (const z of [W / 2 - HINGE_INSET - 0.22, W / 2 - HINGE_INSET - 0.85, -(W / 2 - HINGE_INSET - 0.22), -(W / 2 - HINGE_INSET - 0.85)]) p.box(m.dark, 0.06, 0.05, 0.12, L / 2 + 0.01, top - 0.11, z);
-  p.add(m.plate, new THREE.PlaneGeometry(0.3, 0.15), L / 2 + 0.036, lift + 0.9, -(W / 2 - HINGE_INSET - 0.5), 0, Math.PI / 2, 0);
+  addChainAndLock(chain, { chain: m.chain, lock: m.lock, dark: m.rubber }, ribY(2) + 0.024 + 0.021, 2 * BARS[0].z, { bar: 0.017 });
+  p.merge(chain, placement(BAR_X, 0, 0, Math.PI / 2));
   const group = p.build();
   group.name = 'container';
   const boxes = [[0, lift + H / 2 - 0.05, 0, L / 2, H / 2 + 0.05, W / 2]];
-  return { group, boxes, nearSide, leaves: leaves.map((l) => l.open) };
+  return { group, boxes, nearSide, leaves: [0, 0] };
 }

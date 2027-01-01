@@ -53,7 +53,7 @@ import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { buildPitHeaps } from './pitHeaps.ts';
 import { streamFor } from './propStreams.ts';
-import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
+import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint, sinkInSlope } from './pitGrowth.ts';
 import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
@@ -504,6 +504,14 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
   return relics;
 }
 
+/** How far out from its middle a plant's foot reaches, m. */
+function footRadius(geo: THREE.BufferGeometry): number {
+  const pos = geo.getAttribute('position');
+  let r = 0;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.03) r = Math.max(r, Math.hypot(pos.getX(i), pos.getZ(i)));
+  return r;
+}
+
 /**
  * What has grown over the pit since it was left (#1003), into the set piece: from the pit's own deal (pitGrowth.js `pitGrowth`, listed in
  * farmPlacement.js) the grass, birch seedlings and buddleia on the heaps, the reeds, rushes and sedge round the pond and the weeds and broken lumps
@@ -538,8 +546,21 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
   };
   const plant = relics.plant?.site;
   const padY = (p: Growth): number => (p.onPad && plant ? plant.padTop - 0.01 : ground(p.x, p.z) - 0.02);
-  for (const t of g.tufts) put('grass', t.x, ground(t.x, t.z) - 0.03, t.z, t.yaw, t.s ?? NaN);
-  for (const b of g.seedlings) put('birch', b.x, ground(b.x, b.z) - 0.03, b.z, b.yaw, b.h ?? NaN);
+  // What grows on a heap's side is sunk until its downhill edge is in the ground, and a tuft of grass leans two thirds of the way out from the slope too: upright at
+  // the height under its middle, half of it hung in the air and looked sliced off flat (#1596).
+  const up = new THREE.Vector3(0, 1, 0);
+  const feet = new Map(Object.entries(kinds).map(([name, k]) => [name, footRadius(k.geo)]));
+  const seat = (kind: string, x: number, z: number, yaw: number, s: number, sink: number): void => {
+    const slope = new THREE.Vector3(ground(x - 0.15, z) - ground(x + 0.15, z), 0.3, ground(x, z - 0.15) - ground(x, z + 0.15)).normalize();
+    const steep = slope.angleTo(up);
+    const out = kind === 'grass' ? 2 / 3 : 0;
+    put(kind, 0, 0, 0, yaw, s);
+    const lean = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(up, slope), out);
+    const down = (feet.get(kind) ?? 0) * s * sinkInSlope(steep, out);
+    kinds[kind]?.list.at(-1)?.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(lean)).setPosition(x, ground(x, z) - sink - down, z);
+  };
+  for (const t of g.tufts) seat('grass', t.x, t.z, t.yaw, t.s ?? NaN, 0.03);
+  for (const b of g.seedlings) seat('birch', b.x, b.z, b.yaw, b.h ?? NaN, 0.03);
   // The reeds keep a gap where the drums were dumped; on a farm whose pile lies off that gap, none stands inside a drum.
   const clearOfDrums = (p: XZ): boolean => relics.drums.every((d) => Math.hypot(p.x - d.x, p.z - d.z) > d.r + 0.3);
   const lists: Array<[string, Growth[]]> = [['reeds', g.reeds], ['rushes', g.rushes], ['sedge', g.sedge]];
@@ -552,7 +573,7 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
       put(w.kind, p.x, ground(p.x, p.z) - 0.02, p.z, w.yaw, w.s);
     }
   }
-  for (const w of drumWeeds(relics.drums, grow)) put(w.kind, w.x, ground(w.x, w.z) - 0.02, w.z, w.yaw, w.s);
+  for (const w of drumWeeds(relics.drums, grow)) seat(w.kind, w.x, w.z, w.yaw, w.s, 0.02);
   // The container's hardstanding: a drape of old concrete over the ground, broken back at its edges, a few lumps off it, weeds in its cracks, and the
   // birch come up between two of its sleepers, leaning out from the wall.
   const parts = new Parts();
@@ -796,7 +817,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     addPieces(gp, { steel: mats.galv }, gateLeafPieces('yard', lf.length), lf.hinge, 0, 0, lf.side > 0 ? Math.PI : 0);
     addHinges(gp, mats, lf.side * postFace, lf.side * (plan.gateW / 2 - 0.03), [0.26, 1.1]);
   }
-  addChainAndLock(gp, mats, 0.92, 2 * (plan.gateW / 2 - plan.leaves[0].length + 0.03));
+  addChainAndLock(gp, mats, 0.91, 2 * (plan.gateW / 2 - plan.leaves[0].length + 0.03)); // just under the rail over it, and clear of it
   {
     const P = plan.plate;
     const py = P.y + P.h / 2;

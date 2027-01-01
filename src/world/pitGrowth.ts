@@ -316,3 +316,8 @@ export function containerDressing(random: () => number, side = 1): {
   }
   return { rows, sapling, weeds, lumps };
 }
+
+/** How far under the ground at its middle a plant's foot goes, for each metre of its radius, so its downhill edge is in a slope of `steep` radians when it leans `out` of the way from upright to square with the slope (#1596). */
+export function sinkInSlope(steep: number, out: number): number {
+  return Math.cos(steep * out) * Math.tan(steep) - Math.sin(steep * out);
+}

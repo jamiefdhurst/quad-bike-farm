@@ -94,7 +94,7 @@ export const FARM = {
     },
     {
       q: 'Can I get into the pit\'s cabin or the container?',
-      a: `No. The cabin by the screening plant is padlocked and its windows are boarded, and the container by the gate is chained shut round its door handles with a padlock through the chain. Both are solid: you ride round them, not into them. The plant's conveyors are solid too, so you go round them.`,
+      a: `No. The cabin by the screening plant is padlocked and its windows are boarded, and the container by the gate is chained shut round its doors' locking bars with a padlock through the chain. Both are solid: you ride round them, not into them. The plant's conveyors are solid too, so you go round them.`,
     },
     {
       q: 'Why do I bump off the gorse on the hill?',

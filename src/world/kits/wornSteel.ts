@@ -6,9 +6,13 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../outbuildingProps.ts';
 import { paintedSteelTexture } from './metal.ts';
+import { boltsMesh } from './fixings.ts';
+import type { Parts } from '../parts.ts';
 import { sampleRandom, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
 
 type Random = () => number;
+/** A point as [x, y, z]. */
+type P3 = readonly number[];
 type Ctx = CanvasRenderingContext2D;
 
 /** A part of a page in pixels: its left, its top, its width and its height. */
@@ -21,7 +25,7 @@ export type Rect = readonly [number, number, number, number];
 export interface Page { w: number; h: number; trim: Rect; trimM: number; parts: Record<string, Rect>; lean?: Record<string, number>; bare?: number }
 
 /** One run of rust: from (x, y), `len` px down the way `lean` says, wandering a little, narrowing and fading to nothing. */
-function run(ctx: Ctx, r: Random, x: number, y: number, len: number, wide: number, lean: number): void {
+export function run(ctx: Ctx, r: Random, x: number, y: number, len: number, wide: number, lean: number): void {
   const steps = Math.max(6, Math.round(len / 7));
   const colour = ['102,50,26', '118,62,32', '82,42,26', '126,72,38'][Math.floor(r() * 4)];
   const strong = 0.42 + r() * 0.4;
@@ -49,7 +53,7 @@ function run(ctx: Ctx, r: Random, x: number, y: number, len: number, wide: numbe
 const BARE = 0.62;
 
 /** A flake off the coat, `size` px about, with a ragged outline: grey primer, and rust in its middle where that has gone too. */
-function flake(ctx: Ctx, r: Random, x: number, y: number, size: number, flat = 1, bare = BARE): void {
+export function flake(ctx: Ctx, r: Random, x: number, y: number, size: number, flat = 1, bare = BARE): void {
   for (const [k, colour] of [[0.85 + 0.4 * ((1 - bare) / (1 - BARE)), 'rgba(146,139,122,0.75)'], [0.85, r() < 0.5 ? 'rgba(112,58,30,0.9)' : 'rgba(86,46,30,0.9)']] as const) {
     ctx.fillStyle = colour;
     ctx.beginPath();
@@ -286,13 +290,51 @@ export function sheet(geo: THREE.BufferGeometry, page: Page, rect: Rect, { turn 
   return g;
 }
 
+/** A steel box on a page: the rect `side` on its z faces, `ends` on the others, each seen square on; placed as `Parts.add` places a piece. */
+export function steel(
+  p: Parts, m: THREE.Material, page: Page, side: string, [w, h, d]: P3, [x, y, z]: P3, [rx, ry, rz]: P3 = [0, 0, 0], { ends = side, other = side }: { ends?: string; other?: string } = {},
+): void {
+  const geo = sheet(new THREE.BoxGeometry(w, h, d).translate(x, y, z), page, page.parts[side], { ends: page.parts[ends], other: page.parts[other] }); // laid where it stands, so no two bars start at the same place along the trim
+  p.add(m, geo.translate(-x, -y, -z), x, y, z, rx, ry, rz);
+}
+
+/** A round bar from `a` to `b` on a page's trim, its wear by its length. */
+export function pole(p: Parts, m: THREE.Material, page: Page, a: P3, b: P3, r: number, { r2 = r, sides = 8, open = true }: { r2?: number; sides?: number; open?: boolean } = {}): void {
+  const way = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = way.length();
+  const geo = new THREE.CylinderGeometry(r2, r, len, sides, 1, open);
+  const uv = geo.getAttribute('uv');
+  const [tx, ty, tw, th] = page.trim;
+  const share = Math.min(1, len / page.trimM);
+  const from = Math.abs(Math.sin(a[0] * 7.9 + a[1] * 9.1 + a[2] * 4.3 + b[2] * 3.1) * 43.7) % 1;
+  for (let i = 0; i < uv.count; i++) {
+    const u = (from * (1 - share) + uv.getY(i) * share) * (tw - 4) + tx + 2;
+    uv.setXY(i, u / page.w, 1 - (ty + th * (0.15 + 0.7 * Math.abs(uv.getX(i) * 2 - 1))) / page.h); // out and back round it, so there is no seam
+  }
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize()));
+  p.add(m, geo, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+}
+
+/** Bolt heads (the fixings kit's) at `points`, all facing `normal`. */
+export function bolts(p: Parts, m: THREE.Material, points: readonly P3[], normal: P3, size = 0.024, kind = 'hex'): void {
+  const geo = boltsMesh(points, normal, m, { size, kind, washer: false }).geometry;
+  const uv = new Float32Array(geo.getAttribute('position').count * 2);
+  for (let i = 0; i < uv.length; i++) uv[i] = (i * 0.37) % 0.3; // a patch of the rust, so each head is a little uneven
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  p.add(m, geo);
+}
+
 const SAMPLE_PAGE: Page = { w: 512, h: 512, trim: [0, 448, 512, 64], trimM: 2, parts: { side: [0, 0, 512, 256], end: [0, 256, 256, 192], top: [256, 256, 256, 192] } };
 
 /** What the worn steel kit holds (#1594, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Worn steel',
   about: 'Painted steel left out for years, each big face on a part of a page of its own, and the bare rust, greyed black and rust runs that go with it',
-  helpers: { sheet: 'lays a part of a page over a geometry\'s faces: the geometry it is given, with new texture coordinates' },
+  helpers: {
+    sheet: 'lays a part of a page over a geometry\'s faces: the geometry it is given, with new texture coordinates',
+    steel: 'a box on a page, put into a `Parts`', pole: 'a round bar on a page\'s trim, put into a `Parts`', bolts: 'the fixings kit\'s bolt heads with a patch of a texture each, put into a `Parts`',
+    run: 'a brush for a page: one run of rust', flake: 'a brush for a page: one flake off the coat',
+  },
   pieces: [
     {
       name: 'paintPage', about: 'A page of faded paint worn to primer and rust along each part\'s own edges', takes: 'random, page, colour, wear',

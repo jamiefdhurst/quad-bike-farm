@@ -13,13 +13,13 @@ import { hardcoreTexture, beltTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { chippingGeometry } from './kits/nature.ts';
-import { greyedBlack, scaledRust, sheet } from './kits/wornSteel.ts';
+import { bolts, greyedBlack, pole, scaledRust, sheet, steel } from './kits/wornSteel.ts';
 import { cableGeometry } from './kits/cables.ts';
 import { addRustStreaks, streakMaterial, type RustStreak } from './relicKit.ts';
 import { seeded, skipDraws } from './propStreams.ts';
 import { rustDraws } from './pitOldDraws.ts';
 import { conveyor } from './screeningPlantConveyor.ts';
-import { CANOPY, FRAME, MACHINE, bands, bitsTexture, bolts, plantPages, plates, pole, slab, steel, swatch, warningPlate, type Bit, type P3 } from './screeningPlantPaint.ts';
+import { CANOPY, FRAME, MACHINE, bands, bitsTexture, plantPages, plates, slab, swatch, warningPlate, type Bit, type P3 } from './screeningPlantPaint.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** The plant's materials (`plantMaterials`). */

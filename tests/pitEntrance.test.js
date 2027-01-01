@@ -424,7 +424,7 @@ describe('the lane entrance\'s litter rests on something', () => {
     });
     const now = { boxes: boxes.length, solid: hash(boxes.join(';')).toString(16), drawn: hash(drawn.join(';')).toString(16), next: random().toFixed(8) };
     if (process.env.ENTRANCE_HASHES) console.log(JSON.stringify(now));
-    expect(now).toEqual({ boxes: 12, solid: 'b54a2692', drawn: '8fe5b492', next: '0.97531185' }); // main's, before #1568
+    expect(now).toEqual({ boxes: 12, solid: 'b54a2692', drawn: 'c7f2d6db', next: '0.97531185' }); // main's, before #1568, but the gate's chain and padlock, which #1596 joined (8fe5b492 before)
   });
   it('would have failed on the places the plan gives: they are half a metre and more out from the leaves', () => {
     for (const l of plan.litter.filter((o) => o.y > 0)) expect(l.u - leafOut(l.v, ground(l.x, l.z) + l.y), `${l.kind} at v ${l.v}`).toBeGreaterThan(0.3);

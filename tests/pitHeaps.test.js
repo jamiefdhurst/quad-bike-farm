@@ -6,9 +6,10 @@ import { GroundGrid } from '../src/world/groundTiles.ts';
 import { groundPatch } from '../src/world/groundDetail.ts';
 import { heapLayerGeometry, heapLayerPatches, heapFootChips, heapsToSee, buildPitHeaps, HEAP_LIFT, HEAP_STONES } from '../src/world/pitHeaps.ts';
 import { heapLayerMaterial, HEAP_PATCHES, HEAP_PAGE, HEAP_SPILL, TURF_PAGE, DETAIL_SNOW } from '../src/world/kits/detailLayer.ts';
-import { heapPatches } from '../src/world/pitGrowth.ts';
+import { heapPatches, sinkInSlope } from '../src/world/pitGrowth.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { buildOne, fields, heights } from './helpers/pitHillWood.js';
 
 // The Old Pit's heaps close to (#1595): the layer that draws their stones covers each of them to its foot and lies on the ground as it is drawn, sharp enough
 // to make a 5 mm stone out from 2 m, in two draw calls and 3,000 triangles for all of them.
@@ -137,6 +138,46 @@ describe("the Old Pit's heaps close to (#1595)", () => {
       }
       expect(area).toBeCloseTo(3.5, 6);
       expect(points.every((p) => Math.abs(p.y - p.x * 0.5 - p.z) < 1e-9)).toBe(true);
+    }
+  });
+});
+
+describe("what grows on the heaps' sides (#1596)", () => {
+  it('have their feet in the ground all the way round, however steep it is', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { scene } = buildOne('buildQuarry');
+    const heaps = heapsToSee(fields.quarry).map((h) => h.heap);
+    const at = new THREE.Vector3();
+    const m = new THREE.Matrix4();
+    const [hanging, leaning] = [[], []];
+    scene.traverse((o) => {
+      if (o.name !== '' || !['pit-grass', 'pit-birch'].includes(o.parent?.name) || !o.isInstancedMesh) return;
+      const pos = o.geometry.getAttribute('position');
+      const foot = Array.from({ length: pos.count }, (_, i) => i).filter((i) => pos.getY(i) < 1e-4);
+      for (let k = 0; k < o.count; k++) {
+        o.getMatrixAt(k, m);
+        m.premultiply(o.matrixWorld);
+        at.setFromMatrixPosition(m);
+        if (!heaps.some((h) => Math.hypot(h.x - at.x, h.z - at.z) < h.r * 0.8)) continue;
+        if (m.elements[5] / Math.hypot(m.elements[4], m.elements[5], m.elements[6]) < 0.98) leaning.push(k);
+        for (const i of foot) {
+          at.fromBufferAttribute(pos, i).applyMatrix4(m);
+          const over = at.y - heights.heightAt(at.x, at.z);
+          if (over > 0.03) hanging.push(`${at.x.toFixed(2)}, ${at.z.toFixed(2)}: ${over.toFixed(3)}`);
+        }
+      }
+    });
+    expect(leaning.length).toBeGreaterThan(20);
+    expect(hanging).toEqual([]);
+  });
+
+  it('goes down just far enough for its downhill edge, upright as a nettle stands or leaning as grass does', () => {
+    for (const steep of [0, 0.3, 0.6]) {
+      for (const out of [0, 2 / 3, 1]) {
+        const [r, tip] = [0.34, steep * out];
+        const edge = { along: r * Math.cos(tip), y: -r * sinkInSlope(steep, out) - r * Math.sin(tip) };
+        expect(edge.y).toBeCloseTo(-edge.along * Math.tan(steep), 6);
+      }
     }
   });
 });
