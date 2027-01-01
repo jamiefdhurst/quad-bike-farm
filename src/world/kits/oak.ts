@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { barkTexture } from '../neighbourTextures.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
-import { ATLAS, crownLit, plantMaterial, treeLeafMaterial, twigSprays, type Twig } from './nature.ts';
+import { ATLAS, crownLit, fadesEdgeOn, plantMaterial, treeLeafMaterial, twigSprays, WILLOW_ATLAS, type Twig } from './nature.ts';
 import { fitCards, thinCards } from '../treeFar.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -399,7 +399,7 @@ function asFieldBark(geo: THREE.BufferGeometry, shade: THREE.ColorRepresentation
   const g = geo.index ? geo.toNonIndexed() : geo;
   const uv = g.getAttribute('uv');
   const n = uv.count;
-  const solid = (ATLAS.white[0] + ATLAS.white[1]) / 2;
+  const solid = (WILLOW_ATLAS.bark[0] + WILLOW_ATLAS.bark[1]) / 2;
   const c = new THREE.Color(shade);
   g.setAttribute('barkAt', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [uv.getX(i), uv.getY(i)]).flat(), 2));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [solid, 0.5]).flat(), 2));
@@ -496,13 +496,14 @@ else {
   vec2 leafDx = dFdx(leafTexel);
   vec2 leafDy = dFdy(leafTexel);
   vec4 leaf = texture2D(map, vMapUv);
+  leaf.r = min(leaf.r, leaf.g); // its stalks are brown, and read pink among the green
   diffuseColor *= vec4(leaf.rgb / max(leaf.a, 0.1), leaf.a); // the clear part of the picture is black, and a small one mixes it in: a near tree went darker as it went off, and the far one, its leaves larger, did not
   diffuseColor.a *= 1.0 + 0.25 * max(0.0, 0.5 * log2(max(dot(leafDx, leafDx), dot(leafDy, leafDy))));
 }
 #endif`);
   };
   m.customProgramCacheKey = (): string => 'fieldOak';
-  return (fieldOak = m);
+  return (fieldOak = fadesEdgeOn(m, ATLAS.oak[1])); // a spray seen along its edge is a streak against the sky
 }
 
 /** What the oak kit holds (#1547, catalogue.ts). */
