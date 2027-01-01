@@ -17,9 +17,10 @@ function hash(s) {
 const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
 
 /** What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered. */
-function built(name, but = () => false) {
+function built(name, but = () => false, without = null) {
   const { scene, boxes: every, made, oaks, bushes, anchors } = buildOne(name);
   const boxes = every.filter((b) => !but(b));
+  if (without) scene.getObjectByName(without).removeFromParent();
   scene.updateMatrixWorld(true);
   const drawn = [];
   scene.traverse((o) => {
@@ -60,7 +61,9 @@ const BEFORE = {
   // #1594 put its screening plant together again and made the plant's two conveyors solid, and stood the cabin's pallet against its front: both re-recorded, with 24
   // boxes along the conveyors. Without those its colliders are main's still (the test below), and with main's plant and cabin put back every other mesh is as it was.
   // The pallet by the pond, dealt into a big boulder here, steps off it too, and the growth round its foot goes with it.
-  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: 'c51d450a' },
+  // #1595 laid a layer of stones over its heaps and rolled a few to their feet: its drawn re-recorded, its colliders main's. Without those two meshes the drawn
+  // hashes as main's, c51d450a (the test below).
+  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: '57da6b56' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
@@ -88,5 +91,9 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   it("keeps every collider the pit had before the plant's conveyors were solid, in their order (#1594)", () => {
     const { colliders, colliderHash } = built('buildQuarry', (b) => b[5] === 0.52); // the conveyors' boxes are the only ones that wide
     expect({ colliders, colliderHash }).toEqual({ colliders: 301, colliderHash: '59ade0b0' });
+  });
+
+  it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {
+    expect(built('buildQuarry', undefined, 'pitHeaps')).toEqual({ colliders: 325, colliderHash: '0c586d58', drawnHash: 'c51d450a' });
   });
 });

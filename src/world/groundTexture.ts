@@ -1281,19 +1281,19 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           const x = h.x - h.r + kx * step;
           const z = h.z - h.r + kz * step;
           const d = Math.hypot(x - h.x, z - h.z) / h.r;
-          if (d > 1 || quarry.heapBuried(x, z)) continue; // (one under the climb doesn't show through it, #1591)
+          if (d > 1 - 0.2 / h.r || quarry.heapBuried(x, z)) continue; // a dab runs on as far again, past the foot (one under the climb doesn't show through it, #1591)
           const v = hash01(S.heap + hi, kx, kz);
           const m = 0.85 + v * 0.3 + 0.12 * (1 - d);
           let col = sand ? [214 * m, 190 * m, 134 * m] : [138 * m, 135 * m, 130 * m];
           const crust = 0.4 + 0.25 * hash01(S.heap + hi + 40, kx >> 2, kz >> 2); // weathered in blotches a metre or so across
           col = [col[0] * (1 - crust) + 104 * crust, col[1] * (1 - crust) + 100 * crust, col[2] * (1 - crust) + 80 * crust];
           let grass = 0;
-          for (const p of patches) grass = Math.max(grass, 1 - smoothstep(0.55, 1.05, Math.hypot(x - p.x, z - p.z) / p.r));
-          grass = Math.min(1, grass * (0.75 + 0.5 * v));
+          for (const p of patches) grass = Math.max(grass, 1 - smoothstep(0.5, 0.85, Math.hypot(x - p.x, z - p.z) / p.r)); // inside the edge its turf has close to (pitHeaps.ts)
+          grass = Math.min(1, grass * (0.75 + 0.5 * v)) * smoothstep(0.1, 0.5, (1 - d) * h.r); // none at the very foot, where a dab runs on past it
           col = [col[0] * (1 - grass) + (78 + v * 30) * grass, col[1] * (1 - grass) + (100 + v * 30) * grass, col[2] * (1 - grass) + (46 + v * 14) * grass];
           const tide = smoothstep(0.78, 0.97, d) * 0.3;
           col = col.map((k, i) => k * (1 - tide) + [70, 72, 56][i] * tide);
-          grit(x, z, kx + 5000 * (hi + 1), kz, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0.95)`);
+          grit(x - step * 0.5, z - step * 0.5, kx + 5000 * (hi + 1), kz, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0.95)`); // a dab is drawn from its corner and the next ones lie over all but that end of it: what shows of it is where its colour is for, under the heap's own stones (#1595)
         }
       }
     });

@@ -196,3 +196,55 @@ export function tiled<M extends THREE.Mesh>(mesh: M): M {
   if (b) mesh.userData.tile = { minX: b.min.x + mesh.position.x, maxX: b.max.x + mesh.position.x, minZ: b.min.z + mesh.position.z, maxZ: b.max.z + mesh.position.z };
   return mesh;
 }
+
+/**
+ * The ground inside a convex `outline`, as triangles of the drawn ground's own (its 1 m squares, each split as the ground's finest tiles are, groundTiles.ts
+ * `tileIndices`), those the outline crosses cut along it (#1595): every point lies on the drawn ground however steep it is, so a layer laid on it needs next
+ * to no lift. For a patch that isn't a strip along a road: a heap. Points shared between triangles are one point, and every triangle faces up.
+ */
+export function groundPatch(outline: ReadonlyArray<{ x: number, z: number }>, heightAt: (x: number, z: number) => number): { points: Array<{ x: number, y: number, z: number }>; index: number[] } {
+  type P = { x: number, y: number, z: number };
+  const points: P[] = [];
+  const index: number[] = [];
+  const seen = new Map<string, number>();
+  const put = (p: P): number => {
+    const key = `${p.x.toFixed(4)},${p.z.toFixed(4)}`;
+    const had = seen.get(key);
+    if (had !== undefined) return had;
+    points.push(p);
+    seen.set(key, points.length - 1);
+    return points.length - 1;
+  };
+  const turn = outline.reduce((t, a, i) => { const b = outline[(i + 1) % outline.length]; return t + a.x * b.z - b.x * a.z; }, 0) > 0 ? 1 : -1;
+  /** What of `poly` is inside the outline: it is cut by each of the outline's sides in turn. */
+  const cut = (poly: P[]): P[] => {
+    let now = poly;
+    for (let i = 0; i < outline.length && now.length; i++) {
+      const a = outline[i];
+      const b = outline[(i + 1) % outline.length];
+      const inside = (p: P): number => turn * ((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x));
+      const next: P[] = [];
+      now.forEach((p, k) => {
+        const q = now[(k + 1) % now.length];
+        const [dp, dq] = [inside(p), inside(q)];
+        if (dp >= 0) next.push(p);
+        if (dp >= 0 !== dq >= 0) { const t = dp / (dp - dq); next.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, z: p.z + (q.z - p.z) * t }); }
+      });
+      now = next;
+    }
+    return now;
+  };
+  const xs = outline.map((p) => p.x);
+  const zs = outline.map((p) => p.z);
+  const at = (x: number, z: number): P => ({ x, y: heightAt(x, z), z });
+  for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) {
+    for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z++) {
+      const [a, b, c, d] = [at(x, z), at(x, z + 1), at(x + 1, z), at(x + 1, z + 1)];
+      for (const tri of [[a, b, c], [c, b, d]]) {
+        const ids = cut(tri).map(put).filter((id, k, all) => id !== all[(k + 1) % all.length]);
+        for (let k = 1; k + 1 < ids.length; k++) index.push(ids[0], ids[k], ids[k + 1]);
+      }
+    }
+  }
+  return { points, index };
+}
