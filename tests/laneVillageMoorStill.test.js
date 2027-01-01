@@ -176,7 +176,7 @@ const BEFORE = {
   // with the nettle's `lightLean` left out everything drawn is main's, by main's own hashes.
   // #1651, #1652, #1653 and #1650 redrew its signs, stood its warnings, chevrons and depth gauge where its bends, blind summits and ford are, painted SLOW and laid the ford's bed
   // anew: re-recorded for those signs' posts, and with main's eleven put back every collider is main's 862 and d3319881 (the test below). No chance drawn is another's.
-  buildBackLaneProps: { colliders: 868, colliderHash: '02f042b1', drawnHash: '7f519172' },
+  buildBackLaneProps: { colliders: 868, colliderHash: '02f042b1', drawnHash: '005585e7' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -187,7 +187,7 @@ const BEFORE = {
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1651 drew its grid and sheep signs as the regulations have them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
-  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '00da09f0' },
+  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: 'e4562347' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -576,7 +576,7 @@ describe("the small farm's yard things (#1514)", () => {
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
 // #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
 // #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
-const WITH_STILE = { colliders: 869, colliderHash: '63de1d6e', drawnHash: '194a9cb3' };
+const WITH_STILE = { colliders: 869, colliderHash: '63de1d6e', drawnHash: 'a29242c4' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 

@@ -21,6 +21,7 @@ import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
 import { crownAt, roadStrip, washTexture } from './roadMesh.ts';
 import { canvasTexture } from './outbuildingProps.ts';
+import { mergeInto } from './villageProps.ts';
 import { streamFor } from './propStreams.ts';
 import { paintSlow, SLOW_MARK } from './warningFaces.ts';
 import { buildVerge } from './laneVerge.ts';
@@ -125,6 +126,7 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     obj.rotation.y = yaw;
     groupAt(s).add(obj);
   };
+  const signs = new Map<THREE.Group, THREE.Group>(); // each stretch's, which are merged to a mesh a material below
   for (const sg of laneSignSpots(road, heights.heightAt)) { // the fingerpost is placed below, before any stile
     const t = pointAtTangent(road, sg.s);
     // A sign faces the traffic that reads it, back along the way they come; one with a face each way (a chevron board, the gauge) has its front to traffic along +s.
@@ -135,7 +137,18 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     const obj = (proto[sg.kind] ??= made(make, sg.kind)).clone();
     obj.name = `laneSign:${sg.kind}`;
     stand(obj, sg, sg.s, yaw);
+    if (sg.kind !== 'gauge') {
+      const stretch = groupAt(sg.s);
+      const all = signs.get(stretch) ?? new THREE.Group();
+      signs.set(stretch, all);
+      all.add(obj);
+    }
     fixedBox(sg.x, heights.heightAt(sg.x, sg.z) + 1, sg.z, LANE_POSTS.sign, 1.1, LANE_POSTS.sign);
+  }
+  for (const [stretch, all] of signs) {
+    all.name = 'laneSigns';
+    mergeInto(all);
+    stretch.add(all);
   }
   buildSlows(road, heights, groupAt);
   const grate = buildDrainGrate();
