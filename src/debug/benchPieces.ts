@@ -21,6 +21,7 @@ import { buildRollingRoadModel } from '../visitors/rollingRoadModel.ts';
 import { buildBundle } from '../items/brushwood.ts';
 import { buildTrigPillar, buildCairn } from '../world/moorProps.ts';
 import { buildBridleGate } from '../world/kits/gates.ts';
+import { buildLaneGate, laneGateMaterials } from '../world/laneGateProps.ts';
 import * as signs from '../world/roadSigns.ts';
 import { buildDirectionSign } from '../world/directionSigns.ts';
 import { directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT } from '../world/aRoadFittings.ts';
@@ -311,6 +312,7 @@ const KEY_NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 
 /** In the test helper's order; it builds them by name among its own, so each draws from its streams just where it always did. */
 export const BENCH_PIECES: readonly BenchPiece[] = [
   // The pit's relics, weathered as they stand there (#1003).
+  piece('world', 'backLaneGate', (k) => k.trace(buildLaneGate)({ id: 'moor', side: 1, ground: () => 0 }, laneGateMaterials())),
   piece('world', 'excavator', (k) => k.trace(buildExcavator)(excavatorMaterials(k.random, k.wear)).group),
   piece('world', 'container', (k) => k.trace(buildContainer)(containerMaterials(k.random, k.wear), k.random).group),
   piece('world', 'siteCabin', (k) => k.trace(buildCabin)(cabinMaterials(k.random, k.wear)).group),

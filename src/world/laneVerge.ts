@@ -24,6 +24,7 @@ type VergeRoad = Pick<Road, 'halfWidth' | 'pavement' | 'verge' | 'bays' | 'sampl
 
 
 export const VERGE_KINDS = { parsley: 0.45, nettle: 0.3, dock: 0.25 }; // the share of the verge each takes
+export const VERGE_WORN = 0.05; // how worn the ground may be (laneGateways.ts `gatewayWorn`) where one still grows
 export const VERGE_STEP = 1.5; // m along the road between plants on a side, on average
 
 /** m from `road`'s edge that a passing place is kept clear of weeds on `side` at `s` m along: the bay's full width over its length, beside its tapered ends too, so who pulls in sees it whole, else 0. */
@@ -35,10 +36,10 @@ function bayAt(road: Pick<Road, 'bays'>, s: number, side: number): number {
 
 /**
  * Where the verge plants go: [{ kind, side, s, off, scale, yaw }] down both sides, `off` m out from the middle, between the carriageway's edge (and the
- * grit beyond it) and a hedge's width short of the hedge. None where `skip(s, side)` says (a gate, the ford, a passing place's bay where the grit is).
+ * grit beyond it) and a hedge's width short of the hedge. None on ground `worn(x, z)` bare (a gate's, #1747), and none where `skip(s, side)` says (a gate, the ford, a passing place's bay where the grit is).
  */
 export function vergePlants(
-  road: VergeRoad, random: () => number, skip: (s: number, side: number) => boolean = () => false,
+  road: VergeRoad, random: () => number, skip: (s: number, side: number) => boolean = () => false, worn: (x: number, z: number) => number = () => 0,
 ): VergePlant[] {
   const out: VergePlant[] = [];
   for (const side of [1, -1]) {
@@ -53,7 +54,9 @@ export function vergePlants(
       const off = from + (to - from) * Math.sqrt(random());
       const plant = { kind, side, s, off, scale: 0.7 + random() * 0.7, yaw: random() * Math.PI * 2 };
       // None on a passing place's tarmac: dropped after its draws, so every other plant stands where it did (found testing #1236).
-      if (off >= road.halfWidth + bayAt(road, s, side) + 0.35) out.push(plant);
+      if (off < road.halfWidth + bayAt(road, s, side) + 0.35) continue;
+      const at = sidePoint(road, s, side, off);
+      if (worn(at.x, at.z) <= VERGE_WORN) out.push(plant); // dropped after its draws too
     }
   }
   return out;
@@ -69,11 +72,11 @@ export const OLD_VERGE_DRAWS = 497;
 /** The verge's three weeds from the nature kit (#1422), cut light as a lane stands thousands, in the order the verge has always made them. */
 export const vergeWeeds = (): Array<[VergeKind, THREE.BufferGeometry]> => weedModels(streamFor('vergeWeeds'), ['parsley', 'nettle', 'dock'], { light: true });
 
-/** Puts the verge plants of `road` in the scene as three tiled instance groups. `skip(s, side)` leaves a stretch bare. Returns the groups. */
+/** Puts the verge plants of `road` in the scene as three tiled instance groups. `skip(s, side)` leaves a stretch bare, `worn(x, z)` a patch. Returns the groups. */
 export function buildVerge(
-  { scene, heights, random, drawDistance }: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'>, road: VergeRoad, skip?: (s: number, side: number) => boolean,
+  { scene, heights, random, drawDistance }: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'>, road: VergeRoad, skip?: (s: number, side: number) => boolean, worn?: (x: number, z: number) => number,
 ): THREE.Object3D[] {
-  const plants = vergePlants(road, random, skip);
+  const plants = vergePlants(road, random, skip, worn);
   skipDraws(random, OLD_VERGE_DRAWS);
   const groups: THREE.Object3D[] = [];
   for (const [kind, geometry] of vergeWeeds()) {

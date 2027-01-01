@@ -916,7 +916,7 @@
   },
   "src/world/backLaneProps.ts": {
     "farm/material-from-kit": {
-      "count": 6
+      "count": 2
     }
   },
   "src/world/barnBuild.ts": {

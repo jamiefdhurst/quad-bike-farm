@@ -33,7 +33,8 @@ function points(root, frame, keep = () => true) {
   });
   return out;
 }
-const isIron = (o) => o.material.userData.palette === 'castIron' || (o.material.metalness > 0.3 && !o.material.map);
+const isIron = (o) => ['castIron', 'rust'].includes(o.material.userData.palette) || // (Back Lane's are wrought iron gone brown, #1747)
+  (o.material.metalness > 0.3 && !o.material.map);
 const range = (ps, k) => [Math.min(...ps.map((p) => p[k])), Math.max(...ps.map((p) => p[k]))];
 
 /**
