@@ -7,9 +7,9 @@
 // them, and the builder draws each tree's model and turn after, as it always did.
 
 import { laneTrees, sidePoint, hedgeOffset, laneGates, laneGaps, GATE_HALF, type HedgeGap } from './laneHedges.ts';
-import { laneSigns, laneGrates, sAlong, footpathSide, type Taken } from './laneSigns.ts';
+import { laneSigns, moorSigns, laneGrates, sAlong, footpathSide, MOOR_SIGNS, type LaneSign, type Taken } from './laneSigns.ts';
 import { CHEVRON_BOARD } from './warningFaces.ts';
-import type { Road } from './roads.ts';
+import { BAY_SWING, type Road } from './roads.ts';
 import type { Random } from '../core/saveData.ts';
 import type { KitThing } from './yardPlaces.ts';
 
@@ -68,27 +68,33 @@ export function laneGatePosts(road: Road, g: { s: number, side: number }): { pos
   return { posts: [-GATE_HALF + 0.1, GATE_HALF - 0.1].map(along), yaw: Math.atan2(mid.tx, mid.tz) };
 }
 
-/** What a warning on Back Lane's verge keeps clear of: the passing places as they swing out, the gateways and the ford, the drains, the fingerpost, and each of the Moor's grids, whose own signs across from the common stand `MOOR_SIGNS` m either side of it. */
+/** What a sign on Back Lane's verge keeps clear of besides the other signs: the passing places from where they start to swing out, the gateways and the ford, the drains, and each of the Moor's grids. */
 function signsKeepOff(road: Road): Taken[] {
-  const fp = road.footpath ? sAlong(road, road.footpath.at[0], road.footpath.at[1]) - 3 : null;
   return [
-    ...road.bays.map((b) => ({ s: b.s, half: b.length / 2 + 1, side: b.side })),
+    ...road.bays.map((b) => ({ s: b.s, half: b.length / 2 + BAY_SWING, side: b.side })),
     ...laneGaps(road).filter((g) => g.kind !== 'common').map((g) => ({ s: g.s, half: g.half + 1.5, side: g.side })),
-    ...laneGaps(road).filter((g) => g.kind === 'common').flatMap((g) => [-1, 1].flatMap((end) => [0, ...MOOR_SIGNS].flatMap((d) => [-d, d].map((off) => ({ s: g.s + end * g.half + off, half: 5 }))))),
+    ...laneGaps(road).filter((g) => g.kind === 'common').flatMap((g) => [-1, 1].map((end) => ({ s: g.s + end * g.half, half: 5 }))),
     ...laneGrates(road).map((g) => ({ s: g.s, half: 1.5, side: g.side })),
-    ...(fp === null ? [] : [{ s: fp, half: 5, side: footpathSide(road) }]),
   ];
 }
-const MOOR_SIGNS = [24, 40]; // moorPlaces.ts `GRID_SIGN.away`, which imports this file's neighbours
 
-/** Each sign along Back Lane but the fingerpost (`laneSigns`), where it stands: on the verge in from the hedge, or a chevron board or the gauge out from the tarmac. `heightAt` is the ground's. */
-export function laneSignSpots(road: Road, heightAt: (x: number, z: number) => number): Array<{ kind: string, s: number, side: number, facing: number, x: number, z: number }> {
-  return laneSigns(road, heightAt, signsKeepOff(road)).filter((sg) => sg.kind !== 'fingerpost').map((sg) => {
-    const out = sg.kind === 'gauge' ? GAUGE_OUT : sg.kind.startsWith('chevron') ? CHEVRON_OUT : null;
-    const p = sidePoint(road, sg.s, sg.side, out === null ? hedgeOffset(road, sg.s, sg.side) - LANE_SIGN_IN : road.halfWidth + out);
-    return { ...sg, x: p.x, z: p.z };
-  });
-}
+/** A sign and where its post stands. */
+export interface LaneSignSpot extends LaneSign { x: number, z: number }
+
+const signSpot = (road: Road, sg: LaneSign): LaneSignSpot => {
+  const out = sg.kind === 'gauge' ? GAUGE_OUT : sg.kind.startsWith('chevron') ? CHEVRON_OUT : sg.kind === 'fingerpost' ? FINGERPOST_OUT : null;
+  const p = sidePoint(road, sg.s, sg.side, out === null ? hedgeOffset(road, sg.s, sg.side) - LANE_SIGN_IN : road.halfWidth + out);
+  return { ...sg, x: p.x, z: p.z };
+};
+
+/** Every sign along Back Lane, the fingerpost and the Moor's too (`laneSigns`), where it stands: on the verge in from the hedge, or a chevron board, the gauge or the fingerpost out from the tarmac. `heightAt` is the ground's. */
+export const allLaneSignSpots = (road: Road, heightAt: (x: number, z: number) => number): LaneSignSpot[] => laneSigns(road, heightAt, signsKeepOff(road)).map((sg) => signSpot(road, sg));
+
+/** Those Back Lane's own builder makes from its sign makers: all but the fingerpost and the Moor's. */
+export const laneSignSpots = (road: Road, heightAt: (x: number, z: number) => number): LaneSignSpot[] => allLaneSignSpots(road, heightAt).filter((sg) => sg.kind !== 'fingerpost' && !MOOR_SIGNS.includes(sg.kind));
+
+/** The Moor's, from the same list, which moorProps.ts stands. */
+export const moorSignSpots = (road: Road): LaneSignSpot[] => moorSigns(road, signsKeepOff(road)).map((sg) => signSpot(road, sg));
 
 /** The footpath's fingerpost, 3 m before where the footpath leaves the lane, on its side, or null with no footpath; `s` is the crossing's. */
 export function laneFingerpost(road: Road): { s: number, x: number, z: number } | null {
