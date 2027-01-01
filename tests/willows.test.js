@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { buildOne, heights } from './helpers/pitHillWood.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { ATLAS, ATLAS_WIDTH, WILLOW_ATLAS } from '../src/world/kits/nature.ts';
 import { crackWillowFrame, crackWillowModel, farWillowModel, pollardFrame, pollardModel, willowStream, WILLOW_SHAPES } from '../src/world/kits/willow.ts';
@@ -145,22 +146,28 @@ describe('the willows along the river (#564)', () => {
     expect(swaps.sort()).toEqual(['pollards', 'willows', 'willows', 'willows']);
   });
 
-  it('hang nothing lower than 2.5 m over the crossing and its landings', () => {
-    const { crossing } = LAYOUT.hill.river;
-    const reach = crossing.half + crossing.ramp;
+  it('hang nothing lower than 2.5 m where you ride: between the crossing\'s posts and a metre either side, on a track, on the farm bridge or in a gateway', () => {
+    const { crossing, bridge } = LAYOUT.hill.river;
+    const roads = roadNetwork(LAYOUT);
+    const ridden = (x, z) => Math.abs(x - crossing.x) < crossing.half + 1 || !!roads.surfaceAt(x, z) || Math.hypot(x - bridge.x, z - bridge.z) < 7
+      || LAYOUT.hill.river.worn.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 5);
     const v = new THREE.Vector3();
     const m = new THREE.Matrix4();
     const low = [];
+    let seen = 0;
     for (const o of [...near('willows'), ...near('pollards')]) {
       const p = o.geometry.attributes.position;
       for (let k = 0; k < o.count; k++) {
         o.getMatrixAt(k, m);
-        for (let i = 0; i < p.count; i += 3) {
+        for (let i = 0; i < p.count; i++) {
           v.fromBufferAttribute(p, i).applyMatrix4(m);
-          if (Math.abs(v.x - crossing.x) < reach && v.y - heights.heightAt(v.x, v.z) < 2.5) low.push(v.toArray().map((n) => +n.toFixed(1)));
+          if (!ridden(v.x, v.z)) continue;
+          seen++;
+          if (v.y - heights.heightAt(v.x, v.z) < 2.5) low.push(v.toArray().map((n) => +n.toFixed(1)));
         }
       }
     }
     expect(low).toEqual([]);
+    expect(seen, 'the crowns reach over none of it: this checks nothing').toBeGreaterThan(0);
   });
 });

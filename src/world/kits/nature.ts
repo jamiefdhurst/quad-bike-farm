@@ -1139,18 +1139,18 @@ function drawWillowColumns(
     shoot(69, 118, 44, 50, -2, 7, 0.8);
   });
   inside(WILLOW_ATLAS.bark, () => {
-    g.fillStyle = '#40382e';
+    g.fillStyle = '#50463a';
     g.fillRect(0, 0, 128, 256);
     // Ridges: lighter plates of uneven width running up the trunk, each wandering its own way, breaking off and starting again, so the fissures between
     // them open and close. Two waves of whole turns to the tile, out of step, so nothing in it reads as a pattern.
-    for (let i = 0; i < 11; i++) {
-      const x0 = (i + 0.3 + rnd() * 0.4) * (128 / 11);
+    for (let i = 0; i < 17; i++) {
+      const x0 = (i + 0.2 + rnd() * 0.6) * (128 / 17);
       const [a, b] = [rnd() * 6.28, rnd() * 6.28];
-      const wide = 6.5 + rnd() * 4;
+      const wide = 4.5 + rnd() * 4;
       const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 2 + a) * 2.6 + Math.sin((y / 256) * Math.PI * 6 + b) * 1.5;
       for (let y = -10; y < 256;) {
-        const run = 34 + rnd() * 70;
-        for (const [w, fill] of [[wide, tone(112, 102, 86, 0.24)], [wide * 0.45, 'rgba(160,150,132,0.55)']] as const) {
+        const run = 22 + rnd() * 46;
+        for (const [w, fill] of [[wide, tone(106, 97, 82, 0.3)], [wide * 0.4, 'rgba(146,137,120,0.4)']] as const) {
           g.fillStyle = fill;
           g.beginPath();
           const n = 8;

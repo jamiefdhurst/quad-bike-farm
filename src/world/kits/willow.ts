@@ -48,9 +48,9 @@ export function crackWillowFrame(random: Random): WillowStem[] {
     const from = along(spine, great ? 0.86 + random() * 0.12 : 0.8 + random() * 0.08).at;
     const az = lean + (great ? i * (TAU / 5) + (random() - 0.5) * 0.5 : TAU / 10 + (i - 5) * (Math.PI * 0.85) + random() * 0.6);
     const upright = i === 0;
-    const e0 = upright ? 1.35 : great ? 1.02 + random() * 0.16 : 0.68 + random() * 0.12;
-    const e1 = upright ? 1.15 : great ? 0.62 + random() * 0.25 : 0.2 + random() * 0.14;
-    const len = upright ? 4.9 + random() * 0.5 : great ? 4.3 + random() * 0.6 : 3.1 + random() * 0.5;
+    const e0 = upright ? 1.35 : great ? 1.02 + random() * 0.16 : 0.74 + random() * 0.12;
+    const e1 = upright ? 1.15 : great ? 0.62 + random() * 0.25 : 0.32 + random() * 0.14;
+    const len = upright ? 4.7 + random() * 0.4 : great ? 4.3 + random() * 0.6 : 3.1 + random() * 0.5;
     const pts = arc(from, az, e0, e1, len, 4, (random() - 0.5) * 1.3);
     for (const p of pts.slice(1, -1)) p.add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.32)); // never a clean curve: crooked where a limb was lost
     grow({ pts, radii: taper(great ? 0.17 + random() * 0.035 : 0.115, 0.035, 5), on: trunk, part: 'limb' });
@@ -58,11 +58,11 @@ export function crackWillowFrame(random: Random): WillowStem[] {
   const limbs = stems.map((s, i) => ({ s, i })).filter(({ s }) => s.part === 'limb');
   for (const { s, i } of limbs) {
     let side = random() < 0.5 ? 1 : -1;
-    for (const f of [0.36, 0.52, 0.68, 0.84]) {
+    for (const f of s.radii[0] !== undefined && s.radii[0] > 0.12 ? [0.36, 0.52, 0.68, 0.82, 0.94] : [0.4, 0.62, 0.84]) {
       side = -side;
       const { at, dir } = along(s.pts, f + (random() - 0.5) * 0.08);
       const az = Math.atan2(dir.z, dir.x) + side * (0.6 + random() * 0.6);
-      const e = Math.asin(Math.max(-1, Math.min(1, dir.y))) * 0.6 + (random() - 0.35) * 0.45;
+      const e = Math.asin(Math.max(-1, Math.min(1, dir.y))) * 0.6 + (random() - 0.3) * 0.5;
       grow({ pts: arc(at, az, e, e - 0.35, (2 + random() * 0.7) * (1.15 - 0.55 * f), 3, side * 0.4), radii: taper(thickAt(s, f) * 0.5, 0.014, 4), on: i, part: 'branch' });
     }
   }
@@ -103,8 +103,8 @@ function spraysOn(random: Random, twigs: readonly WillowStem[], { cards, from, l
     const outward = e.clone().divide(half).normalize();
     const light = outward.clone().addScaledVector(UP, 1.3).normalize();
     const way = dir.clone().multiplyScalar(0.75).add(new THREE.Vector3(random() * 2 - 1, random() * 1.6 - 0.8, random() * 2 - 1).multiplyScalar(0.75)).addScaledVector(outward, 0.25).addScaledVector(UP, -droop * random() * Math.min(1, e.length()) * Math.max(0.15, Math.min(1, 1 + e.y))).normalize();
-    // Faced out of the crown, where it is seen from, turned enough either way that no two lie the same.
-    const facing = outward.clone().setY(outward.y * 0.5).add(new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).multiplyScalar(0.7));
+    // Faced out level from the trunk, where it is seen from (one facing the sky is a streak from the ground), the low ones tipped down a little, each turned its own way.
+    const facing = outward.clone().setY(Math.min(0, e.y) * 0.6).normalize().add(new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).multiplyScalar(0.5));
     const side = new THREE.Vector3().crossVectors(facing, way).normalize();
     const long = len * (0.75 + random() * 0.5);
     const k = (0.8 + 0.2 * Math.min(1, e.length())) * (0.86 + 0.14 * Math.max(0, Math.min(1, (e.y + 1) / 2))) * (0.9 + random() * 0.2);
@@ -139,13 +139,13 @@ export const willowStream = (i: number | 'pollard'): Random => streamFor(i === '
 const SHAPE_NAMES = ['first', 'second', 'third'];
 
 /** How many sprays a crack willow's crown has, each two triangles. */
-export const WILLOW_SPRAYS = 1560;
+export const WILLOW_SPRAYS = 1540;
 
 /** A crack willow (`crackWillowFrame`) in leaf, about 7.5 m high at its own size, `leaf` tinting its leaves for the season. */
 export function crackWillowModel(random: Random, { leaf = NO_TINT }: { leaf?: Tint } = {}): THREE.BufferGeometry {
   const stems = crackWillowFrame(random);
   const of = (...parts: Array<WillowStem['part']>): WillowStem[] => stems.filter((s) => parts.includes(s.part));
-  const sprays = spraysOn(random, of('twig'), { cards: WILLOW_SPRAYS, from: 0.1, len: 1, droop: 0.9, leaf });
+  const sprays = spraysOn(random, of('twig'), { cards: WILLOW_SPRAYS, from: 0.1, len: 1.08, droop: 1.2, leaf });
   return clothe(of('trunk', 'limb').map((s) => skin(s)), of('branch', 'twig').map((s) => skin(s)), sprays);
 }
 
@@ -162,9 +162,9 @@ function knob(random: Random, at: THREE.Vector3, r: number): THREE.BufferGeometr
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const n = v.clone().normalize();
-    v.multiplyScalar(1 + 0.16 * Math.sin(n.x * 7 + a) * Math.sin(n.y * 6 + b) + 0.1 * Math.sin(n.z * 9 + a)).multiply(new THREE.Vector3(1.05, 0.9, 1.05)).add(at);
+    v.multiplyScalar(1 + 0.24 * Math.sin(n.x * 5 + a) * Math.sin(n.y * 4 + b) + 0.15 * Math.sin(n.z * 7 + a + b)).multiply(new THREE.Vector3(1.05, 0.9, 1.05)).add(at);
     p.setXYZ(i, v.x, v.y, v.z);
-    uv.setXY(i, BARK.u0 + (BARK.u1 - BARK.u0) * thereAndBack(uv.getX(i) * 2), 0.1 + 0.5 * uv.getY(i));
+    uv.setXY(i, BARK.u0 + (BARK.u1 - BARK.u0) * thereAndBack(uv.getX(i) * 3 + a), 0.05 + 0.9 * thereAndBack(uv.getY(i) * 0.7 + b));
   }
   geo.computeVertexNormals();
   const whole = geo.toNonIndexed();
@@ -180,9 +180,9 @@ export function pollardFrame(random: Random): { trunk: WillowStem, knobs: Array<
   const top = spine[spine.length - 1] ?? new THREE.Vector3();
   const knobs = [{ at: top.clone().add(new THREE.Vector3(0, 0.08, 0)), r: 0.36 }];
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + random() * 0.5;
-    const out = 0.27 + random() * 0.08;
-    knobs.push({ at: top.clone().add(new THREE.Vector3(Math.cos(a) * out, -0.08 + random() * 0.24, Math.sin(a) * out)), r: 0.17 + random() * 0.07 });
+    const a = (i / 8) * TAU + random() * 0.7;
+    const out = 0.25 + random() * 0.1;
+    knobs.push({ at: top.clone().add(new THREE.Vector3(Math.cos(a) * out, -0.2 + random() * 0.36, Math.sin(a) * out)), r: 0.14 + random() * 0.11 });
   }
   const shoots = Array.from({ length: POLLARD.shoots }, (_, i) => {
     const a = i * 2.39996 + random() * 0.4;
@@ -203,8 +203,8 @@ export function pollardModel(random: Random, { leaf = NO_TINT }: { leaf?: Tint }
   return clothe(heavy, shoots.map((s) => skin(s, WOOD.shoot)), spraysOn(random, shoots, { cards: POLLARD.sprays, from: 0.22, len: 0.62, droop: 0.15, leaf }));
 }
 
-/** A willow from far off: its trunk and limbs as they are, and a seventh of its sprays grown to keep the crown's mass, in the same material. */
-export const farWillowModel = (geo: THREE.BufferGeometry): THREE.BufferGeometry => farTreeModel(geo, { keep: 7, grow: 2.3 });
+/** A willow from far off: its trunk and limbs as they are, and a sixth of its sprays grown to keep the crown's mass, in the same material. */
+export const farWillowModel = (geo: THREE.BufferGeometry): THREE.BufferGeometry => farTreeModel(geo, { keep: 6, grow: 2.1 });
 
 let made: THREE.MeshLambertMaterial | null = null;
 /** The willows' one material, leaves and bark together: the plants' atlas, lit by the crown's shape. Made once. */
