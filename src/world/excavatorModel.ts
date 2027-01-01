@@ -352,8 +352,8 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
   // The carbody between the tracks, its legs out to the track frames, and the slew ring with its bolts.
   p.extrude(m.rustDark, [[-0.85, 0.56], [0.85, 0.56], [1.0, 0.72], [0.9, 0.98], [-0.9, 0.98], [-1.0, 0.72]], 1.28);
   for (const x of [-0.55, 0.55]) for (const s of [-1, 1]) p.box(m.rustDark, 0.36, 0.2, 0.3, x, 0.67, s * 0.74, 0, 1.2);
-  p.add(m.dark, new THREE.CylinderGeometry(0.62, 0.66, 0.08, 28), 0, 1.015, 0);
-  p.add(m.rustDark, new THREE.CylinderGeometry(0.8, 0.8, 0.1, 32), 0, 1.095, 0);
+  p.add(m.dark, new THREE.CylinderGeometry(0.62, 0.66, 0.08, 20), 0, 1.015, 0);
+  p.add(m.rustDark, new THREE.CylinderGeometry(0.8, 0.8, 0.1, 22), 0, 1.095, 0);
   p.panel(m.yellow, 3.05, 0.12, 2.5, -0.175, 1.21, 0, 'top', 'hoodR'); // the deck
   for (const s of [-1, 1]) p.box(m.rustDark, 3.0, 0.05, 0.03, -0.18, 1.165, s * 1.24, 0, 1.2); // the channel along its edge
 
@@ -362,7 +362,7 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
   p.slab(m.orange, [[-2.5, 1.775], [-1.45, 1.775], [-1.45, 2.35], [-2.22, 2.35], [-2.5, 2.06]], 2.46, 0, 'side', { bevel: 0.035, ends: 'back' });
   p.box(m.dark, 0.95, 0.06, 2.36, -1.95, 1.765, 0);
   for (const z of [-0.72, 0.72]) {
-    p.add(m.rustDark, new THREE.TorusGeometry(0.06, 0.018, 6, 12), -1.9, 2.4, z);
+    p.add(m.rustDark, new THREE.TorusGeometry(0.06, 0.018, 5, 10), -1.9, 2.4, z);
     p.box(m.rustDark, 0.18, 0.025, 0.1, -1.9, 2.355, z);
     p.tally('lifting eye');
   }
