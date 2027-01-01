@@ -28,6 +28,7 @@ import { placeInNumbers } from './kits/inNumbers.ts';
 import { buildBridleGate } from './kits/gates.ts';
 import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
+import { WATER_ORDER, fanWater, waterMaterial } from './kits/water.ts';
 import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { Moor } from './moor.ts';
 import type { MonthDay } from './moorCover.ts';
@@ -223,9 +224,12 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
   const [sx = NaN, sz = NaN] = M.spring.at;
   const geo = stoneGeometry(random, 0);
   const mat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), roughness: 0.95, flatShading: true });
-  const water = new THREE.MeshStandardMaterial({ color: 0x1c2a22, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.85 });
   const y = heights.heightAt(sx, sz);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2), water);
+  const surface = new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2);
+  surface.setAttribute('water', fanWater(Array.from(surface.getAttribute('position').array), 0.7, 0.25));
+  const pool = new THREE.Mesh(surface, waterMaterial({ still: true })); // the farm's one water (#563)
+  pool.name = 'springPool';
+  pool.renderOrder = WATER_ORDER.water;
   pool.position.set(sx, y + 0.02, sz);
   group.add(pool);
   for (let i = 0; i < 13; i++) {
