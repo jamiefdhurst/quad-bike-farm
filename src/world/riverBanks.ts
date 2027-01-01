@@ -13,10 +13,10 @@ type Height = (x: number, z: number) => number;
 
 /** Metres: a step along; how far along the bank its face is evened out, and its line; how far past the steep part it runs on; how long a stretch is drawn as one;
  * and how far past the farm bridge it begins. */
-export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1.5, tile: 40, bridge: 3 } as const;
+export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1.25, tile: 40, bridge: 3 } as const;
 /** Its cross-section: metres out from its line, how far up the picture (kits/ground.ts, `cut`) each is, and the most it may stand over the ground, so that it
  * fills the hollows between the teeth by the water and buries no fence or plant up the bank. The first two are under the water. */
-const ACROSS = [[-0.9, 0, 0], [-0.35, 0.1, 0], [0, 0.18, 0], [0.18, 0.27, 0.45], [0.42, 0.4, 0.32], [0.8, 0.56, 0.18], [1.25, 0.74, 0.08], [1.8, 0.98, 0.03]] as const;
+const ACROSS = [[-0.9, 0, 0], [-0.35, 0.1, 0], [0, 0.18, 0], [0.18, 0.27, 0.45], [0.42, 0.4, 0.32], [0.8, 0.56, 0.18], [1.25, 0.74, 0.08], [1.9, 0.98, 0.03]] as const;
 /** Which of them is the waterline. */
 export const BANK_LINE = 2;
 const PICTURE = 5; // m of bank to a picture
@@ -70,7 +70,6 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
     });
     // The nearest of the teeth round about, evened out no further than they were looked for, so it is never behind one.
     const curved = evened(within(own, curve, Math.min), curve).map((r) => r - 0.1);
-    // It narrows to nothing at its ends, along the water, and somewhat where the river runs slantwise over the ground's squares: their teeth are deepest there, and it would stand over the foot of the stock fence.
     // It narrows to nothing at its ends, along the water, and somewhat where the river runs slantwise over the ground's squares: their teeth are deepest there, and it would stand over the foot of the stock fence.
     const whole = steep.map((s, i) => ease(0, 0.9, Math.min(s, i / 8, (n - i) / 8)));
     const wide = whole.map((w, i) => {
