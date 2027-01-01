@@ -1,5 +1,5 @@
 // The farm's water as it is drawn (#563): the river, the brook, the pasture's stream and the ponds are all this one surface. Green-brown and clear where it is
-// shallow, so the bed shows through, darker as it deepens, a pale line where it meets the bank, ripples drawn out along the flow, and the sky in it: hardly any
+// shallow, so the bed shows through, darker as it deepens, a pale line where it meets the bank, ripples lying across the flow, and the sky in it: hardly any
 // looking down, most of it looking across. What moves it (the drift, the rain on it) is shared, as the reeds' frost is.
 
 import * as THREE from 'three';
@@ -103,14 +103,14 @@ export function waterMaterial({ map = null, shaded = false, still = false }: { m
           waterShade = vColor.r;
           waterShows = vColor.a;
         #endif
-        // Two sheets of ripples, one over the other, drawn out along the flow and run down it at their own speeds; on a pond the wind only stirs them.
+        // Two sheets of ripples, one over the other, their crests across the flow, run down it at their own speeds; on a pond the wind only stirs them.
         vec2 flowAt = vec2(vAlong, vWater.x);
         float run = mix(uWaterRun, uWaterTime * 0.06, uStill);
-        vec2 drawnOut = mix(vec2(0.26, 0.5), vec2(0.4, 0.44), uStill);
-        vec2 slopes = (texture2D(uRipples, flowAt * drawnOut - vec2(run * 0.26, 0.0)).rg - 0.5)
-          + (texture2D(uRipples, flowAt.yx * drawnOut.yx * 1.9 + vec2(0.37, run * -0.55)).gr - 0.5) * 0.7;
+        vec2 drawnOut = mix(vec2(0.52, 0.3), vec2(0.4, 0.44), uStill);
+        vec2 slopes = (texture2D(uRipples, flowAt * drawnOut - vec2(run * 0.52, 0.0)).rg - 0.5)
+          + (texture2D(uRipples, flowAt.yx * drawnOut.yx * 1.9 + vec2(0.37, run * -0.8)).gr - 0.5) * 0.7;
         // And the small ones on them, that only show close to: the wind's, or the drops' in the rain.
-        vec2 small = texture2D(uRipples, flowAt * vec2(1.1, 1.7) + vec2(run * -1.1 + uWaterTime * 0.05, uWaterTime * 0.09)).rg - 0.5;
+        vec2 small = texture2D(uRipples, flowAt * vec2(2.3, 1.5) + vec2(run * -2.0 + uWaterTime * 0.05, uWaterTime * 0.09)).rg - 0.5;
         float broken = smoothstep(1.02, 1.4, waterShade); // over a riffle
         float edgeIn = min(vWater.x + vWater.y, vWater.z - vWater.x); // m in from the nearer edge
         float deep = 1.0 - exp(-mix(3.0, 9.0, uStill) * (max(vWater.w, 0.0) + uWaterRise) * smoothstep(0.0, 0.7, edgeIn));
@@ -124,7 +124,7 @@ export function waterMaterial({ map = null, shaded = false, still = false }: { m
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.52, 0.47), waterRim);
         diffuseColor.a = max(diffuseColor.a, waterRim * 0.9);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec2 tilt = slopes * mix(mix(0.085, 0.3, broken), 0.04, uStill) + small * (mix(0.1, 0.05, uStill) + uWaterRain * 0.16);
+        vec2 tilt = slopes * mix(mix(0.085, 0.3, broken), 0.04, uStill) + small * (mix(0.13, 0.05, uStill) + uWaterRain * 0.16);
         normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz);`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.indirectSpecular = vec3(0.0); // the sky is put in below, as it is now')
       .replace('#include <opaque_fragment>', `
