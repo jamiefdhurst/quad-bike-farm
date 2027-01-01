@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { simplifyGeometry, thinCards, farTree, FAR_BARK_TRIANGLES, FAR_LEAF_KEEP } from '../src/world/treeFar.ts';
 import { instanceModel } from '../src/world/assets.ts';
+import { Scatter } from '../src/world/scatter.ts';
 import { HedgeSwap } from '../src/world/hedgeFar.ts';
 
 // The wood's oaks far away (#683): the farm's real oak models, simplified.
@@ -52,6 +53,26 @@ describe('the far oak', () => {
     meshesOf(far).forEach((m, i) => expect(m.material).toBe(meshesOf(near)[i].material));
   });
 
+  it.each(['tree-oak-a', 'tree-oak-b'])('%s is as tall and as wide as the near one about the same middle, so it does not jump as it changes over (#1570)', (name) => {
+    const [a, b] = [bounds(models[name]), bounds(farTree(models[name]))];
+    const [sa, sb] = [a.getSize(new THREE.Vector3()), b.getSize(new THREE.Vector3())];
+    for (const k of ['x', 'y', 'z']) expect(Math.abs(sb[k] / sa[k] - 1), k).toBeLessThan(0.1);
+    expect(a.getCenter(new THREE.Vector3()).distanceTo(b.getCenter(new THREE.Vector3()))).toBeLessThan(sa.y * 0.05);
+  });
+
+  it('keeps the size its leaf cards were grown to as they are fitted to the near crown', () => {
+    const leaves = meshesOf(models['tree-oak-a']).find((m) => m.material.transparent);
+    const fitted = meshesOf(farTree(models['tree-oak-a'])).find((m) => m.material.transparent);
+    const areaOf = (geo) => {
+      const p = geo.attributes.position;
+      const v = (i) => new THREE.Vector3().fromBufferAttribute(p, i);
+      let t = 0;
+      for (let i = 0; i < p.count; i += 3) t += v(i + 1).sub(v(i)).cross(v(i + 2).sub(v(i))).length() / 2;
+      return t;
+    };
+    expect(areaOf(fitted.geometry) / areaOf(thinCards(leaves.geometry))).toBeCloseTo(1, 2);
+  });
+
   it('simplifies the trunk to the target and keeps it standing and round', () => {
     const bark = meshesOf(models['tree-oak-a']).find((m) => !m.material.transparent);
     const out = simplifyGeometry(bark.geometry);
@@ -96,6 +117,21 @@ describe('the far oak', () => {
       const d = Math.hypot(Math.max(tile.minX, 0, -tile.maxX), Math.max(tile.minZ, 0, -tile.maxZ));
       expect(visible(nearTiles, key), `near ${key}`).toBe(d <= 70);
       expect(visible(farTiles, key), `far ${key}`).toBe(d > 70);
+    }
+  });
+
+  it('draws every tree within the distance in full, whichever model stands first in its tile (#1570)', () => {
+    // An oak at the far end of a tile and a tall tree of another kind at the near end, as by the Old Pit's farm gate: the tile was measured to the oak alone.
+    const stand = (x, z) => new THREE.Matrix4().makeTranslation(x, 0, z);
+    const scatter = new Scatter();
+    scatter.add(models['tree-oak-a'], [stand(55, 5)], { far: farTree });
+    scatter.add(models['tree-oak-b'], [stand(5, 5)], { far: farTree });
+    const scene = new THREE.Scene();
+    const swap = scatter.build(scene);
+    const near = scene.getObjectByName('trees');
+    for (const [x, full] of [[-60, true], [-80, false]]) {
+      swap.update({ x, z: 5 }, 70, true);
+      expect(near.children.every((m) => m.visible === full), `from ${x}`).toBe(true);
     }
   });
 });

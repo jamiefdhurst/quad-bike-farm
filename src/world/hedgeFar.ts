@@ -196,10 +196,20 @@ export function buildFarHedges(pieces: FarPiece[], { tint = [1, 1, 1], name = 'h
   return group;
 }
 
+/** The bounds of all that stands in a tile: each batch (an oak, an ash, a hawthorn's shape) has its own bounds, of what is in it alone. */
+function boundsOf(meshes: THREE.Object3D[]): TileBounds {
+  const all: TileBounds[] = meshes.map((m) => m.userData.tile);
+  return {
+    minX: Math.min(...all.map((t) => t.minX)), maxX: Math.max(...all.map((t) => t.maxX)),
+    minZ: Math.min(...all.map((t) => t.minZ)), maxZ: Math.max(...all.map((t) => t.maxZ)),
+  };
+}
+
 /**
  * Draws each tile of hedge or wall as its near blocks within `distance` metres of it, and as its far strip beyond, with `MARGIN` held either way
  * so a tile on the line doesn't flicker. A distance of 0 draws the blocks everywhere. `near` and `far` are groups of meshes with their tile
- * in `userData.tile`; a tile is the same one in both when its `key` is (tiles.ts).
+ * in `userData.tile`; a tile is the same one in both when its `key` is (tiles.ts). The distance is to the nearest thing in the tile, whichever batch it is in:
+ * read off the first batch alone, a tile with an oak at its far end kept its tall ash thin until you were 34 m from it (#1570).
  */
 export class HedgeSwap {
   declare tiles: Map<string, SwapTile>;
@@ -216,7 +226,7 @@ export class HedgeSwap {
       }
     }
     this.tiles = new Map();
-    for (const [key, t] of lists) this.tiles.set(key, { ...t, tile: (t.near[0] ?? t.far[0]).userData.tile, isNear: true });
+    for (const [key, t] of lists) this.tiles.set(key, { ...t, tile: boundsOf(t.near.length ? t.near : t.far), isNear: true });
   }
 
   /** `fresh` decides each tile as for the first time, without the margin (the frame budget's count: what is drawn then doesn't depend on the way here). */

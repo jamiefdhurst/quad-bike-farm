@@ -143,25 +143,39 @@ function boxFrom(geo: THREE.BufferGeometry, from: number): THREE.Box3 {
 }
 
 /**
- * Draws the grown cards of a far tree, `far`'s triangles from number `farFrom` on, in to the box the near tree's cards fill (`near`'s from `nearFrom`), so the two
- * are as tall and as wide as each other about the same middle and the tree doesn't jump as it changes over (#1569). Changes `far` and returns it.
+ * Moves the grown cards of a far tree, `far`'s triangles from number `farFrom` on, `each` triangles a card, in to the box the near tree's cards fill (`near`'s from
+ * `nearFrom`), so the two are as tall and as wide as each other about the same middle and the tree doesn't jump as it changes over (#1569). A card keeps the size it
+ * was grown to and its place among the rest, so the crown keeps its mass: squeezed down to fit, it went thin (#1570). Only a card bigger than the box is made
+ * smaller. Changes `far` and returns it.
  */
-export function fitCards(far: THREE.BufferGeometry, farFrom: number, near: THREE.BufferGeometry, nearFrom: number): THREE.BufferGeometry {
+export function fitCards(far: THREE.BufferGeometry, farFrom: number, near: THREE.BufferGeometry, nearFrom: number, each = 2): THREE.BufferGeometry {
   const [was, to] = [boxFrom(far, farFrom), boxFrom(near, nearFrom)];
   if (was.isEmpty() || to.isEmpty()) return far;
-  const scale = to.getSize(new THREE.Vector3()).divide(was.getSize(new THREE.Vector3()).max(new THREE.Vector3(1e-3, 1e-3, 1e-3)));
-  const p = new THREE.Vector3();
   const pos = far.attributes.position;
-  for (let i = farFrom * 3; i < pos.count; i++) {
-    p.fromBufferAttribute(pos, i).sub(was.min).multiply(scale).add(to.min);
-    pos.setXYZ(i, p.x, p.y, p.z);
+  for (let at = farFrom * 3; at < pos.count; at += each * 3) {
+    const end = Math.min(pos.count, at + each * 3);
+    for (let c = 0; c < 3; c++) {
+      let [lo, hi] = [Infinity, -Infinity];
+      for (let i = at; i < end; i++) {
+        const v = pos.getComponent(i, c);
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+      const [a, b] = [was.min.getComponent(c), was.max.getComponent(c)];
+      const [p, q] = [to.min.getComponent(c), to.max.getComponent(c)];
+      const size = Math.min(1, (q - p) / Math.max(hi - lo, 1e-6));
+      const slack = b - a - (hi - lo);
+      const place = slack > 1e-6 ? (lo - a) / slack : 0.5; // 0 for the card that touches the near side of the box, 1 for the far side's
+      const from = p + place * (q - p - (hi - lo) * size);
+      for (let i = at; i < end; i++) pos.setComponent(i, c, from + (pos.getComponent(i, c) - lo) * size);
+    }
   }
   return far;
 }
 
 /**
  * The far version of a tree model: the same meshes and materials with each opaque mesh's triangles simplified (`FAR_BARK_TRIANGLES`) and each blended
- * one thinned to cards (`thinCards`). A group, placed where `root` is, for `instanceModel` to scatter like the near one so their tiles match.
+ * one thinned to cards (`thinCards`) that fill the box the near ones do (`fitCards`, #1570: they stood a quarter wider). A group, placed where `root` is, for `instanceModel` to scatter like the near one so their tiles match.
  */
 export function farTree(root: THREE.Object3D): THREE.Group {
   root.updateMatrixWorld(true);
@@ -169,7 +183,7 @@ export function farTree(root: THREE.Object3D): THREE.Group {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const leaves = isLeafy(o.material, true);
-    const far = new THREE.Mesh(leaves ? thinCards(o.geometry) : simplifyGeometry(o.geometry), o.material);
+    const far = new THREE.Mesh(leaves ? fitCards(thinCards(o.geometry), 0, o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, 0) : simplifyGeometry(o.geometry), o.material);
     far.applyMatrix4(o.matrixWorld);
     group.add(far);
   });

@@ -452,7 +452,7 @@ export function farCrownTree(root: THREE.Object3D): THREE.Group {
     if (!(o instanceof THREE.Mesh)) return;
     const whole: THREE.BufferGeometry = o.geometry;
     const geo = farTreeModel(whole, CROWN_FAR);
-    fitCards(geo, Number(geo.userData.solid), whole, Number(whole.userData.solid));
+    fitCards(geo, Number(geo.userData.solid), whole, Number(whole.userData.solid), Number(whole.userData.spray));
     group.add(new THREE.Mesh(geo, o.material));
   });
   return group;
