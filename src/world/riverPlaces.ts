@@ -88,7 +88,7 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
 }
 
 /**
- * And over the steep water above the crossing (#1675), where the pasture's stream is let down to the head pool: 1.7 m in 16 m, drawn as smooth as the pool, so
+ * And over the steep water above the crossing (#1675), where the pasture's stream is let down to the head pool: 1.7 m in 15 m, drawn as smooth as the pool, so
  * from the crossing the river seemed to start at it. One run, every half metre where the surface falls over 4 cm a metre, showing the more the steeper it falls.
  */
 export function leadFoam(brook: Brook | null | undefined, heightAt: (x: number, z: number) => number): FoamSection[] {

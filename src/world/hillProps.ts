@@ -453,7 +453,7 @@ const WATER_TILT = 0.3;
 
 /** What a pond's old plain reeds took to make (`frondGeometry`), and a clump of its reeds now as the kit takes it. */
 export const OLD_POND_REED_DRAWS = 18;
-export const POND_REED = { height: 1.55, blades: 5, seeds: 0.6, dead: 1 } as const;
+export const POND_REED = { height: 1.55, blades: 5, seeds: 0.2, dead: 0 } as const;
 
 /**
  * A pond: its water a fan out to the edge of where the dished ground holds it, level, and reeds standing round the shore. `source` is the

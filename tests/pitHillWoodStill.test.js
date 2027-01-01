@@ -68,7 +68,7 @@ const BEFORE = {
   // hashes as main's, c51d450a (the test below).
   // #1596 built its shipping container's skin, doors, chain and paint again: its drawn re-recorded (and the test below's), its colliders and every other mesh main's.
   // It then seated the grass and seedlings on the heaps' sides, and the weeds round the drums there, in the ground: re-recorded for those.
-  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: '65decdaf' },
+  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: 'f1f007ee' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
@@ -84,8 +84,8 @@ const BEFORE = {
   // colliders main's, and with those left out every other mesh is main's (the test below).
   // #1675 ran the river's water on from the stream, and #1680 built the reeds, rushes and sedge again and stood every plant on the slope: the hill's, the wood's (its pond's
   // reeds) and the pit's (its pond's plants) drawn re-recorded, here and in the tests below, their colliders main's. With those left out all three are main's (the last test).
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'cbfaa1ca' },
-  buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: '2941f835' },
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'e71232b9' },
+  buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ec1a9af1' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
 };
@@ -105,16 +105,16 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it("draws everything else on the hill as it was before the electric fence's gap was narrowed (#1647)", () => {
-    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '8d4d8a58' });
+    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'f300b197' });
   });
 
   // Main's with the same left out of it, mesh by mesh.
   it('draws everything else on the hill as it was before the river crossing and the gravel bars were built again (#1676 to #1679)', () => {
-    expect(built('buildHill', undefined, ['brook', 'riffles', 'crossingPosts', 'gravel', 'ruts', 'crossingStones', 'barTufts', 'riverBar'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '769d4ee7' });
+    expect(built('buildHill', undefined, ['brook', 'riffles', 'crossingPosts', 'gravel', 'ruts', 'crossingStones', 'barTufts', 'riverBar'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'a49887b0' });
   });
 
   it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {
-    expect(built('buildQuarry', undefined, 'pitHeaps')).toEqual({ colliders: 325, colliderHash: '0c586d58', drawnHash: '3d91f7fb' }); // c51d450a with the container and the heaps' growth as they were before #1596
+    expect(built('buildQuarry', undefined, 'pitHeaps')).toEqual({ colliders: 325, colliderHash: '0c586d58', drawnHash: '6f4b7c92' }); // c51d450a with the container and the heaps' growth as they were before #1596
   });
 
   // #1680 and #1675: main's hashes with the same left out of it, so nothing but the river's water, its plants and the ponds' reeds is drawn another way.

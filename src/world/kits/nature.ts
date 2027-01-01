@@ -117,11 +117,11 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
     g.fillStyle = i % 2 ? 'rgba(226,234,196,0.34)' : 'rgba(44,62,30,0.34)';
     for (let k = 0; k < 4; k++) g.fillRect(at + ((k * 5 + i * 3) % 4) * 0.5, (h * ((k * 7 + i * 3) % 11)) / 12 - h * 0.1, 1.6, h * (0.3 + ((k * 3 + i) % 4) * 0.09));
   }
-  g.fillStyle = 'rgba(40,52,16,0.26)';
+  g.fillStyle = 'rgba(40,52,16,0.16)';
   g.fillRect(col('sedge'), 0, cw / 2, h);
-  g.fillStyle = 'rgba(232,238,170,0.2)';
+  g.fillStyle = 'rgba(232,238,170,0.12)';
   g.fillRect(col('sedge') + cw / 2, 0, cw / 2, h);
-  g.fillStyle = 'rgba(48,58,20,0.7)';
+  g.fillStyle = 'rgba(48,58,20,0.5)';
   g.fillRect(col('sedge') + cw / 2 - 1, 0, 2, h);
   // The reed's plume (#1680): a nodding panicle of purple-brown spikelets off fine branches, paler where the silk shows, see-through between them.
   {
@@ -135,7 +135,7 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
     }
     for (let i = 0; i < 420; i++) {
       const v = rnd();
-      const spread = (0.2 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.06))) * cw * 0.46;
+      const spread = (0.2 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.06))) * cw * 0.48 * (0.45 + 0.55 * Math.abs(Math.sin(v * 27))); // in tufts off each branch, so its edge is ragged
       const x = x0 + cw / 2 + (rnd() - 0.5) * 2 * spread;
       const y = h * (1 - v);
       const l = 78 + rnd() * 52;
@@ -1491,28 +1491,32 @@ export function reedModel(
     const z = Math.sin(yaw) * r;
     const lean = 0.04 + random() * 0.08;
     const droop = isDead ? 0.5 + random() * 0.3 : 0.06;
-    const shade = isDead ? '#d8c08a' : green[i % 3];
+    const shade = isDead ? '#a98f5c' : green[i % 3]; // (a dead one straw, on the plain white, as the blade's green shows through any tint)
+    const col = isDead ? 'white' : 'blade';
     const face = spread(yaw, 0) * Math.PI;
     const onStem = (t: number): { x: number, y: number, z: number } => {
       const at = alongStrip(h, lean, droop, 2, t);
       return { x: x + Math.cos(yaw) * at.out, y: at.up, z: z + Math.sin(yaw) * at.out };
     };
-    parts.push(strip({ x, z, yaw, len: h, width: 0.02, lean, droop, segs: 2, col: 'blade', taper: 0.55, shade, face, root: PLANT_ROOT.reed }));
+    parts.push(strip({ x, z, yaw, len: h, width: 0.02, lean, droop, segs: 2, col, taper: 0.55, shade, face, root: PLANT_ROOT.reed }));
     if (isDead) {
-      parts.push(strip({ ...onStem(0.5), yaw: yaw + 2 + spread(yaw, 1) * 2, len: h * 0.4, width: 0.026, lean: 1 + spread(yaw, 2) * 0.6, droop: 0.7, segs: 2, col: 'blade', shade }));
+      parts.push(strip({ ...onStem(0.5), yaw: yaw + 2 + spread(yaw, 1) * 2, len: h * 0.4, width: 0.026, lean: 0.9 + spread(yaw, 2) * 0.5, droop: 0.3, segs: 2, col, shade }));
       continue;
     }
     const [low, turn, out, arch] = [random(), random(), random(), random()];
-    for (let k = 0; k < 3; k++) { // one leaf above another, each round the far side of the stem from the last
-      const t = 0.22 + low * 0.1 + k * 0.23;
+    const flowers = random() < seeds;
+    for (let k = 0; k < 2; k++) { // one leaf above another, each round the far side of the stem from the last, in three pieces so it arches
+      const t = 0.26 + low * 0.14 + k * 0.3;
       parts.push(strip({
-        ...onStem(t), yaw: yaw + (turn - 0.5) * 1.5 + k * 2.6, len: h * (0.5 - k * 0.05), width: 0.042 - k * 0.005, lean: 0.25 + spread(out, k) * 0.35, droop: 0.14 + spread(arch, k) * 0.3,
-        segs: 2, col: 'blade', taper: 0.9, shade, face: (k % 2 ? -1 : 1) * (0.4 + spread(out, k + 3) * 0.7),
+        ...onStem(t), yaw: yaw + (turn - 0.5) * 1.5 + k * 2.6, len: h * (0.54 - k * 0.08), width: 0.042 - k * 0.005, lean: 0.25 + spread(out, k) * 0.35, droop: 0.14 + spread(arch, k) * 0.3,
+        segs: flowers && k ? 2 : 3, col: 'blade', taper: 0.9, shade, face: (k % 2 ? -1 : 1) * (0.4 + spread(out, k + 3) * 0.7),
       }));
     }
-    if (random() < seeds) { // from just under the stem's end, the way the end is going and nodding over, two cards crossed on the one line
-      const plume = { ...onStem(0.94), yaw, len: 0.26 + random() * 0.08, width: 0.12, lean: lean + droop * 1.6 + 0.08, droop: 0.28, segs: 2, col: 'plume', taper: 0.35, shade: '#dcc4b6' } as const;
-      parts.push(strip(plume), strip({ ...plume, face: Math.PI / 2 }));
+    if (flowers) { // from just under the stem's end, the way the end is going and nodding over, two cards crossed on the one line
+      const plume = { ...onStem(0.94), yaw, len: 0.26 + random() * 0.08, width: 0.1, lean: lean + droop * 1.6 + 0.08, droop: 0.28, segs: 2, col: 'plume', taper: 0.35, shade: '#dcc4b6' } as const;
+      const [mid, end] = [alongStrip(h, lean, droop, 2, 0.5), alongStrip(h, lean, droop, 2, 1)]; // and the stem's upper half crossed under it, so from edge-on the plume is still on something
+      parts.push(strip({ ...onStem(0.5), yaw, len: h * 0.47, width: 0.015, lean: Math.atan2(end.out - mid.out, end.up - mid.up), droop: 0, segs: 1, col: 'blade', taper: 0.3, shade, face: face + Math.PI / 2 }));
+      parts.push(leanNormalsUp(merge([strip(plume), strip({ ...plume, face: Math.PI / 2 })]), 1.4)); // lit as a lump, all round
     }
   }
   return leanNormalsUp(merge(parts), 0.9, true); // lit as a clump, from both faces (`litFromAbove`)
@@ -1534,7 +1538,7 @@ function alongStrip(len: number, lean: number, droop: number, segs: number, t: n
 /**
  * A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, some with a brown flower cluster on the stem itself a little below
  * its tip, a small cluster of crossed brown cards round it, the stem drawn thick enough there to carry it, so no tuft floats beside a stem too thin to
- * draw. `onStem` is the Moor's (#1430). The river's and the pit's (#1680) is thicker at the heart, two more stems for each that flowers, with every
+ * draw. `onStem` is the Moor's (#1430). The river's and the pit's (#1680) is thicker at the heart, a young stem more for each that flowers, with every
  * stem's flat turned its own way.
  */
 export function rushModel(
@@ -1552,6 +1556,7 @@ export function rushModel(
     const face = onStem ? 0 : spread(yaw, 0) * Math.PI;
     parts.push(strip({ x, z, yaw, len: h, width: !flowers ? 0.017 : onStem ? 0.026 : 0.022, lean, droop, segs: 3, col: 'rush', taper: !flowers ? 0.85 : onStem ? 0.45 : 0.65, face, root: onStem ? 0 : PLANT_ROOT.rush }));
     if (!flowers) continue;
+    if (!onStem) parts.push(strip({ x, z, yaw, len: h, width: 0.022, lean, droop, segs: 3, col: 'rush', taper: 0.65, face: face + Math.PI / 2, root: PLANT_ROOT.rush })); // crossed, or from edge-on its tuft hangs on nothing
     const at = alongStrip(h, lean, droop, 3, onStem ? 0.7 + random() * 0.15 : 0.76 + spread(yaw, 1) * 0.12); // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
     const shade = ['#7e613b', '#725836', '#86673f'][Math.floor(random() * 3)]; // lighter and yellower than the #6b4a2a it shows, as the light on it reddens and darkens it
     const size = onStem ? { k: 1, w: 0.03, col: 'white' } as const : { k: 1.35, w: 0.044, col: 'plume' } as const; // (the river's of spikelets, off the plume's column, leaning as its stem does)
@@ -1560,9 +1565,9 @@ export function rushModel(
       x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022 * size.k, yaw: yaw + (k * Math.PI) / 3, len: 0.045 * size.k, width: size.w, droop: 0, ...way, face: onStem ? 0 : (k * Math.PI) / 3, segs: 1, col: size.col, taper: 0.5, shade: onStem ? shade : '#b39a72',
     }));
     parts.push(leanNormalsUp(merge(tuft), 1)); // three crossed cards round the stem, lit as a lump, not edge-on slivers
-    for (let k = 0; !onStem && k < 2; k++) { // the young ones, upright in the middle of it
-      const way = yaw + 2 + k * 2.3;
-      parts.push(strip({ x: -x * (0.3 + k * 0.5), z: -z * (0.3 + k * 0.5), yaw: way, len: height * (0.68 + spread(yaw, 3 + k) * 0.34), width: 0.016, lean: 0.03 + spread(yaw, 5 + k) * 0.1, droop: 0.05, segs: 3, col: 'rush', taper: 0.8, face: spread(yaw, 7 + k) * Math.PI, root: PLANT_ROOT.rush }));
+    if (!onStem) { // a young one, upright in the middle of it
+      const way = yaw + 2;
+      parts.push(strip({ x: -x * 0.3, z: -z * 0.3, yaw: way, len: height * (0.68 + spread(yaw, 3) * 0.34), width: 0.016, lean: 0.03 + spread(yaw, 5) * 0.1, droop: 0.05, segs: 3, col: 'rush', taper: 0.8, face: spread(yaw, 7) * Math.PI, root: PLANT_ROOT.rush }));
     }
   }
   return onStem ? merge(parts) : leanNormalsUp(merge(parts), 0.9, true);
@@ -1655,14 +1660,15 @@ function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
 /** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
 export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
 
-/** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. `turned` takes the upper face of a leaf hung over past level, whose own points down (#1680). */
+/** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. `turned` takes the upper face of a leaf hung over past level, whose own points down, and leans an upright stem's less, so the snow
+ * (`snowPlant`) lies on the leaves and hardly on the stems (#1680). */
 function leanNormalsUp(geo: THREE.BufferGeometry, k: number, turned = false): THREE.BufferGeometry {
   const n = geo.getAttribute('normal');
   const v = new THREE.Vector3();
   for (let i = 0; i < n.count; i++) {
     v.fromBufferAttribute(n, i);
     if (turned && v.y < 0) v.negate();
-    v.y += k;
+    v.y += turned ? k * (0.3 + 0.7 * Math.max(0, Math.min(1, (v.y - 0.15) / 0.55))) : k;
     v.normalize();
     n.setXYZ(i, v.x, v.y, v.z);
   }
@@ -3136,14 +3142,14 @@ export const KIT: Kit = {
     },
     { name: 'plantMaterial', about: 'The plants\' material: the atlas cut out, both faces, tinted by vertex colour', takes: 'nothing', sample: () => materialBall(plantMaterial()) },
     {
-      name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade }',
+      name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade, face, root }',
       sample: () => plantSample(strip({ len: 0.8, width: 0.08 })),
     },
     { name: 'reedModel', about: 'A clump of common reed with plumes and dead stalks, about 1.6 m', takes: 'random, { height, blades, seeds, dead }', sample: () => clumpSample(reedModel(sampleRandom())) },
     { name: 'rushModel', about: 'A clump of rushes, the Moor\'s with its flowers on its stems', takes: 'random, { height, stems, onStem }', kinds: ['river', 'moor'], sample: (kind) => clumpSample(rushModel(sampleRandom(), { onStem: kind === 'moor' })) },
     { name: 'sedgeModel', about: 'A clump of sedge', takes: 'random, { height, blades }', sample: () => clumpSample(sedgeModel(sampleRandom())) },
     {
-      name: 'tussockModel', about: 'A low tussock of grass, or the Moor\'s with fine blades, a straw skirt and a raised base', takes: 'random, { height, blades, width, straw, base }',
+      name: 'tussockModel', about: 'A low tussock of grass, or the Moor\'s with fine blades, a straw skirt and a raised base', takes: 'random, { height, blades, width, straw, base, root }',
       kinds: ['meadow', 'moor'], sample: (kind) => plantSample(kind === 'moor' ? tussockModel(sampleRandom(), MOOR_TUSSOCK) : tussockModel(sampleRandom())),
     },
     { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },

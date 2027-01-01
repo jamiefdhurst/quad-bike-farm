@@ -210,7 +210,7 @@ export const RIDING = {
     },
     {
       q: 'What grows along the river?',
-      a: `Three tall plants stand at the water. Common reed is the tallest, in drifts in the shallows: stiff stems with long streaked leaves and a purple-brown plume at the top. Soft rush is the dense, dark green tuft with little brown flower clusters a short way below its tips. Sedge is the yellow-green one, its leaves arching over like a fountain. Back from the edge the meadow has docks, with their rusty seed heads, and thistles. The same reeds stand round the ponds in the Wet Meadow and Hollow Wood.`,
+      a: `Three tall plants stand at the water. Common reed is the tallest, in drifts in the shallows: stiff stems with long streaked leaves and a purple-brown plume at the top. Soft rush is the dense, dark green tuft with little brown flower clusters a short way below its tips. Sedge is the yellow-green one, its leaves arching over like a fountain. Back from the edge the meadow has docks, with their rusty seed heads, and thistles. The same reeds stand round the ponds in the Wet Meadow, Hollow Wood and the Old Pit.`,
       tip: 'Reeds stand in the river\'s shallows, rushes and sedge at its wet edge.',
     },
     {
