@@ -1271,7 +1271,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
     // The heaps, crusted over from years of standing (#1003): the stone gone dull and grey-brown under a skin of moss and silt, grass grown over
     // patches of it (pitGrowth.js `heapPatches`, where its tufts stand), and a darker tide line of washed-down silt round its foot.
     pit.heaps.forEach((h: XZ & { r: number, kind: string }, hi: number) => {
-      if (!c.inWin(h.x, h.z, h.r + 2)) return;
+      if (!c.inWin(h.x, h.z, h.r + 2) || quarry.heapBuried(h.x, h.z)) return;
       const sand = h.kind === 'sand';
       const patches = heapPatches(h, hi);
       const [hx0, hx1] = span(h.x - h.r, h.x + h.r, step, win.minX, win.maxX, 2);
