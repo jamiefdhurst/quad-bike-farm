@@ -112,9 +112,9 @@ export const FARM = {
     {
       q: 'How do I get out of the gravel pit by the wall?',
       a: `The roads are the easy way. The walls are loose gravel, which gives you less grip than grass and drags at the wheels, so a climb takes more speed and more courage than the hill's banks.
-          The pit's climb wall, on the far side from the lip where the roads fork, between the feet of the two roads, is long and gentle enough for a quad to go straight up, with buttresses of hard rock to either side that are much too steep. The line up is yours. Take a run at it from the floor, keep the wheels straight, and keep
+          The pit's climb wall, on the far side from the lip where the roads fork, between the feet of the two roads, is a ramp as wide as the flags on it: flat floor for a run-up, a foot that steepens gradually, then a steady steep face to the lip. A quad goes straight up it with a run and the right gear (first, on a small one with gears), with buttresses of hard rock to either side that are much too steep. The line up is yours. Take a run at it from the floor, keep the wheels straight, and keep
           your weight back: a quad that stalls on the wall can roll, so brake and restart it. The girls will say something if yours stops down there.`,
-      tip: 'The climb wall on the far side is long and gentle enough to ride straight up. Take a run at it and keep straight.',
+      tip: 'The climb wall on the far side can be ridden straight up between the flags. Take a run at it in a low gear and keep straight.',
     },
     {
       q: 'How do I time a run up the pit\'s wall?',

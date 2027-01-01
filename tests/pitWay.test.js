@@ -142,9 +142,12 @@ describe("the pit climb's way up the wall (#1591)", () => {
     const { at } = line(quarry);
     const [x, z] = at(20, 9);
     const [fx, fz] = at(3, 0);
-    const save = { tools: { tools: { buried: { x, z, y: heightAt(x, z) - 3 }, floor: { x: fx, z: fz, y: heightAt(fx, fz) + 0.4 } } } };
+    const [lx, lz] = at(line(quarry).len - 4, 2); // just past the lip, where the climb is cut through it
+    expect(quarry.inPit(lx, lz)).toBe(false);
+    const save = { tools: { tools: { hanging: { x: lx, z: lz, y: heightAt(lx, lz) + 0.7 }, buried: { x, z, y: heightAt(x, z) - 3 }, floor: { x: fx, z: fz, y: heightAt(fx, fz) + 0.4 } } } };
     clearMoved(save, villageShape(LAYOUT), heightAt, [], null, quarry.relaid);
     expect(save.tools.tools.buried).toEqual({ x, z, y: null });
+    expect(save.tools.tools.hanging.y).toBeNull();
     expect(save.tools.tools.floor.y).toBeCloseTo(heightAt(fx, fz) + 0.4);
   });
 });

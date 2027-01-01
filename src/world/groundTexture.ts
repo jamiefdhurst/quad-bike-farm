@@ -1059,7 +1059,8 @@ export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autu
 
 /** The pit's haul road, from its lane gate to the floor both ways round: bare pale gravel, with two darker ruts and a fringe of dust. */
 function paintHaulRoad(c: PaintContext, quarry: NonNullable<Fields['quarry']>): void {
-  const roads = [quarry.roadPoints, quarry.rampPoints];
+  // Each road's worn surface turns off the wall's foot onto the floor and runs out there, rather than stopping at the climb's side (#1591).
+  const roads = [quarry.roadPoints, quarry.rampPoints].map((pts) => [...pts, ...quarry.runOut(pts)]);
   if (!roads.some((pts) => pathNear(c, pts, 6))) return;
   const { ctx, s } = c;
   const road = roads.flat();
