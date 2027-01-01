@@ -217,7 +217,7 @@ export function buildChevronBoard(turn = 1): THREE.Group {
 let chevronFace: THREE.MeshStandardMaterial | null = null; // one for every chevron board
 
 /**
- * A ford's depth gauge, standing in the stream at the road's edge: nought on its board, which is at the origin, is the road's lowest point. A timber post with a board
+ * A ford's depth gauge, standing in the stream at the road's edge: nought on its board, which is at the origin, is the stream's bed beside the road, so it reads the depth over the road. A timber post with a board
  * each way along the road, a metal cap, and a concrete foot `bed` m under nought, in the stream's bed. `random` is for the timber.
  */
 export function buildDepthGauge(random: Random, bed = 0.1): THREE.Group {
@@ -740,5 +740,3 @@ export function buildNationalLimitSign(): THREE.Group {
   g.add(discs);
   return g;
 }
-
-/** The "Sheep on road" warning on a post, the same size. */
