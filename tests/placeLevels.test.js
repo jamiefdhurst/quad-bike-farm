@@ -32,7 +32,10 @@ const TIMES = {
   gale: { hour: 16, darkness: 0.2, wind: 1, month: 11, rain: 0.2 },
 };
 
-const quarry = [1, 3, 77, 1234, 9001].map((seed) => createQuarry(dealtLayout(LAYOUT, seed))).find((q) => q.pit.plant);
+// The pit's plant where it was first dealt (`was`), as the levels were recorded: one in the climb's way is moved now (after #1591), and its tin and the
+// cabin's door with it, which is a change of place and not of sound.
+const asFirstDealt = (q) => createQuarry({ ...LAYOUT, quarry: { ...LAYOUT.quarry, pit: { ...q.was.pit, was: undefined } } });
+const quarry = [1, 3, 77, 1234, 9001].map((seed) => asFirstDealt(createQuarry(dealtLayout(LAYOUT, seed)))).find((q) => q.pit.plant);
 const woods = createWoods(LAYOUT);
 const spots = villageSpots(LAYOUT, createBrook(LAYOUT));
 const places = villageSoundPlaces(spots);
