@@ -215,7 +215,7 @@ function pointAtTangent(road: Road, s: number): { tx: number, tz: number } {
 
 /**
  * The ford's concrete bed, laid in the road where its tarmac stops (`fordBed`) at the same height and camber, so the two meet edge to edge, with two rows of worn
- * setts let in across the joint at each end, and a band of dressed stone along each side (a low kerb of blocks, the way a ford is lined). The depth gauge and the
+ * setts let in along the joint at each end, and a band of dressed stone along each side (a low kerb of blocks, the way a ford is lined). The depth gauge and the
  * warning signs are with the other furniture. The water is the stream's own (hillProps.ts).
  */
 function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSample[]): void {
@@ -232,14 +232,16 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
   const wide = 2 * road.halfWidth + 0.6; // 0.3 m each side under the kerb
   const u = (o: number): number => o / wide + 0.5;
   // The road's own width on the road's own points across it, then the two edges out under the kerb, for as far as it runs.
-  const strips = [[-road.halfWidth, road.halfWidth, 5, 0], [-wide / 2, -road.halfWidth, 2, 1], [road.halfWidth, wide / 2, 2, 1]].flatMap(([a, b, cols, short]) =>
-    roadStrip(ctx, a, b, lift, mat, { from: on.from + short, to: on.to - short, uv: u(b) - u(a), uvFrom: u(a), cols, crown }));
+  const strips = [[-road.halfWidth, road.halfWidth, 5], [-wide / 2, -road.halfWidth, 2], [road.halfWidth, wide / 2, 2]].flatMap(([a, b, cols]) =>
+    roadStrip(ctx, a, b, lift, mat, { from: on.from, to: on.to, uv: u(b) - u(a), uvFrom: u(a), cols, crown }));
+  strips.slice(1).forEach((edge, i) => tapered(edge.geometry, i));
   const [bed] = strips;
   bed.geometry = mergeGeometries(strips.map((m) => m.geometry), false);
   bed.name = 'fordBed';
   group.add(bed);
   // The kerb: blocks 0.5 by 0.3 m and 0.22 m high, on each side, each a little different in length, partly sunk.
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
+  stoneTexture(random); // the wall's face the blocks once wore, still dealt so that nothing after it on the lane moves
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(streamFor('backLaneFordStone'), 'tooled'), roughness: 0.95 });
   const blocks: THREE.Matrix4[] = [];
   for (const side of [1, -1]) {
     for (let d = -5.4; d <= 5.4; d += 0.62) {
@@ -250,14 +252,14 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
       blocks.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, heights.heightAt(p.x, p.z) + 0.1, p.z), q, new THREE.Vector3(long, 0.26 + random() * 0.05, 0.3)));
     }
   }
-  // The setts: two rows across each end of the bed, worn nearly flush, from a stream of their own so the kerb and what comes after are dealt as they were.
+  // The setts: two rows across each end of the bed, all on the concrete so none of the tarmac is under them, worn nearly flush, from a stream of their own so the kerb and what comes after are dealt as they were.
   const own = streamFor('backLaneFordSetts');
   const long = 0.24;
-  for (const end of [on.from, on.to]) {
-    for (const row of [-0.5, 0.5]) {
-      const p = sidePoint(road, end + row * 0.13, 1, 0);
+  for (const [end, inward] of [[on.from, 1], [on.to, -1]]) {
+    for (const row of [0.5, 1.5]) {
+      const p = sidePoint(road, end + inward * row * 0.13, 1, 0);
       const ahead = new THREE.Vector3(p.tx, 0, p.tz);
-      for (let o = -road.halfWidth + long * (row > 0 ? 0.5 : 0.75); o < road.halfWidth - long / 4; o += long) {
+      for (let o = -road.halfWidth + long * (row > 1 ? 0.5 : 0.75); o < road.halfWidth - long / 4; o += long) {
         const [x, z] = [p.x - p.tz * o, p.z + p.tx * o];
         // Lying on the road: tipped with its fall both ways, its top a few millimetres proud.
         const y = (dx: number, dz: number): number => heights.heightAt(x + dx, z + dz);
@@ -274,6 +276,16 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
   lining.receiveShadow = true;
   lining.name = 'fordStone';
   group.add(lining);
+}
+
+/** An edge strip of the ford's bed (two points across it, `outer` the one at the outside) brought in to nothing at each end, so it has no corner standing out over the grass. */
+function tapered(geometry: THREE.BufferGeometry, outer: number): void {
+  for (const name of ['position', 'uv']) {
+    const a = geometry.getAttribute(name);
+    for (const row of [0, a.count / 2 - 1]) {
+      for (let k = 0; k < a.itemSize; k++) a.setComponent(row * 2 + outer, k, a.getComponent(row * 2 + 1 - outer, k));
+    }
+  }
 }
 
 /**
