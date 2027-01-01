@@ -1581,6 +1581,29 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
   return mat;
 }
 
+/** How nearly edge-on to you, as the cosine between a card's own face and the way you look at it, its first leaves go and its last. */
+export const CARD_EDGE = [0.05, 0.24] as const;
+/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. */
+function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
+  const prior = mat.onBeforeCompile;
+  const key = mat.customProgramCacheKey();
+  const [last, first] = CARD_EDGE;
+  mat.onBeforeCompile = (shader, renderer): void => {
+    prior.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#ifdef USE_MAP
+{
+  float cardFacing = abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition)));
+  float cardLeaf = 0.5 + 0.5 * sin(vMapUv.x * 97.0 + vMapUv.y * 31.0) * sin(vMapUv.y * 53.0 - vMapUv.x * 41.0);
+  float cardGone = mix(${(last + 0.03).toFixed(3)}, ${(first - 0.03).toFixed(3)}, cardLeaf);
+  diffuseColor.a *= smoothstep(cardGone - 0.03, cardGone + 0.03, cardFacing);
+}
+#endif
+#include <alphatest_fragment>`);
+  };
+  mat.customProgramCacheKey = (): string => `${key}|edgeOn`;
+  return mat;
+}
+
 /** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
 export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
 
@@ -1845,7 +1868,7 @@ let weedPage: THREE.MeshLambertMaterial | null = null;
 /** A weed's material: the second page's (`moorPlantMaterial`), where every kind's sprig is painted, one for every place's weeds so the page is drawn once. */
 export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
   void kind; // every kind is on the one page; a place still names its kind, so a kind could move page without a place changing
-  return (weedPage ??= moorPlantMaterial());
+  return (weedPage ??= fadesEdgeOn(moorPlantMaterial()));
 }
 
 /** A cowpat's section, [radius, height] from its rim, which goes on down into the ground, up over the folds it fell in to its dipped middle. */
