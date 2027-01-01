@@ -593,7 +593,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     let t = 0;
     for (const m of mouthsOf(r)) t = Math.max(t, 1 - smoothstep(-EDGE, EDGE, mouthOver(m, x, z)));
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return t;
-    const hard = r.mouth && besideKerb(r.mouth, x, z) ? r.halfWidth : r.hard; // no pavement there yet, only the kerb and the verge behind it (#2299)
+    const hard = mouthsOf(r).some((m) => besideKerb(m, x, z)) ? r.halfWidth : r.hard; // no pavement there yet, only the kerb and the verge behind it (#2299)
     const n = nearestOn(r, x, z, null, hard + EDGE);
     if (n) t = Math.max(t, 1 - smoothstep(hard - EDGE, hard + EDGE, n.d));
     const g = r.grid;
