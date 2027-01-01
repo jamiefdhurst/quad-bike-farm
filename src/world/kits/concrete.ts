@@ -134,8 +134,16 @@ function precast(random: () => number): Texture {
       ctx.fillStyle = g;
       ctx.fillRect(x, 0, 2 + random() * 5, h);
     }
-    ctx.fillStyle = 'rgba(70,92,56,0.3)'; // algae at the foot
-    ctx.fillRect(0, h - 14, w, 14);
+    // Algae: thickest at the foot and gone a third of the way up, in patches that climb higher in some places than others. Worked out, not drawn from `random`, so what comes after is dealt as it was.
+    for (let x = 0; x < w; x += 2) {
+      const turn = (x / w) * Math.PI * 2; // (a whole number of waves across, so it meets itself round the tile)
+      const climb = h * (0.25 + 0.06 * Math.sin(turn * 2 + 1) + 0.04 * Math.sin(turn * 5) + 0.03 * Math.sin(turn * 11 + 2));
+      for (let y = 0; y < climb; y += 2) {
+        const patch = 0.7 + 0.3 * Math.sin(turn * 7 + y * 0.31) * Math.sin(turn * 3 - y * 0.47 + 1);
+        ctx.fillStyle = `rgba(70,92,56,${(0.55 * (1 - y / climb) ** 1.2 * patch).toFixed(3)})`;
+        ctx.fillRect(x, h - y - 2, 2, 2);
+      }
+    }
     ctx.fillStyle = 'rgba(30,30,28,0.35)'; // the seam where the shutter was
     ctx.fillRect(0, h / 2, w, 1);
   });

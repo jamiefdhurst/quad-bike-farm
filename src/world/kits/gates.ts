@@ -76,7 +76,7 @@ export function chamferedPostGeometry(w: number, h: number, c = 0.025, tile = 0.
   const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: h, bevelEnabled: false, steps: 1 });
   geo.rotateX(-Math.PI / 2); // the extrusion's length, along +z, stands up the post
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, (1 - uv.getY(i)) / tile); // three.js runs a side's picture down from a metre along it, which put the foot's damp in a band part-way up (#1570)
   return geo;
 }
 
@@ -91,10 +91,13 @@ function bar(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, radial 
   return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 }
 
-/** The precast post: `h` out of the ground and `sink` into it, one tile of its texture up the post (its seam once, the green at its foot). Roles concrete, earth. */
+/** The precast post: `h` out of the ground and `sink` into it, one tile of its texture up the post from the ground (its seam once, the green at its foot). Roles concrete, earth. */
 function precastPost({ w = 0.3, h = 1.8, sink = 0.45 }: GatePostOpts = {}): GatePiece[] {
+  const shaft = chamferedPostGeometry(w, h + sink, 0.025, h + sink).translate(0, -sink, 0);
+  const [at, uv] = [shaft.getAttribute('position'), shaft.getAttribute('uv')];
+  for (let i = 0; i < uv.count; i++) uv.setY(i, at.getY(i) / h); // from the ground, as the damp is strongest there and not at the buried end
   return [
-    piece('concrete', chamferedPostGeometry(w, h + sink, 0.025, h + sink).translate(0, -sink, 0)),
+    piece('concrete', shaft),
     piece('concrete', new THREE.ConeGeometry(w * 0.72, 0.06, 4, 1).rotateY(Math.PI / 4).translate(0, h + 0.028, 0)), // the cap, weathered to shed the wet
     piece('earth', new THREE.CylinderGeometry(w * 0.9, w * 1.25, 0.08, 10).translate(0, 0.005, 0)),
   ];

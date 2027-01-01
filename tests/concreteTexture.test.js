@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { paintConcrete, paintSlabWear } from '../src/world/kits/concretePaint.ts';
 import { slabTileAt } from '../src/world/neighbourFarmProps.ts';
 import { createRandom } from '../src/core/random.ts';
+import { concreteTexture } from '../src/world/kits/concrete.ts';
+import { gatePostPieces } from '../src/world/kits/gates.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // No canvas in node, so a recording context stands in: the drawing is the list of calls with their arguments (and the fill and stroke styles set), which two
@@ -64,5 +66,44 @@ describe('the concrete texture (#912)', () => {
       expect(slabTileAt(i, j)).not.toBe(slabTileAt(i + 1, j));
       expect(slabTileAt(i, j)).not.toBe(slabTileAt(i, j + 1));
     }
+  });
+});
+
+describe('the damp on a precast post (#1570)', () => {
+  /** The algae as painted: each patch's place and strength, and how many random numbers the whole texture took. */
+  const algae = () => {
+    const spots = [];
+    let style = '';
+    const ctx = new Proxy({}, {
+      get: (_, k) => (k === 'fillRect' ? (x, y) => { const m = /^rgba\(70,92,56,([\d.]+)\)$/.exec(style); if (m) spots.push({ x, y, a: Number(m[1]) }); }
+        : k === 'createLinearGradient' ? () => ({ addColorStop: () => {} }) : () => {}),
+      set: (_, k, v) => (k === 'fillStyle' && (style = v), true),
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+    let drawn = 0;
+    const random = createRandom(5);
+    concreteTexture(() => (drawn++, random()), 'precast');
+    vi.unstubAllGlobals();
+    return { spots, drawn };
+  };
+
+  it('is strongest at the foot and fades out up the post, in patches and not at a line', () => {
+    const { spots } = algae();
+    const mean = (lo, hi) => { const l = spots.filter((s) => s.y >= lo && s.y < hi); return l.reduce((t, s) => t + s.a, 0) / Math.max(1, l.length); };
+    const rows = [[120, 128], [112, 120], [104, 112], [96, 104]].map(([lo, hi]) => mean(lo, hi));
+    for (let i = 1; i < rows.length; i++) expect(rows[i]).toBeLessThan(rows[i - 1]);
+    expect(Math.min(...spots.map((s) => s.y))).toBeGreaterThan(64);
+    for (const x of [0, 40, 90]) expect(spots.filter((s) => s.x === x).at(-1).a, `the top of the damp at ${x}`).toBeLessThan(0.06); // gone before it stops
+    expect(new Set(spots.filter((s) => s.y === 126).map((s) => s.a)).size).toBeGreaterThan(10);
+  });
+
+  it('takes as many random numbers as it did, so what is dealt after it is where it was', () => {
+    expect(algae().drawn).toBe(700 * 6 + 9 * 3 + 6 * 2);
+  });
+
+  it('sits at the ground on the post, not at knee height', () => {
+    const shaft = gatePostPieces('precast', { w: 0.3, h: 1.8, sink: 0.45 })[0].geo;
+    const [p, uv] = [shaft.getAttribute('position'), shaft.getAttribute('uv')];
+    for (let i = 0; i < p.count; i++) expect(uv.getY(i)).toBeCloseTo(p.getY(i) / 1.8, 5);
   });
 });
