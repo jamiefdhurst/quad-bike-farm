@@ -110,19 +110,39 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
   blade('blade', '#4f6a2c', '#6f8a3c', '#c2ab72', 'rgba(210,220,160,0.55)');
   blade('rush', '#2f4a22', '#3f5f2a', '#7c7a46', 'rgba(140,170,100,0.35)');
   blade('sedge', '#5f6e2a', '#90a04a', '#b8a35e', 'rgba(70,80,30,0.5)');
-  // The plume: a drooping panicle of buff and purple-brown spikelets, see-through between them.
+  // The reed's and the sedge's leaves over that, as they are close to (#1680): a reed's long streaks, pale and dark in turn, all its length, and a sedge's keel, a
+  // dark line with the leaf lit on one side of it and shaded on the other. From a count of their own, so every column after them is painted as it was.
+  for (let i = 0; i < 5; i++) {
+    const at = col('blade') + cw * (0.14 + i * 0.18);
+    g.fillStyle = i % 2 ? 'rgba(226,234,196,0.34)' : 'rgba(44,62,30,0.34)';
+    for (let k = 0; k < 4; k++) g.fillRect(at + ((k * 5 + i * 3) % 4) * 0.5, (h * ((k * 7 + i * 3) % 11)) / 12 - h * 0.1, 1.6, h * (0.3 + ((k * 3 + i) % 4) * 0.09));
+  }
+  g.fillStyle = 'rgba(40,52,16,0.26)';
+  g.fillRect(col('sedge'), 0, cw / 2, h);
+  g.fillStyle = 'rgba(232,238,170,0.2)';
+  g.fillRect(col('sedge') + cw / 2, 0, cw / 2, h);
+  g.fillStyle = 'rgba(48,58,20,0.7)';
+  g.fillRect(col('sedge') + cw / 2 - 1, 0, 2, h);
+  // The reed's plume (#1680): a nodding panicle of purple-brown spikelets off fine branches, paler where the silk shows, see-through between them.
   {
     const x0 = col('plume');
+    g.strokeStyle = '#6b5148';
+    g.lineWidth = 1;
+    for (let i = 0; i < 22; i++) { // the branches, each up and out from the stalk
+      const v = 0.04 + i * 0.037;
+      const reach = Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.12)) * cw * 0.4 * (i % 2 ? 1 : -1);
+      g.beginPath(); g.moveTo(x0 + cw / 2, h * (1 - v)); g.lineTo(x0 + cw / 2 + reach, h * (1 - Math.min(0.98, v + 0.13))); g.stroke();
+    }
     for (let i = 0; i < 420; i++) {
       const v = rnd();
-      const spread = (0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, v * 1.1))) * cw * 0.45;
+      const spread = (0.2 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.06))) * cw * 0.46;
       const x = x0 + cw / 2 + (rnd() - 0.5) * 2 * spread;
       const y = h * (1 - v);
-      const l = 110 + rnd() * 60;
-      g.fillStyle = rnd() < 0.3 ? `rgba(${l - 30},${l - 60},${l - 50},0.95)` : `rgba(${l + 40},${l + 20},${l - 20},0.95)`;
-      g.fillRect(x, y, 1.5, 4 + rnd() * 5);
+      const l = 78 + rnd() * 52;
+      g.fillStyle = rnd() < 0.3 ? `rgba(${l + 74},${l + 54},${l + 42},0.95)` : `rgba(${l + 24},${l - 8},${l - 2},0.95)`;
+      g.fillRect(x, y, 1.8, 4 + rnd() * 5);
     }
-    g.fillStyle = '#7a6a48';
+    g.fillStyle = '#6a5444';
     g.fillRect(x0 + cw / 2 - 1, 0, 2, h);
   }
   // The thistle's leaf: dark green, white-veined, with a ragged edge of spines (the rest of the column see-through).
@@ -1401,11 +1421,13 @@ function coloured(geo: THREE.BufferGeometry, hex: THREE.ColorRepresentation): TH
 /**
  * One textured strip: `segs` pieces from its foot at (x, 0, z) out along `yaw`, `len` long, `width` wide at its widest, rising at `lean` from upright and
  * bowing over by `droop` (0 straight, 1 its tip at its foot's height). `col` names the atlas column; `taper` 1 to a point, 0 the same width all along.
+ * `face` turns its flat about its own length, so a clump's stems don't all show their edge at once (#1680), and `fold` lifts its two edges by that share of
+ * its half-width, a leaf keeled down its middle, at twice the triangles. `root` carries its foot that far on down, so it is still in the ground where the ground bends away.
  */
 export function strip(
-  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff' }: {
+  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff', face = 0, fold = 0, root = 0 }: {
     x?: number, z?: number, y?: number, yaw?: number, len: number, width: number, lean?: number, droop?: number, segs?: number, col?: PlantColumn,
-    taper?: number, shade?: THREE.ColorRepresentation,
+    taper?: number, shade?: THREE.ColorRepresentation, face?: number, fold?: number, root?: number,
   },
 ): THREE.BufferGeometry {
   const [u0, u1] = columnSpan(col).map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
@@ -1420,15 +1442,18 @@ export function strip(
     const out = len * t * Math.sin(a);
     const up = len * t * Math.cos(a) - len * droop * t * t * 0.5;
     const w = (width / 2) * (taper ? 1 - t * taper * 0.92 : 1);
-    pts.push({ px: x + ca * out, py: y + Math.max(-0.02, up), pz: z + sa * out, sx: -sa * w, sz: ca * w, t });
+    pts.push({ px: x + ca * out, py: y + Math.max(-0.02, up), pz: z + sa * out, sx: -Math.sin(yaw + face) * w, sz: Math.cos(yaw + face) * w, t });
   }
+  if (root && pts[0]) pts[0].py -= root;
   for (let i = 0; i < segs; i++) {
     const a = pts[i];
     const b = pts[i + 1];
-    const quad = [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]] as const;
-    for (const [p, s] of quad) {
-      pos.push(p.px + p.sx * s, p.py, p.pz + p.sz * s);
-      uv.push(s < 0 ? u0 : u1, p.t);
+    for (const [l, r] of fold ? [[-1, 0], [0, 1]] as const : [[-1, 1]] as const) {
+      const quad = [[a, l], [a, r], [b, r], [a, l], [b, r], [b, l]] as const;
+      for (const [p, s] of quad) {
+        pos.push(p.px + p.sx * s, p.py + Math.abs(s) * fold * Math.hypot(p.sx, p.sz), p.pz + p.sz * s);
+        uv.push(u0 + ((u1 - u0) * (s + 1)) / 2, p.t);
+      }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -1442,21 +1467,23 @@ export function strip(
   return g;
 }
 
-/** A crossed pair of upright textured cards (the plume's or a seed head's), `h` tall and `w` wide, hanging from (x, y, z) and leaning by `bow`. */
-function cards(x: number, y: number, z: number, h: number, w: number, col: AtlasColumn, bow = 0, yaw = 0): THREE.BufferGeometry[] {
-  return [0, Math.PI / 2].map((turn) => strip({ x, y, z, yaw: yaw + turn, len: h, width: w, lean: bow, droop: 0.2, segs: 2, col, taper: 0.3 }));
-}
-
 const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
 
+/** How far each plant's stems go on into the ground under its foot, m: a bank bends under a clump, and its foot is one plane (#1680). Less for the ones that lean out from the foot. */
+export const PLANT_ROOT = { reed: 0.28, rush: 0.1, sedge: 0.06, tussock: 0.06 } as const;
+/** 0..1, a spread of numbers off one already dealt (#1680): what a plant's model has more of than it had takes none from its stream, or what is dealt after it would move. */
+const spread = (dealt: number, k: number): number => (((dealt * 7.13 + k * 0.618034) % 1) + 1) % 1;
+
 /**
- * A reed clump (common reed): `blades` flat streaked blades `height` m tall that bow over and brown at their tips, plumes on `seeds` of them and `dead`
- * bent straw stalks. Three heights are made by the props, so a drift is not one clump over and over.
+ * A reed clump (common reed, #1680): `blades` tall stiff stems `height` m tall, each with three long streaked leaves off it at different heights, turned
+ * about it and arching out, a purple-brown plume that carries on the end of the stem on `seeds` of them, and `dead` bent straw ones. Three heights are
+ * made by the props, so a drift is not one clump over and over.
  */
 export function reedModel(
   random: Random, { height = 1.6, blades = 14, seeds = 0.5, dead = 2 }: { height?: number, blades?: number, seeds?: number, dead?: number } = {},
 ): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
+  const green = ['#eef4ea', '#dfe9dc', '#fbf8e6']; // over the blade's own green: greyer, bluer and one going yellow
   for (let i = 0; i < blades; i++) {
     const isDead = i < dead;
     const h = height * (isDead ? 0.6 + random() * 0.25 : 0.75 + random() * 0.35);
@@ -1464,13 +1491,30 @@ export function reedModel(
     const r = random() * 0.16;
     const x = Math.cos(yaw) * r;
     const z = Math.sin(yaw) * r;
-    // The stem, and a leaf or two off it that bows out further.
-    parts.push(strip({ x, z, yaw, len: h, width: 0.022, lean: 0.04 + random() * 0.08, droop: isDead ? 0.5 + random() * 0.3 : 0.06, segs: 4, col: 'blade', taper: 0.6, shade: isDead ? '#d8c08a' : '#ffffff' }));
-    if (!isDead) parts.push(strip({ x, z, y: h * (0.25 + random() * 0.3), yaw: yaw + (random() - 0.5) * 1.5, len: h * 0.45, width: 0.03, lean: 0.4 + random() * 0.4, droop: 0.4 + random() * 0.4, segs: 4, col: 'blade' }));
-    if (!isDead && random() < seeds) {
-      const tipX = x + Math.cos(yaw) * h * 0.1;
-      const tipZ = z + Math.sin(yaw) * h * 0.1;
-      parts.push(...cards(tipX, h * 0.92, tipZ, 0.26 + random() * 0.08, 0.09, 'plume', 0.3, yaw));
+    const lean = 0.04 + random() * 0.08;
+    const droop = isDead ? 0.5 + random() * 0.3 : 0.06;
+    const shade = isDead ? '#d8c08a' : green[i % 3];
+    const face = spread(yaw, 0) * Math.PI;
+    const onStem = (t: number): { x: number, y: number, z: number } => {
+      const at = alongStrip(h, lean, droop, 2, t);
+      return { x: x + Math.cos(yaw) * at.out, y: at.up, z: z + Math.sin(yaw) * at.out };
+    };
+    parts.push(strip({ x, z, yaw, len: h, width: 0.02, lean, droop, segs: 2, col: 'blade', taper: 0.55, shade, face, root: PLANT_ROOT.reed }));
+    if (isDead) {
+      parts.push(strip({ ...onStem(0.5), yaw: yaw + 2 + spread(yaw, 1) * 2, len: h * 0.4, width: 0.026, lean: 1 + spread(yaw, 2) * 0.6, droop: 0.7, segs: 2, col: 'blade', shade }));
+      continue;
+    }
+    const [low, turn, out, arch] = [random(), random(), random(), random()];
+    for (let k = 0; k < 3; k++) { // one leaf above another, each round the far side of the stem from the last
+      const t = 0.22 + low * 0.1 + k * 0.23;
+      parts.push(strip({
+        ...onStem(t), yaw: yaw + (turn - 0.5) * 1.5 + k * 2.6, len: h * (0.42 - k * 0.05), width: 0.036 - k * 0.004, lean: 0.35 + spread(out, k) * 0.45, droop: 0.35 + spread(arch, k) * 0.5,
+        segs: 2, col: 'blade', taper: 0.9, shade,
+      }));
+    }
+    if (random() < seeds) { // from just under the stem's end, the way the end is going and nodding over, two cards crossed on the one line
+      const plume = { ...onStem(0.94), yaw, len: 0.26 + random() * 0.08, width: 0.1, lean: lean + droop * 1.6 + 0.08, droop: 0.28, segs: 2, col: 'plume', taper: 0.35 } as const;
+      parts.push(strip(plume), strip({ ...plume, face: Math.PI / 2 }));
     }
   }
   return merge(parts);
@@ -1490,9 +1534,10 @@ function alongStrip(len: number, lean: number, droop: number, segs: number, t: n
 }
 
 /**
- * A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, a few with a brown flower cluster near the top on one side.
- * `onStem` (the Moor's, #1430) sets each cluster on the stem itself, 70 to 85% of the way up, a small cluster of crossed brown cards round it, the
- * stem drawn thick enough there to carry it, so no tuft floats beside a stem too thin to draw.
+ * A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, some with a brown flower cluster on the stem itself a little below
+ * its tip, a small cluster of crossed brown cards round it, the stem drawn thick enough there to carry it, so no tuft floats beside a stem too thin to
+ * draw. `onStem` is the Moor's (#1430). The river's and the pit's (#1680) is thicker at the heart, two more stems for each that flowers, with every
+ * stem's flat turned its own way.
  */
 export function rushModel(
   random: Random, { height = 0.95, stems = 40, onStem = false }: { height?: number, stems?: number, onStem?: boolean } = {},
@@ -1505,31 +1550,35 @@ export function rushModel(
     const x = Math.cos(yaw) * random() * 0.12;
     const z = Math.sin(yaw) * random() * 0.12;
     const droop = 0.08 + random() * 0.15;
-    const flowers = onStem && random() < 1 / 3; // decided first, as a stem that flowers is drawn thick enough to carry its tuft
-    parts.push(strip({ x, z, yaw, len: h, width: flowers ? 0.026 : 0.017, lean, droop, segs: 3, col: 'rush', taper: flowers ? 0.45 : 0.85 }));
-    if (flowers) { // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
-      const at = alongStrip(h, lean, droop, 3, 0.7 + random() * 0.15);
-      const shade = ['#7e613b', '#725836', '#86673f'][Math.floor(random() * 3)]; // lighter and yellower than the #6b4a2a it shows, as the light on it reddens and darkens it
-      const tuft = [0, 1, 2].map((k) => strip({
-        x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022, yaw: yaw + (k * Math.PI) / 3, len: 0.045, width: 0.03, lean: lean * 0.5, droop: 0, segs: 1, col: 'white', taper: 0.5, shade,
-      }));
-      parts.push(leanNormalsUp(merge(tuft), 1)); // three crossed cards round the stem, lit as a lump, not edge-on slivers
-    } else if (!onStem && random() < 0.3) {
-      const t = 0.7;
-      const head = new THREE.IcosahedronGeometry(0.022, 0).scale(1, 1.6, 1);
-      head.translate(x + Math.cos(yaw) * h * t * Math.sin(lean + 0.1) + 0.012, h * t, z + Math.sin(yaw) * h * t * Math.sin(lean + 0.1));
-      parts.push(coloured(head, ['#6b4a2a', '#7d5a33', '#5a3d22'][Math.floor(random() * 3)]));
+    const flowers = random() < (onStem ? 1 / 3 : 0.3); // decided first, as a stem that flowers is drawn thick enough to carry its tuft
+    const face = onStem ? 0 : spread(yaw, 0) * Math.PI;
+    parts.push(strip({ x, z, yaw, len: h, width: flowers ? 0.026 : 0.017, lean, droop, segs: 3, col: 'rush', taper: flowers ? 0.45 : 0.85, face, root: onStem ? 0 : PLANT_ROOT.rush }));
+    if (!flowers) continue;
+    const at = alongStrip(h, lean, droop, 3, onStem ? 0.7 + random() * 0.15 : 0.76 + spread(yaw, 1) * 0.12); // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
+    const shade = ['#7e613b', '#725836', '#86673f'][Math.floor(random() * 3)]; // lighter and yellower than the #6b4a2a it shows, as the light on it reddens and darkens it
+    const size = onStem ? 1 : 1.25;
+    const tuft = [0, 1, 2].map((k) => strip({
+      x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022 * size, yaw: yaw + (k * Math.PI) / 3, len: 0.045 * size, width: 0.03 * size, lean: lean * 0.5, droop: 0, segs: 1, col: 'white', taper: 0.5, shade,
+    }));
+    parts.push(leanNormalsUp(merge(tuft), 1)); // three crossed cards round the stem, lit as a lump, not edge-on slivers
+    for (let k = 0; !onStem && k < 2; k++) { // the young ones, upright in the middle of it
+      const way = yaw + 2 + k * 2.3;
+      parts.push(strip({ x: -x * (0.3 + k * 0.5), z: -z * (0.3 + k * 0.5), yaw: way, len: height * (0.68 + spread(yaw, 3 + k) * 0.34), width: 0.016, lean: 0.03 + spread(yaw, 5 + k) * 0.1, droop: 0.05, segs: 3, col: 'rush', taper: 0.8, face: spread(yaw, 7 + k) * Math.PI, root: PLANT_ROOT.rush }));
     }
   }
   return merge(parts);
 }
 
-/** A sedge: arching yellow-green blades from a tight base and two or three stalks each with a drooping dark spike. */
+/** A sedge (#1680): a fountain of long arching yellow-green leaves from a tight base, every other one keeled down its middle, the inner ones standing up before they arch, and two or three stalks each with a drooping dark spike. */
 export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { height?: number, blades?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < blades; i++) {
     const yaw = (i / blades) * Math.PI * 2 + random() * 0.6;
-    parts.push(strip({ yaw, len: height * (0.7 + random() * 0.5), width: 0.036, lean: 0.25 + random() * 0.35, droop: 0.55 + random() * 0.4, segs: 5, col: 'sedge' }));
+    const len = height * (0.7 + random() * 0.5);
+    const [lean, droop] = [random(), random()];
+    const inner = i % 4 === 1; // from the heart, more upright, so the fountain has a middle
+    const leaf = { x: Math.cos(yaw) * 0.03, z: Math.sin(yaw) * 0.03, yaw, len: inner ? len * 1.1 : len, lean: (inner ? 0.06 : 0.22) + lean * 0.35, droop: (inner ? 0.35 : 0.55) + droop * 0.4, root: PLANT_ROOT.sedge, col: 'sedge', shade: ['#ffffff', '#f4f0d0', '#e6f0d2'][i % 3] } as const;
+    parts.push(strip(i % 2 ? { ...leaf, width: 0.04, segs: 3, fold: 0.7 } : { ...leaf, width: 0.03, segs: 4, face: (spread(yaw, 0) - 0.5) * 0.9 }));
   }
   const n = 2 + Math.floor(random() * 2);
   for (let i = 0; i < n; i++) {
@@ -1552,7 +1601,7 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
  * a raised `base`, is `raisedTussock`: fine blades (`width`) in a dome over `straw` dead ones.
  */
 export function tussockModel(
-  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean } = {},
+  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false, root = 0 }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean, root?: number } = {},
 ): THREE.BufferGeometry {
   if (base) return raisedTussock(random, { height, blades, width, straw });
   const parts: THREE.BufferGeometry[] = [];
@@ -1560,7 +1609,7 @@ export function tussockModel(
     const yaw = random() * Math.PI * 2;
     const r = random() * 0.2;
     const old = random() < 0.3;
-    parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len: height * (0.6 + random() * 0.6) * (1 - r * 1.5), width, lean: 0.12 + r * 2, droop: 0.15 + random() * 0.3, segs: 3, col: 'sedge', shade: old ? '#d9c690' : '#c8d8a0' }));
+    parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len: height * (0.6 + random() * 0.6) * (1 - r * 1.5), width, lean: 0.12 + r * 2, droop: 0.15 + random() * 0.3, segs: 3, col: 'sedge', shade: old ? '#d9c690' : '#c8d8a0', root }));
   }
   for (let i = 0; i < straw; i++) { // last year's blades, dead and bleached, flopped over every which way and tangled round the foot, not spokes
     const yaw = random() * TAU;

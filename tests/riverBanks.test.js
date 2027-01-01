@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
@@ -6,6 +7,11 @@ import { riversidePlaces, waterEdge, fenceStretches } from '../src/world/riverPl
 import { roadNetwork } from '../src/world/roads.ts';
 import { waterSections, waterStrips, drawnGround, drawnEdge, foamStrips, thinned } from '../src/world/riverWater.ts';
 import { riffleFoam } from '../src/world/riverPlaces.ts';
+import { createRiver } from '../src/world/river.ts';
+import { streamFor } from '../src/world/propStreams.ts';
+import { footCorners, seatOnSlope } from '../src/world/plantSeat.ts';
+import { PLANT_FOOT } from '../src/world/riverProps.ts';
+import { PLANT_ROOT } from '../src/world/kits/nature.ts';
 
 // The river's banks shaped from its bends, and the brook's past Brook Meadow (#999): a gravel bar inside each bend, a cut bank outside, rushes and sedge at
 // the wet edges, a field that comes back to the land's own lie, drinking places a cow walks down to, and the brook's reeds and stock fence to the lane.
@@ -265,5 +271,45 @@ describe('the gravel bars (#1678)', () => {
     expect(places.barTufts.length).toBeGreaterThan(20);
     for (const p of [...places.barStones, ...places.barTufts]) expect(brook.barAt(p.x, p.z), `${p.x}, ${p.z}`).toBeGreaterThan(0.1);
     for (const p of places.barTufts) expect(heights.heightAt(p.x, p.z), `${p.x}, ${p.z}`).toBeGreaterThan(surface(p.x) + 0.05);
+  });
+});
+
+describe('the plants stand on the ground (#1680)', () => {
+  const ground = drawnGround(heights.heightAt);
+  const reeds = [...createRiver(LAYOUT, brook).reeds(streamFor('riverReeds')), ...places.brookReeds].map((p) => ({ s: 1.5, yaw: 0, ...p }));
+  const all = [
+    ['reeds', reeds, PLANT_FOOT.reeds, PLANT_ROOT.reed], ['rushes', [...places.rushes, ...places.bankRushes], PLANT_FOOT.rushes, PLANT_ROOT.rush], ['sedge', [...places.sedge, ...places.bankSedge], PLANT_FOOT.sedge, PLANT_ROOT.sedge],
+    ['tussocks', [...places.tussocks, ...places.barTufts], PLANT_FOOT.tussocks, PLANT_ROOT.tussock], ['thistles', places.thistles, PLANT_FOOT.weeds, 0.02], ['docks', places.docks, PLANT_FOOT.weeds, 0.02],
+  ];
+  /** How far the plant's foot stands over the drawn ground at each corner of its footprint. */
+  const clear = (p, reach) => {
+    const m = seatOnSlope(ground, { ...p, reach });
+    return footCorners(ground, p.x, p.z, reach * p.s).map((c) => {
+      const inverse = new THREE.Matrix4().makeRotationY(-p.yaw); // the model's own corner that stands over this one
+      const at = new THREE.Vector3(c.dx / p.s, 0, c.dz / p.s).applyMatrix4(inverse).applyMatrix4(m);
+      expect(Math.hypot(at.x - p.x - c.dx, at.z - p.z - c.dz)).toBeLessThan(1e-6);
+      return at.y - c.y;
+    });
+  };
+  it.each(all)('has no foot of the %s under the ground at any corner, on any slope, nor one in fifty with a corner clear of it by more than its stems go on down', (name, list, reach, root) => {
+    expect(list.length).toBeGreaterThan(100);
+    let hung = 0;
+    for (const p of list) {
+      const off = clear(p, reach);
+      expect(Math.min(...off), `${p.x}, ${p.z}`).toBeGreaterThan(-1e-6);
+      if (Math.max(...off) > root * p.s * 0.8) hung++;
+    }
+    expect(hung / list.length, name).toBeLessThan(0.02);
+  });
+  it('was sunk before: set level at the height under its middle, one in ten of the rushes had a corner over 0.2 m down', () => {
+    const sunk = places.rushes.filter((p) => Math.max(...footCorners(ground, p.x, p.z, PLANT_FOOT.rushes * p.s).map((c) => c.y)) - heights.heightAt(p.x, p.z) + 0.02 > 0.2);
+    expect(sunk.length).toBeGreaterThan(places.rushes.length * 0.1);
+  });
+  it('keeps its stems upright and where they were: only the height of each changes', () => {
+    const p = { x: 3, z: 7, yaw: 1.1, s: 1.2 };
+    const m = seatOnSlope((x) => x * 0.8, { ...p, reach: 0.16 });
+    const [foot, top] = [new THREE.Vector3(0.1, 0, 0.05).applyMatrix4(m), new THREE.Vector3(0.1, 1, 0.05).applyMatrix4(m)];
+    expect([top.x - foot.x, top.y - foot.y, top.z - foot.z].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0, 1.2, 0]);
+    expect(foot.y).toBeCloseTo(foot.x * 0.8, 6);
   });
 });

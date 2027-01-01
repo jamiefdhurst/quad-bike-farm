@@ -87,6 +87,29 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
   });
 }
 
+/**
+ * And over the steep water above the crossing (#1675), where the pasture's stream is let down to the head pool: 1.7 m in 16 m, drawn as smooth as the pool, so
+ * from the crossing the river seemed to start at it. One run, every half metre where the surface falls over 4 cm a metre, showing the more the steeper it falls.
+ */
+export function leadFoam(brook: Brook | null | undefined, heightAt: (x: number, z: number) => number): FoamSection[] {
+  const pool = brook?.steps?.from;
+  if (!brook || pool === undefined) return [];
+  const level = (x: number): number => heightAt(x, brook.zAt(x)) + brook.waterDepthAt(x);
+  const run: FoamSection[] = [];
+  for (let x = pool + 2; x >= brook.minX + 4; x -= 0.5) { // up from the pool, as far as it goes on falling
+    const fall = (level(x - 0.75) - level(x + 0.75)) / 1.5;
+    if (fall < 0.04) {
+      if (run.length) break;
+      continue;
+    }
+    const half = (side: number): number => Math.max(0.2, waterEdge(brook, x, side) - 0.15);
+    run.unshift({ x, z: brook.zAt(x), hn: half(-1), hs: half(1), y: level(x) + 0.015, a: 0.85 * ease(0.03, 0.12, fall) });
+  }
+  const [first, last] = [run[0], run.at(-1)];
+  if (first && last) first.a = last.a = 0;
+  return run;
+}
+
 /** 0..1, smooth and the same every time, for ragged edges and bare patches: patches a metre or two across. */
 const patchy = (x: number, z: number): number => 0.5 + 0.22 * Math.sin(x * 2.1 + z * 1.3) + 0.16 * Math.sin(x * 4.7 - z * 3.1 + 1.7) + 0.12 * Math.sin(x * 9.3 + z * 7.9 + 0.6);
 const ease = (a: number, b: number, v: number): number => {

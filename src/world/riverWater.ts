@@ -22,6 +22,7 @@ export const RIVER_WATER = {
   sample: 0.25, // m along the line between the places the edge is found
   widen: 0.5, // m either way the widest edge is taken, so the curve never cuts a corner off the water
   smooth: 0.7, // m, how far the curve is smoothed along the line
+  bend: 0.01, // m the surface may stand off the straight line between two sections before another goes between them, or the water creases at the lip of a riffle
   step: 0.24, // m the edge may move between two sections before another goes between them
   offs: [0, 0.5, 1.1, 2, 3.2], // m in from the edge across the river, where how much shows is set
   brookOffs: [0, 0.5], // and across the brook past it
@@ -110,7 +111,7 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
     };
     return { x, z, y, shade: waterShade(brook, x), hn, hs, n: offs.map((o) => shows(-1, hn, o)), s: offs.map((o) => shows(1, hs, o)), offs, mid: underAt(x) || !brook.banks ? 1 : smoothstep(0, W.clear, y - ground(x, z)) };
   };
-  const moves = (a: WaterSection, b: WaterSection): boolean => Math.max(Math.abs(a.z - a.hn - b.z + b.hn), Math.abs(a.z + a.hs - b.z - b.hs)) > W.step;
+  const moves = (a: WaterSection, b: WaterSection): boolean => Math.abs(levelAt((a.x + b.x) / 2) - (a.y + b.y) / 2) > W.bend || Math.max(Math.abs(a.z - a.hn - b.z + b.hn), Math.abs(a.z + a.hs - b.z - b.hs)) > W.step;
   const runs: WaterSection[][] = [];
   let run: WaterSection[] = [];
   const close = (): void => {
@@ -143,6 +144,15 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
   }
   close();
   return runs;
+}
+
+/** The pasture's stream's last sections brought over `reach` m onto the brook's first, so the two are one water at the hedge: the same middle, edges and level (#1675). */
+export function joinedOnto<C extends { x: number; z: number; half: number; y: number }>(run: readonly C[], on: WaterSection | undefined, reach = 6): Array<C & { hn: number; hs: number }> {
+  return run.map((c) => {
+    const t = on ? smoothstep(on.x - reach, on.x, c.x) : 0;
+    const to = (from: number, end: number | undefined): number => from + ((end ?? from) - from) * t;
+    return { ...c, z: to(c.z, on?.z), y: to(c.y, on?.y), hn: to(c.half, on?.hn), hs: to(c.half, on?.hs) };
+  });
 }
 
 /** A run with only a section every `every` m and both its ends, for water far off. */

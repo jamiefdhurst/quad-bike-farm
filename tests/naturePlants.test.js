@@ -4,8 +4,9 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
 import { riversidePlaces, RIVERSIDE_COUNTS } from '../src/world/riverPlaces.ts';
 import { ATLAS, ATLAS_WIDTH, LEAF_SPRAYS, leafCrown, twigSprays, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/kits/nature.ts';
-import { frondGeometry } from '../src/world/hillProps.ts';
-import { seeded } from '../src/world/propStreams.ts';
+import { frondGeometry, OLD_POND_REED_DRAWS, POND_REED } from '../src/world/hillProps.ts';
+import { OLD_WEED_DRAWS } from '../src/world/riverProps.ts';
+import { seeded, streamFor } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 
@@ -209,5 +210,70 @@ describe('Brook Meadow\'s grazing (#999)', () => {
     expect(fence).toBeDefined();
     expect(fence.userData.count.posts).toBeGreaterThan(50);
     expect(fence.userData.count.spans).toBeGreaterThan(60);
+  });
+});
+
+describe('the reed, the rush and the sedge as the real plants (#1680)', () => {
+  const verts = (geo, pick) => Array.from({ length: geo.attributes.position.count }, (_, i) => i).filter(pick).map((i) => new THREE.Vector3().fromBufferAttribute(geo.attributes.position, i));
+  const inCol = (geo, col) => (i) => geo.attributes.uv.getX(i) >= ATLAS[col][0] && geo.attributes.uv.getX(i) <= ATLAS[col][1];
+  /** How far a point is from the nearest of a model's triangles. */
+  const gap = (at, points) => {
+    const t = new THREE.Triangle();
+    const near = new THREE.Vector3();
+    let best = Infinity;
+    for (let i = 0; i + 2 < points.length; i += 3) best = Math.min(best, t.set(points[i], points[i + 1], points[i + 2]).closestPointToPoint(at, near).distanceTo(at));
+    return best;
+  };
+  it('carries every plume on the end of a stem and every rush\'s flowers on a stem, whatever the seed', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const reed = reedModel(seeded(seed));
+      const plumes = verts(reed, inCol(reed, 'plume'));
+      const stems = verts(reed, inCol(reed, 'blade'));
+      expect(plumes.length % 12).toBe(0);
+      for (let i = 0; i < plumes.length; i += 12) expect(gap(plumes[i].clone().lerp(plumes[i + 1], 0.5), stems), `reed ${seed}`).toBeLessThan(0.008); // the middle of a card's foot
+      const rush = rushModel(seeded(seed));
+      const tufts = verts(rush, inCol(rush, 'white'));
+      const green = verts(rush, inCol(rush, 'rush'));
+      expect(tufts.length).toBeGreaterThan(0);
+      for (let i = 0; i < tufts.length; i += 18) { // three cards of six points round the one place
+        const mid = tufts.slice(i, i + 18).reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(18);
+        expect(gap(mid, green), `rush ${seed}`).toBeLessThan(0.012);
+      }
+    }
+  });
+  it('takes as many numbers as it did and no more triangles, so nothing dealt after one moves and the pit\'s view costs no more', () => {
+    const made = (make) => Array.from({ length: 6 }, (_, k) => {
+      const r = seeded(k + 1);
+      let n = 0;
+      return [tris(make(() => (n++, r()))), n];
+    });
+    const was = { reed: [[256, 124], [256, 124], [240, 122], [256, 124], [272, 126], [264, 125]], rush: [[460, 291], [460, 291], [560, 296], [440, 290], [540, 295], [460, 291]], sedge: [[278, 87], [278, 87], [252, 85], [252, 85], [252, 85], [278, 87]] }; // main's before #1680
+    for (const [k, make] of Object.entries({ reed: reedModel, rush: rushModel, sedge: sedgeModel })) {
+      made(make).forEach(([t, n], i) => {
+        expect(n, `${k} ${i + 1}'s numbers`).toBe(was[k][i][1]);
+        expect(t, `${k} ${i + 1}'s triangles`).toBeLessThanOrEqual(was[k][i][0]);
+      });
+    }
+  });
+  it('leaves the Moor\'s rush as it was', () => {
+    const geo = rushModel(seeded(5), { height: 0.8, stems: 28, onStem: true });
+    const hash = (a) => Array.from(a, (v) => v.toFixed(5)).join(',').split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+    expect(['position', 'color', 'uv', 'normal'].map((k) => hash(geo.attributes[k].array).toString(16))).toEqual(['794684c9', 'ee0417ab', '8da1ab67', '4e101fb1']);
+  });
+  it('draws a pond\'s reeds from the same model in no more triangles than its plain fronds plus a plume, and takes the numbers they took', () => {
+    let n = 0;
+    const fronds = frondGeometry(() => (n++, 0.5), 6, 1.3, 0.035, 0.12);
+    expect(n).toBe(OLD_POND_REED_DRAWS);
+    const reed = reedModel(streamFor('pondReeds'), POND_REED);
+    expect(inColumn(reed, 'blade')).toBeGreaterThan(0.5);
+    expect(tris(reed)).toBeLessThanOrEqual(tris(fronds) + 8);
+  });
+  it('takes the numbers the meadow\'s old thistle and dock took, so the tints after them are as they were', () => {
+    const r = streamFor('riversideModels');
+    let n = 0;
+    const count = () => (n++, r());
+    const took = (make) => { const from = n; make(count); return n - from; };
+    for (const make of [rushModel, sedgeModel, tussockModel]) make(count);
+    expect({ thistle: took(thistleModel), dock: took(dockModel) }).toEqual(OLD_WEED_DRAWS);
   });
 });

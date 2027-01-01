@@ -14,20 +14,27 @@ import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { snowPlant } from './snowCoat.ts';
+import { seatOnSlope } from './plantSeat.ts';
+import { drawnGround } from './riverWater.ts';
 import { buildCrossingPosts, footSilt, CROSSING_POST, type CrossingPost } from './riverCrossing.ts';
 import { buildRiverBars, pebblesUnder } from './riverBars.ts';
 import { Parts } from './parts.ts';
-import { streamFor } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { RiversidePlaces, RiversidePlant } from './riverPlaces.ts';
+
+/** What the meadow's thistle and dock took from `riversideModels` before they came from the weed kit (#1680): still taken, so every tint after them is as it was. */
+export const OLD_WEED_DRAWS = { thistle: 28, dock: 102 } as const;
+/** How far a plant's foot reaches from its middle at its own size, m, for the ground it is seated on (`seatOnSlope`). */
+export const PLANT_FOOT = { reeds: 0.16, rushes: 0.12, sedge: 0.1, tussocks: 0.2, weeds: 0.15, dung: 0.2 } as const;
 
 /** Where the brook's stock fence is cut into stretches culled on their own, as the x each runs up to. */
 const BROOK_FENCE_CUTS = [200, 300, Infinity];
@@ -241,28 +248,35 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
  */
 function buildRiversideCover(
   { scene, layout, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
-  posts: readonly CrossingPost[],
+  posts: readonly CrossingPost[], ground: (x: number, z: number) => number,
 ): void {
   const random = streamFor('riversideModels');
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   const [rush, blades, own] = [rushModel(random), sedgeModel(random), streamFor('brookBankModels')]; // the drifts past the village are tinted from their own stream (#1535)
   const bars = streamFor('riverBarTufts');
+  const weeds = streamFor('riversideWeeds');
+  const foot = PLANT_FOOT;
+  const old = (kind: keyof typeof OLD_WEED_DRAWS): THREE.BufferGeometry => {
+    skipDraws(random, OLD_WEED_DRAWS[kind]);
+    return weedModel(kind, weeds);
+  };
   const kinds: [string, THREE.BufferGeometry, RiversidePlant[], () => THREE.Color, number][] = [
-    ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), 0.02],
-    ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), 0.02],
-    ['meadowTussocks', tussockModel(random), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), 0.02],
-    ['thistles', thistleModel(random), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.8 + random() * 0.15), 0.01],
-    ['docks', dockModel(random), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.75 + random() * 0.2), 0.01],
-    ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), 0.005],
-    ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), 0.04],
-    ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), 0.05],
-    ['barTufts', tussockModel(bars), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), 0.02], // on the gravel bars (#1678)
+    ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), foot.rushes],
+    ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), foot.sedge],
+    ['meadowTussocks', tussockModel(random, { root: PLANT_ROOT.tussock }), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), foot.tussocks],
+    ['thistles', old('thistle'), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.84 + random() * 0.15), foot.weeds], // the weed kit's (#1422), on its own page
+    ['docks', old('dock'), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.79 + random() * 0.2), foot.weeds],
+    ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), foot.dung],
+    ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), foot.rushes],
+    ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), foot.sedge],
+    ['barTufts', tussockModel(bars, { root: PLANT_ROOT.tussock }), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), foot.tussocks], // on the gravel bars (#1678)
   ];
   const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
-  for (const [name, geo, spots, colour, sink] of kinds) {
+  const made: Record<string, THREE.Material> = { cowpats: solid, thistles: weedMaterial('thistle'), docks: weedMaterial('dock') };
+  for (const [name, geo, spots, colour, reach] of kinds) {
     if (!spots.length) continue;
-    const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
-    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: name === 'cowpats' ? solid : material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    const matrices = spots.map((p) => seatOnSlope(ground, { x: p.x, z: p.z, yaw: p.yaw, s: p.s, tall: p.s * (0.85 + ((p.x * 7.3) % 0.3)), reach, sink: name === 'cowpats' ? 0.005 : 0 }));
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: made[name] ?? material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   // The river's cobbles (#1679): the crossing's loose stones half sunk in the bed and the landings, the gravel bars' (#1678) and the silt at the posts' feet, in
   // three shapes, a draw call each whatever there is of them. The crossing's draw two numbers each, as they did when they were plain lumps.
@@ -437,11 +451,13 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const reedRandom = places ? streamFor('riverReeds') : random;
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   const reedTint = () => (places ? tint(0.2 + reedRandom() * 0.05, 0.1 + reedRandom() * 0.15, 0.78 + reedRandom() * 0.17) : tint(0.2 + reedRandom() * 0.04, 0.2 + reedRandom() * 0.15, 0.5 + reedRandom() * 0.2));
+  const ground = drawnGround((x, z) => heights.heightAt(x, z));
   const reeds: { x: number, z: number, kind?: string, s?: number, yaw?: number }[] = [...river.reeds(reedRandom), ...(places?.brookReeds ?? [])];
   for (const r of reeds) {
     const set = reedSets[r.kind === 'bank' ? 'rush' : r.kind === 'shallow' ? (reedRandom() < 0.5 ? 'tall' : 'mid') : r.kind === 'tall' ? 'tall' : 'mid'] ?? reedSets.mid;
     const s = r.s ?? 0.8 + reedRandom() * 0.7;
-    set.matrices.push(matrixAt(r.x, heights.heightAt(r.x, r.z) - 0.05, r.z, r.yaw ?? reedRandom() * 6.28, s, s * (0.8 + reedRandom() * 0.5), s));
+    const [yaw, tall] = [r.yaw ?? reedRandom() * 6.28, s * (0.8 + reedRandom() * 0.5)];
+    set.matrices.push(places ? seatOnSlope(ground, { x: r.x, z: r.z, yaw, s, tall, reach: PLANT_FOOT.reeds }) : matrixAt(r.x, heights.heightAt(r.x, r.z) - 0.05, r.z, yaw, s, tall, s));
     set.colors.push(reedTint());
   }
   const reedMaterial = plants ?? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -450,7 +466,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     const geo = places ? reedModel(reedRandom, kinds[k]) : reedGeometry(random, kinds[k]);
     scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: reedMaterial }, set.matrices, { colors: set.colors, name: `reeds-${k}`, tileSize: places ? MODEL_TILE : undefined }), 'roughDistance'));
   }
-  if (places && plants) buildRiversideCover(c, places, plants, posts);
+  if (places && plants) buildRiversideCover(c, places, plants, posts, ground);
 
   // Willows in groups along both banks, a pollard among every few, and a big old crack willow beside the farm bridge's place; they lean in the wind.
   const willow = willowGeometry(random);

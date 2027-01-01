@@ -3,7 +3,9 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { createRiver } from '../src/world/river.ts';
-import { waterEdge } from '../src/world/riverPlaces.ts';
+import { leadFoam, waterEdge } from '../src/world/riverPlaces.ts';
+import { drawnGround, joinedOnto, waterSections } from '../src/world/riverWater.ts';
+import { createHill } from '../src/world/hill.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { deepWaterGulp, stepWater, waterGulp } from '../src/engine/water.ts';
 import { DEFAULT_STREAM_PARAMS } from '../src/world/streamLevel.ts';
@@ -243,6 +245,66 @@ describe('the drinking places, with pools and riffles (#1000)', () => {
       expect(water(d.x), `drink at ${d.x.toFixed(0)}`).toBeGreaterThan(0.3);
       const edge = waterEdge(brook, d.x, d.side);
       expect(edge, `drink at ${d.x.toFixed(0)}`).toBeGreaterThan(1);
+    }
+  });
+});
+
+describe('the water above the crossing (#1675)', () => {
+  const runs = waterSections(brook, heights.heightAt);
+  const hill = createHill(LAYOUT);
+  const cross = brook.crossing().x;
+
+  it('stands over 0.04 m deep at every metre from the pasture\'s hedge to the crossing, as it is drawn and as a wheel finds it', () => {
+    const ground = drawnGround(heights.heightAt);
+    const river = runs.find((r) => r[0].x < cross);
+    for (let x = brook.minX; x <= cross; x += 1) {
+      expect(water(x), `x ${x}`).toBeGreaterThan(0.04);
+      if (x < river[0].x) continue;
+      const c = river.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+      expect(c.y - ground(c.x, c.z), `drawn at ${x}`).toBeGreaterThan(0.04);
+      // And over most of its width, so its banks don't cover it, in one run with no gap.
+      const over = Array.from({ length: 21 }, (_, i) => c.y - ground(c.x, c.z - c.hn + ((c.hn + c.hs) * i) / 20)).filter((d) => d > 0.04);
+      expect(over.length, `width at ${x}`).toBeGreaterThanOrEqual(15);
+    }
+    expect(river.at(-1).x).toBeGreaterThan(cross);
+    for (let i = 1; river[i].x <= cross; i++) expect(river[i].x - river[i - 1].x).toBeLessThanOrEqual(1);
+  });
+
+  it('runs on from the pasture\'s stream at the hedge with no step in its middle, its edges or its level', () => {
+    const xs = Array.from({ length: 20 }, (_, i) => runs[0][0].x - 19 + i);
+    const plain = xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) }));
+    const stream = joinedOnto(plain, runs[0][0]);
+    const [end, on] = [stream.at(-1), runs[0][0]];
+    for (const k of ['x', 'z', 'y', 'hn', 'hs']) expect(end[k], k).toBeCloseTo(on[k], 6);
+    expect(Math.abs(plain.at(-1).z + plain.at(-1).half - on.z - on.hs)).toBeGreaterThan(0.5); // (as it was, 0.6 m short of the south edge)
+    for (const k of ['z', 'y', 'hn', 'hs']) expect(stream[0][k]).toBe(plain[0][k === 'hn' || k === 'hs' ? 'half' : k]); // and nothing of it moved further up
+    for (let i = 1; i < stream.length; i++) expect(Math.abs(stream[i].z + stream[i].hs - stream[i - 1].z - stream[i - 1].hs)).toBeLessThan(0.3);
+  });
+
+  it('breaks white where it falls to the head pool, so the river is seen to run above the crossing and not only from it down', () => {
+    const lead = leadFoam(brook, heights.heightAt);
+    expect(lead[0].x).toBeGreaterThan(brook.minX + 3);
+    expect(lead.at(-1).x - lead[0].x).toBeGreaterThan(12);
+    expect(lead.at(-1).x).toBeLessThan(brook.steps.from + 3); // gone by the still water of the pool
+    expect(lead[0].a + lead.at(-1).a).toBe(0);
+    for (let x = brook.minX + 4; x < brook.steps.from; x += 0.5) {
+      if ((surface(x - 0.75) - surface(x + 0.75)) / 1.5 > 0.1) expect(lead.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).a, `steep at ${x}`).toBeGreaterThan(0.4);
+    }
+    for (const c of lead) {
+      expect(c.y - surface(c.x)).toBeCloseTo(0.015, 6);
+      for (const [side, h] of [[-1, c.hn], [1, c.hs]]) expect(h).toBeLessThanOrEqual(Math.max(0.2, waterEdge(brook, c.x, side)));
+    }
+    expect(leadFoam(null, heights.heightAt)).toEqual([]);
+  });
+});
+
+describe('the lip of a riffle (#1675)', () => {
+  it('is a curve as it is drawn, with no crease: nowhere does the surface stand over a centimetre and a half off the line between two sections', () => {
+    for (const run of waterSections(brook, heights.heightAt)) {
+      for (let i = 1; i < run.length; i++) {
+        const [a, b] = [run[i - 1], run[i]];
+        if (riffles.some((r) => b.x > r.a - 0.5 && a.x < r.b + 0.5)) expect(Math.abs(surface((a.x + b.x) / 2) - (a.y + b.y) / 2), `x ${a.x} to ${b.x}`).toBeLessThan(0.015);
+      }
     }
   });
 });
