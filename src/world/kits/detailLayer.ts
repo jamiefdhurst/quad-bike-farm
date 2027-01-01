@@ -182,10 +182,12 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, patches: re
           lift = mix(next, lift, clamp(0.5 + edge * 10.0 + (lift.g - next.g) * 1.5 * (1.0 - edge * 20.0), 0.0, 1.0));
         }
         float high = lift.g - 1.0;
-        lift = clamp(lift, 0.3, 1.65);
+        // A stone narrower than a pixel, far off or seen along the slope, is not a bright point: what each lifts goes down to the page's mean as they shrink.
+        float small = smoothstep(0.4, 3.0, max(length(lx), length(ly)) * ${(HEAP_PAGE.pixels / HEAP_PAGE.metres).toFixed(1)});
+        lift = clamp(mix(lift, vec3(1.0), small * (sandy ? 0.35 : 0.7)), 0.3, mix(1.65, 1.15, small));
         // The crust: silt and lichen have bound the stones grey-brown, all but where the face has run since and is clean.
         float crust = smoothstep(-0.03, 0.03, lump(w * 0.85 + 5.0) * 0.7 + lump(w * 3.1) * 0.3 - 0.44 + fine * 0.12 - high * 0.08);
-        lift = mix(lift * (sandy ? vec3(1.09, 1.09, 1.11) : vec3(1.12, 1.14, 1.19)), mix(vec3(1.0), lift, sandy ? 0.8 : 0.66) * vec3(1.02, 1.01, 0.97), crust); // about as light between them as the paint alone
+        lift = mix(lift * (sandy ? vec3(1.09, 1.09, 1.11) : vec3(1.07, 1.045, 1.0)), mix(vec3(1.0), lift, sandy ? 0.8 : 0.66) * vec3(1.02, 1.01, 0.97), crust); // about as light between them as the paint alone
         // The grass: what the paint has of it, softly (groundTexture.ts paintQuarry), and what there is, to the pixel.
         float up = vHeap.z - away;
         float from = 9.0; // how far it is from the nearest patch's middle, in that patch's radii
