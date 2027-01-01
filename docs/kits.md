@@ -163,9 +163,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull, field, weathered |  | 1 | 2 | 1 | 12 |
+| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull, field, weathered |  | 1 | 2 | 1 | 13 |
 | `ribbedWall` | A site cabin's ribbed steel wall, whole, rusting from its screws, its laps and its foot (`RIBBED_WALL` is its size) | random, base colour |  |  | 1 | 2 | 1 | 1 |
-| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 8 |
+| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 7 |
 | `dentIn` | A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps | geometry, angle, y, depth, reach |  |  | 1 | 1,728 | 1 | 2 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 18 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 3 |
@@ -357,9 +357,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paintPage` | A page of faded paint worn to primer and rust along each part's own edges | random, page, colour, wear |  |  | 1 | 12 | 1 | 2 |
-| `scaledRust` | Bare steel long gone to rust, one tile 1.2 m square | random |  |  | 1 | 2 | 1 | 2 |
-| `greyedBlack` | Black paint or perished rubber gone grey and dusty, one tile 1 m square | random |  |  | 1 | 2 | 1 | 2 |
+| `paintPage` | A page of faded paint worn to primer and rust along each part's own edges | random, page, colour, wear |  |  | 1 | 12 | 1 | 3 |
+| `scaledRust` | Bare steel long gone to rust, one tile 1.2 m square | random |  |  | 1 | 2 | 1 | 3 |
+| `greyedBlack` | Black paint or perished rubber gone grey and dusty, one tile 1 m square | random |  |  | 1 | 2 | 1 | 3 |
 | `runsPage` | Rust run down from a pin, see-through between, `RUNS` different ones side by side | random |  |  | 1 | 2 | 1 | 1 |
 
 ### Number plates
@@ -377,7 +377,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 23 |
+| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 24 |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 5 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 27 |
 
@@ -513,9 +513,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
 | `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 13 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
-| `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
-| `chainAlong` | A chain of real links laid along any line, alternate links on edge | parts, material, a point for each t from 0 to 1, how many metres long |  |  | 1 | 3,000 | 1 | 2 |
-| `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 3 |
+| `addChainAndLock` | A chain wrapped round two upright bars, its two ends joined in the shackle of the padlock that hangs from them | parts, lock materials, height y, how far apart the bars are, { bar } |  |  | 3 | 12,576 | 3 | 2 |
+| `chainAlong` | A chain of real links laid along any line, alternate links on edge | parts, material, a point for each t from 0 to 1, how many metres long |  |  | 1 | 3,600 | 1 | 2 |
+| `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 4 |
 | `addConcreteBlock` | An interlocking concrete block, 1.6 by 0.8 by 0.8 m, chamfered with two studs and a rusty lifting eye, a few centimetres sunk | parts, materials, x, y, z, yaw, tilt, { l, w } |  |  | 2 | 284 | 2 | 1 |
 | `addHeightBarrier` | A height barrier across a way: two square posts, a beam on angle cleats with reflective bands and a limit plate, along x facing +z | parts, materials, span, groundL, groundR, { clear, post, beam } |  |  | 6 | 690 | 6 | 1 |
 | `addSignBoard` | A works sign: a galvanised board with folded edges and a reflective edge round its face, on two square posts, facing +z | parts, materials, face material, { w, h, bottom, post }, groundL, groundR |  |  | 5 | 846 | 5 | 1 |

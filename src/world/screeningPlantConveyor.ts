@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Parts } from './parts.ts';
 import { ribbonGeometry } from './kits/cables.ts';
-import { FRAME, bolts, pole, steel, type P3 } from './screeningPlantPaint.ts';
+import { bolts, pole, steel } from './kits/wornSteel.ts';
+import { FRAME, type P3 } from './screeningPlantPaint.ts';
 import type { PlantMaterials } from './screeningPlantModel.ts';
 
 type P2 = readonly number[];

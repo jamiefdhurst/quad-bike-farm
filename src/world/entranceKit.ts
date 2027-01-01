@@ -126,7 +126,7 @@ export function addHinges(parts: Parts, mats: Pick<EntranceMaterials, 'galv' | '
 
 /** One chain link: an oval ring 5 cm long, its long way along local x. */
 function linkGeometry(): THREE.BufferGeometry {
-  return new THREE.TorusGeometry(0.016, 0.0045, 5, 10).scale(1.55, 1, 1);
+  return new THREE.TorusGeometry(0.016, 0.0045, 5, 12).scale(1.55, 1, 1);
 }
 
 /** Places a link at `p` along `dir`, its ring upright (`upright`) or flat, as alternate links of a chain lie. */
@@ -151,34 +151,95 @@ export function chainAlong(parts: Parts, mat: THREE.Material, at: (t: number) =>
   }
 }
 
-/**
- * A chain wrapped round two gate stiles `apart` m apart at height `y` (the gate's frame: x along it, z out), and a padlock through its front links
- * with a short tail hanging under it. Returns where the lock hangs.
- */
-export function addChainAndLock(parts: Parts, mats: LockMaterials, y: number, apart: number): At {
-  const a = apart / 2 + 0.05;
-  const b = 0.05;
-  const n = 2 * Math.max(8, Math.round((Math.PI * Math.sqrt((a * a + b * b) * 2)) / 0.084)); // link to link round the wrap, however far apart the stiles (#1003's container)
-  for (let i = 0; i < n; i++) {
-    const t = (i / n) * TAU;
-    const p = [a * Math.cos(t), y + 0.012 * Math.sin(t * 3), b * Math.sin(t)];
-    const dir = [-a * Math.sin(t), 0, b * Math.cos(t)];
-    placeLink(parts, mats.chain, p, dir, i % 2 === 0);
+/** m: what a link's wire is round, and how far its end's inside is from its middle: two links pulled tight meet there, so their middles are twice that apart. */
+const WIRE = 0.0045;
+const REACH = (0.016 - WIRE) * 1.55;
+/** m: how far a link's middle stands off a bar it is wrapped round, lying half way between flat on it and on edge, as a chain's links do, and so touching it. */
+const SEAT = 0.014;
+/** The lock on a chain: how many times the plain padlock's size, its shackle's bend and bar, and the straight of its legs, in metres. */
+const CHAIN_LOCK = { k: 1.35, bend: 0.021, bar: 0.005, legs: 0.012 };
+
+/** Points `REACH` * 2 apart, each exactly that from the last, walked along `line`; and how many such steps the whole line is, with the part of one left over. */
+function steps(line: readonly THREE.Vector3[]): { at: THREE.Vector3[]; n: number } {
+  const pitch = REACH * 2 - 0.0002; // pulled tight
+  const at = [line[0].clone()];
+  let from = line[0].clone();
+  for (let i = 1; i < line.length; i++) {
+    while (line[i].distanceTo(from) >= pitch) { // the place between these two points that is a link's length from the last
+      let [lo, hi] = [0, 1];
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (line[i - 1].clone().lerp(line[i], mid).distanceTo(from) < pitch) lo = mid;
+        else hi = mid;
+      }
+      from = line[i - 1].clone().lerp(line[i], hi);
+      at.push(from);
+    }
   }
-  // The tail, hanging from the front of the wrap.
-  for (let i = 0; i < 5; i++) placeLink(parts, mats.chain, [0.012 * Math.sin(i), y - 0.05 - i * 0.045, b + 0.008], [0.05, -1, 0.02], i % 2 === 0);
-  // The padlock, its shackle up through the wrap's front links.
-  return addPadlock(parts, mats, 0.03, y - 0.085, b + 0.02);
+  return { at, n: at.length - 1 + line[line.length - 1].distanceTo(from) / pitch };
+}
+
+/**
+ * A chain round two upright bars of radius `bar`, `apart` m between their middles, at height `y` (the bars' frame: x from one to the other, z out), its two ends
+ * brought together at the front in a padlock's shackle, which hangs under its own weight from them and draws them down (#1596). Every link is through the next,
+ * and the last at each end round the shackle; the lock hangs as low as makes the chain a whole number of links. Returns where the lock hangs (its body's middle).
+ */
+export function addChainAndLock(parts: Parts, mats: LockMaterials, y: number, apart: number, { bar = 0.022 }: { bar?: number } = {}): At {
+  const half = apart / 2;
+  const seat = bar + SEAT; // where the links' middles go round a bar; their ends, where one holds the next, a little further out
+  const round = Math.hypot(seat, REACH);
+  const inner = CHAIN_LOCK.bend - CHAIN_LOCK.bar; // the inside of the shackle's bend, which the end links hang it by
+  const lineFor = (drop: number): THREE.Vector3[] => {
+    const to = new THREE.Vector3(-half, drop, 0).normalize(); // up from the middle of the shackle's bend to where the chain leaves the first bar
+    const end = (s: number): THREE.Vector3 => new THREE.Vector3(s * -to.x * inner, y - drop + to.y * inner, round);
+    const run = (a: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] => Array.from({ length: 61 }, (_, i) => {
+      const t = i / 60;
+      return a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - 0.4 * a.distanceToSquared(b) * t * (1 - t)); // it sags a little of its own weight
+    });
+    const bend = (s: number): THREE.Vector3[] => Array.from({ length: 61 }, (_, i) => {
+      const a = Math.PI * (s < 0 ? i / 60 : 1 - i / 60);
+      return new THREE.Vector3(s * (half + Math.sin(a) * round), y, Math.cos(a) * round);
+    });
+    const [left, right] = [bend(-1), bend(1)];
+    return [...run(end(-1), left[0]), ...left, ...run(left[60], right[0]), ...right, ...run(right[60], end(1))];
+  };
+  const least = 0.05 + 0.3 * half;
+  const odd = 2 * Math.ceil((steps(lineFor(least)).n - 1) / 2) + 1; // an odd number, so both its end links lie the same way round the shackle
+  let [lo, hi] = [least, least + 0.3];
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (steps(lineFor(mid)).n < odd) lo = mid;
+    else hi = mid;
+  }
+  const { at } = steps(lineFor(hi));
+  const [d, side, up, flat] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < odd; i++) {
+    d.subVectors(at[i + 1], at[i]).normalize();
+    up.set(0, 1, 0).addScaledVector(d, -d.y).normalize();
+    side.crossVectors(d, up);
+    const turn = (Math.PI / 4) * Math.min(1, i / 4, (odd - 1 - i) / 4) + (i % 2) * (Math.PI / 2); // flat on to the shackle at each end, easing to half way on the bars
+    const across = side.clone().multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn));
+    flat.crossVectors(d, across);
+    const geo = linkGeometry().applyMatrix4(new THREE.Matrix4().makeBasis(d, across, flat));
+    const mid = at[i].clone().add(at[i + 1]).multiplyScalar(0.5);
+    parts.add(mats.chain, geo, mid.x, mid.y, mid.z);
+  }
+  return addPadlock(parts, mats, 0, y - hi - CHAIN_LOCK.legs - 0.0223 * CHAIN_LOCK.k, round, CHAIN_LOCK);
 }
 
 /**
  * A laminated padlock hanging at (x, y, z) (its body's middle), its face towards +z: a body of thin plates (each with its edge), a dark keyway, and
- * its shackle up from the body (through whatever it locks). `mats.lock` and `mats.dark`. Returns where it hangs.
+ * its shackle up from the body (through whatever it locks), which bends `bend` m round in a bar `bar` m in radius on straight legs of `legs`; its body `k` times
+ * the plain size. `mats.lock` and `mats.dark`. Returns where it hangs.
  */
-export function addPadlock(parts: Parts, mats: Pick<LockMaterials, 'lock' | 'dark'>, x: number, y: number, z: number): At {
-  for (let k = 0; k < 5; k++) parts.add(mats.lock, worldBox(0.046, 0.0085, 0.024, 0.1), x, y - 0.02 + k * 0.0095, z);
-  parts.add(mats.dark, worldBox(0.006, 0.014, 0.004, 0.1), x, y - 0.012, z + 0.0135);
-  parts.add(mats.lock, new THREE.TorusGeometry(0.014, 0.0035, 5, 10, Math.PI), x, y + 0.024, z);
+export function addPadlock(
+  parts: Parts, mats: Pick<LockMaterials, 'lock' | 'dark'>, x: number, y: number, z: number, { k = 1, bend = 0.014, bar = 0.0035, legs = 0 }: { k?: number; bend?: number; bar?: number; legs?: number } = {},
+): At {
+  for (let i = 0; i < 5; i++) parts.add(mats.lock, worldBox(0.046 * k, 0.0085 * k, 0.024 * k, 0.1), x, y + (-0.02 + i * 0.0095) * k, z);
+  parts.add(mats.dark, worldBox(0.006 * k, 0.014 * k, 0.004 * k, 0.1), x, y - 0.012 * k, z + 0.0135 * k);
+  const bendY = legs ? y + 0.0223 * k + legs : y + 0.024 * k;
+  parts.add(mats.lock, new THREE.TorusGeometry(bend, bar, legs ? 6 : 5, 10, Math.PI), x, bendY, z);
+  if (legs) for (const s of [-1, 1]) parts.add(mats.lock, new THREE.CylinderGeometry(bar, bar, legs + 0.008, 6, 1, true), x + s * bend, bendY - (legs + 0.008) / 2, z); // down into the body
   return { x, y, z };
 }
 
@@ -1015,8 +1076,8 @@ export const KIT: Kit = {
       sample: () => sampleParts((parts) => { addHinges(parts, entranceMaterials(sampleRandom()), 0.2, 0, [0.3, 1.0]); }),
     },
     {
-      name: 'addChainAndLock', about: 'A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it',
-      takes: 'parts, lock materials, height y, how far apart the stiles are',
+      name: 'addChainAndLock', about: 'A chain wrapped round two upright bars, its two ends joined in the shackle of the padlock that hangs from them',
+      takes: 'parts, lock materials, height y, how far apart the bars are, { bar }',
       sample: () => sampleParts((parts) => { addChainAndLock(parts, lockMaterials(), 1, 1.6); }),
     },
     {

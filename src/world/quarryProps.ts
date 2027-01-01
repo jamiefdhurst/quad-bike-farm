@@ -796,7 +796,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     addPieces(gp, { steel: mats.galv }, gateLeafPieces('yard', lf.length), lf.hinge, 0, 0, lf.side > 0 ? Math.PI : 0);
     addHinges(gp, mats, lf.side * postFace, lf.side * (plan.gateW / 2 - 0.03), [0.26, 1.1]);
   }
-  addChainAndLock(gp, mats, 0.92, 2 * (plan.gateW / 2 - plan.leaves[0].length + 0.03));
+  addChainAndLock(gp, mats, 0.91, 2 * (plan.gateW / 2 - plan.leaves[0].length + 0.03)); // just under the rail over it, and clear of it
   {
     const P = plan.plate;
     const py = P.y + P.h / 2;
