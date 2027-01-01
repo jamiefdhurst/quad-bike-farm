@@ -20,7 +20,7 @@
 //     cut    a river's cut bank (#563), 5 m along it by the height of it: wet earth at the foot, drier above, and the turf's ragged lip hanging over it, nothing over that
 //     ruts   the two tracks alone, see-through round them, where they run on into the grass
 //   wetEarthMaterial() (#1535): the wet kind, laid over the ground and fading into it by its vertices (the brook's edge by the lane's bridge)
-//   cutBankMaterial() (#563): the cut kind, cut out along its lip, worn away raggedly by its vertices' fourth number (the river's steep banks)
+//   cutBankMaterial() (#563): the cut kind, cut out along its lip, shaded by its vertices (the river's steep banks)
 //
 // A grate is a list of pieces, `{ role, geo }` lying flat in its own frame with the ground at y = 0, each `role` naming a material, as the gates
 // kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
@@ -190,16 +190,12 @@ function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Ra
   };
   for (let i = 0; i < 70; i++) blade(random() * w, h * (0.3 + random() * 0.12), 14 + random() * 34, (random() - 0.5) * 30, `rgba(${random() < 0.5 ? '128,104,70' : '46,34,21'},0.6)`, 0.8 + random()); // broken roots
   const grass = (): string => (random() < 0.07 ? `rgba(${104 + random() * 30},${104 + random() * 24},${58 + random() * 16},0.9)` : `rgba(${50 + random() * 20},${80 + random() * 24},${32 + random() * 12},0.9)`);
-  for (let i = 0; i < 9; i++) { // turf slumped down the face
+  for (let i = 0; i < 15; i++) { // turf slumped down the face
     const [x, y] = [random() * w, h * (0.42 + random() * 0.26)];
     for (let k = 0; k < 90; k++) blade(x + (random() + random() - 1) * 46, y + (random() + random() - 1) * 20, 6 + random() * 14, (random() - 0.5) * 22, grass(), 1 + random() * 1.4);
   }
-  ctx.globalCompositeOperation = 'destination-out'; // a little thinner here and there, never half gone, so that where it wears away it goes in clods
-  for (let i = 0; i < 1024; i++) {
-    ctx.fillStyle = `rgba(0,0,0,${random() * 0.44})`;
-    ctx.fillRect((i % 64) * 16, Math.floor(i / 64) * 16, 16, 16);
-  }
-  ctx.fillStyle = '#000'; // and nothing over the lip
+  ctx.globalCompositeOperation = 'destination-out'; // nothing over the lip
+  ctx.fillStyle = '#000';
   for (let x = 0; x < w; x += 2) ctx.fillRect(x, 0, 2, lip(x) - 10);
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 5200; i++) { // the turf itself, lying over the edge, thinning upwards into the field's own
@@ -349,7 +345,7 @@ export function wetEarthMaterial(): THREE.MeshStandardMaterial {
 }
 
 let cutEarth: THREE.MeshStandardMaterial | null = null;
-/** A river's cut bank (#563), one shared material: solid, so it needs no place among the water's see-through layers, and worn away by its vertices' fourth number. */
+/** A river's cut bank (#563), one shared material: solid, so it needs no place among the water's see-through layers. */
 export function cutBankMaterial(): THREE.MeshStandardMaterial {
   cutEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('cut'), roughness: 0.95, vertexColors: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   cutEarth.name = 'cut bank';
@@ -750,7 +746,7 @@ export const KIT: Kit = {
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
     },
     { name: 'wetEarthMaterial', about: 'Wet mud for the water\'s edge, darkened and faded into the ground by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(wetEarthMaterial()) },
-    { name: 'cutBankMaterial', about: 'A river\'s cut bank, wet at the foot with the turf hanging over it, cut out along its lip and worn away by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(cutBankMaterial()) },
+    { name: 'cutBankMaterial', about: 'A river\'s cut bank, wet at the foot with the turf hanging over it, cut out along its lip, one shared material', takes: 'nothing', sample: () => materialBall(cutBankMaterial()) },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
     { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
     { name: 'yellowMarkingMaterial', about: 'The yellow of a road\'s markings, one shared material (the bus stops\' boxes)', takes: 'nothing', sample: () => materialBall(yellowMarkingMaterial()) },
