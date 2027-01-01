@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { barkTexture } from '../neighbourTextures.ts';
+import { canvasTexture } from '../canvasPage.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
-import { ATLAS, crownLit, fadesEdgeOn, plantMaterial, treeLeafMaterial, twigSprays, WILLOW_ATLAS, type Twig } from './nature.ts';
+import { ATLAS, crownLit, fadesEdgeOn, plantMaterial, treeLeafMaterial, twigSprays, type Twig } from './nature.ts';
 import { fitCards, thinCards } from '../treeFar.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -172,6 +173,8 @@ interface OakHabit {
   crook?: number;
   /** 0 to 1, how much short of the dome its shoots stop in some directions, so the crown is lumpy and has bays in it. */
   uneven?: number;
+  /** 0 to 1, how much its crown stops short on one side above and on the other below, so it stands lopsided. */
+  lop?: number;
   /** How much more steeply its low limbs rise, radians. */
   lift?: number;
   /** How stout its limbs' ends, branches, shoots and twigs are for its size. */
@@ -183,7 +186,7 @@ interface OakHabit {
 /** An oak's frame as lines: every stem with what bears it, and the twigs its leaves hang on. `oakFrame` says how it grows. */
 function oakStems(
   random: () => number, s: number, bole: number, top: number, stag: boolean,
-  { shoots: reaching = OAK_SHOOTS, wood: drawn = 1, crook = 0, uneven = 0, lift = 0, stout = 1, sides: [heavy, light, thin] = [7, 5, 4] }: OakHabit = {},
+  { shoots: reaching = OAK_SHOOTS, wood: drawn = 1, crook = 0, uneven = 0, lop = 0, lift = 0, stout = 1, sides: [heavy, light, thin] = [7, 5, 4] }: OakHabit = {},
 ): { stems: OakStem[], twigs: BorneTwig[] } {
   const stems: OakStem[] = [];
   const grow = (stem: OakStem): number => stems.push(stem) - 1;
@@ -193,8 +196,7 @@ function oakStems(
     if (crook) for (const p of pts.slice(1, -1)) p.add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(2 * crook * s));
     return pts;
   };
-  const [bayA, bayB] = uneven ? [random() * TAU, random() * TAU] : [0, 0];
-  const bay = (a: number, y: number): number => 1 - uneven * (0.5 + 0.5 * Math.sin(a * 3 + bayA + y * 2.2) * Math.cos(a * 2 - bayB + y * 3.1));
+  const side = lop ? random() * TAU : 0;
   const lean = random() * TAU;
   const leader = arc(new THREE.Vector3(0, bole - 0.1, 0), lean, 1.35, 1.15, 4.2 * s, 3, 0.4);
   const trunkOn = grow({ pts: leader, r0: top * 0.8, r1: top * 0.3, radial: 8, on: -1, part: 'leader' });
@@ -250,6 +252,13 @@ function oakStems(
   const reach = Math.max(...tips.map((e) => Math.hypot(e.x, e.z)));
   const mid = new THREE.Vector3(0, (lowest + highest) / 2, 0);
   const radii = new THREE.Vector3(reach + 0.8 * s, (highest - lowest) / 2 + 1.2 * s, reach + 0.8 * s);
+  // How far out a shoot goes each way: to the dome by a limb's end, and short of it between two, so the crown is a mass to each limb with bays between them.
+  const heads = uneven ? living.filter((b) => b.pts.length > 2).map((b) => along(b.pts, 1).at.sub(mid).divide(radii).normalize()) : [];
+  const bay = (unit: THREE.Vector3): number => {
+    if (!uneven) return 1;
+    const nearest = Math.max(...heads.map((d) => d.dot(unit)));
+    return (1 - uneven * Math.max(0, Math.min(1, (0.97 - nearest) / 0.24))) * (1 - lop * Math.max(0, Math.cos(Math.atan2(unit.z, unit.x) - side) * Math.sign(unit.y - 0.1)));
+  };
   const deadLine = stag ? highest * 0.86 : Infinity;
   // Shoots out to the dome's shell from the nearest wood, and twigs on their ends: so the leaves cover the dome evenly, its top and sides, rather
   // than bunching at the limbs' ends with holes between, and every shoot is held by a branch. Under the crown is left open.
@@ -272,7 +281,8 @@ function oakStems(
     const y = 1 - (i + 0.5) / reaching * 1.6; // from the top of the sphere down to well below its middle, so the mass comes down the sides
     const ring = Math.sqrt(Math.max(0, 1 - y * y));
     const a = i * 2.39996 + random() * 0.3;
-    const q = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring).multiply(radii).multiplyScalar((0.8 + random() * 0.14) * bay(a, y)).add(mid);
+    const unit = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring);
+    const q = unit.clone().multiply(radii).multiplyScalar((0.8 + random() * 0.14) * bay(unit)).add(mid);
     if (q.y > deadLine) continue;
     const near = wood.reduce((best, w) => (w.at.distanceTo(q) < best.at.distanceTo(q) ? w : best), wood[0]);
     if (!near) break;
@@ -336,16 +346,16 @@ interface FieldOakShape {
   name: string; bole: number; min: readonly [number, number, number]; max: readonly [number, number, number]; foot: readonly [number, number];
   /** The lowest a leaf may hang by how far out it is, a half metre at a time: the old model's own, so none hangs into a way the old one cleared. None reaches past the last. */
   hang: readonly number[];
-  cards: number; spray: number; shoots: number; uneven: number; crook: number;
+  cards: number; spray: number; shoots: number; uneven: number; lop: number; crook: number;
 }
 const A_ROOM = { min: [-2.19, 2.35, -2.22], max: [2.12, 7.02, 2.35], foot: [0.03, 0.16], hang: [2.7, 2.35, 2.47, 2.78, 3.14, 3.5] } as const;
 const B_ROOM = { min: [-2.22, 2.89, -1.85], max: [2.24, 7.4, 2.42], foot: [0.07, 0.13], hang: [3.54, 3.07, 2.89, 3.11, 3.25, 4.12] } as const;
 /** The farm's oaks: two in the first old model's room, then two in the second's (`world/fieldOaks.ts` deals a builder's two lists into them). */
 export const FIELD_OAKS: readonly FieldOakShape[] = [
-  { name: 'spreading', bole: 1.95, ...A_ROOM, cards: 1380, spray: 1.3, shoots: 54, uneven: 0.34, crook: 0.5 },
-  { name: 'twisted', bole: 2.25, ...A_ROOM, cards: 1300, spray: 1.35, shoots: 48, uneven: 0.46, crook: 0.75 },
-  { name: 'domed', bole: 2.3, ...B_ROOM, cards: 1380, spray: 1.3, shoots: 54, uneven: 0.3, crook: 0.5 },
-  { name: 'open', bole: 2.55, ...B_ROOM, cards: 1240, spray: 1.35, shoots: 46, uneven: 0.5, crook: 0.65 },
+  { name: 'spreading', bole: 1.95, ...A_ROOM, cards: 1260, spray: 1.25, shoots: 58, uneven: 0.5, lop: 0.12, crook: 0.5 },
+  { name: 'twisted', bole: 2.25, ...A_ROOM, cards: 1180, spray: 1.3, shoots: 54, uneven: 0.55, lop: 0.5, crook: 0.7 },
+  { name: 'domed', bole: 2.3, ...B_ROOM, cards: 1260, spray: 1.25, shoots: 58, uneven: 0.4, lop: 0, crook: 0.45 },
+  { name: 'open', bole: 2.55, ...B_ROOM, cards: 1120, spray: 1.3, shoots: 50, uneven: 0.6, lop: 0.28, crook: 0.6 },
 ];
 /** An oak of the farm's is this much of a park's (`oakModel`'s `s`), about a 4.5 m crown, before it is drawn to its room. */
 const FIELD_SIZE = 0.24;
@@ -361,7 +371,10 @@ export function fieldOakFrame(random: () => number, i: number): { stems: OakStem
   const shape = FIELD_OAKS[i % FIELD_OAKS.length] ?? FIELD_OAKS[0];
   if (!shape) throw new TypeError('no such oak');
   const { bole } = shape;
-  const { stems, twigs } = oakStems(random, FIELD_SIZE, bole, FIELD_TOP, false, { shoots: shape.shoots, crook: shape.crook, uneven: shape.uneven, lift: 0.3, stout: 2, sides: [6, 4, 3] });
+  const { stems, twigs } = oakStems(random, FIELD_SIZE, bole, FIELD_TOP, false, { shoots: shape.shoots, crook: shape.crook, uneven: shape.uneven, lop: shape.lop, lift: 0.3, stout: 2, sides: [6, 4, 3] });
+  // `twigFrom` starts a twig a hair off its branch's line; here the wood is as thin as that hair, so each starts on the line.
+  const rooted = ({ a, b, on }: BorneTwig): BorneTwig => ({ a: a.clone().addScaledVector(b.clone().sub(a).normalize(), -0.02), b, on });
+  for (const t of stems) if (t.part === 'twig') { const [a, b] = t.pts; if (a && b) t.pts = [rooted({ a, b, on: t.on }).a, b]; }
   const over = 0.25 * shape.spray; // m a spray reaches past its twig's end
   const box = new THREE.Box3().setFromPoints(twigs.map((t) => t.b));
   const [lo, hi] = [new THREE.Vector3(...shape.min).addScalar(over), new THREE.Vector3(...shape.max).addScalar(-over)];
@@ -378,11 +391,17 @@ export function fieldOakFrame(random: () => number, i: number): { stems: OakStem
     return new THREE.Vector3(shape.foot[0] + p.x * k.x + up * leanX, bole + up, shape.foot[1] + p.z * k.z + up * leanZ);
   };
   const way = random() * TAU;
-  const heights = [...FIELD_TRUNK, [bole - 0.12, FIELD_TOP], [bole + 0.22, FIELD_TOP * 0.74]] as const;
+  const heights: Array<readonly [number, number]> = [...FIELD_TRUNK, [bole - 0.1, FIELD_TOP]];
   const trunk = {
     pts: heights.map(([y], n) => { const out = n > 1 ? 0.05 * Math.sin(y * 2.1 + way) * Math.min(1, (bole - y) * 2) : 0; return new THREE.Vector3(shape.foot[0] + Math.cos(way) * out, y, shape.foot[1] + Math.sin(way) * out); }),
     radii: heights.map(([, r]) => r),
   };
+  // And on up into the crown as its leader, one stem with no step in it.
+  const leader = stems.find((t) => t.part === 'leader');
+  leader?.pts.slice(1).forEach((p, n, rest) => {
+    trunk.pts.push(fitted(p));
+    trunk.radii.push(FIELD_TOP + (leader.r1 - FIELD_TOP) * ((n + 1) / rest.length));
+  });
   // A twig that ends where no leaf may hang would be a bare stick under the crown, so it is not grown; it bears nothing, so taking it out leaves no stem without what it is on.
   const leafy = (p: THREE.Vector3): boolean => p.y > (shape.hang[Math.floor(Math.hypot(p.x, p.z) * 2)] ?? Infinity) + 0.1;
   const borne = new Map(stems.map((t, n) => [t, n]));
@@ -390,27 +409,29 @@ export function fieldOakFrame(random: () => number, i: number): { stems: OakStem
   const now = new Map(kept.map((t, n) => [t.was, n]));
   return {
     stems: kept.map(({ was: _was, ...t }) => ({ ...t, on: now.get(t.on) ?? -1 })),
-    twigs: twigs.map((t) => ({ a: fitted(t.a), b: fitted(t.b), on: now.get(t.on) ?? -1 })).filter((t) => leafy(t.b)), trunk,
+    twigs: twigs.map(rooted).map((t) => ({ a: fitted(t.a), b: fitted(t.b), on: now.get(t.on) ?? -1 })).filter((t) => leafy(t.b)), trunk,
   };
 }
 
-/** Gives wood what the farm's oaks' material reads: where it is on the bark (its `uv`, in metres), a solid corner of the plants' atlas for the shadows, and its shade. */
+/** Gives wood what the farm's oaks' material reads: where it is on the bark (its `uv`, in metres), a solid strip of the leaves' page for the shadows, and its shade. */
 function asFieldBark(geo: THREE.BufferGeometry, shade: THREE.ColorRepresentation = '#ffffff'): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const uv = g.getAttribute('uv');
   const n = uv.count;
-  const solid = (WILLOW_ATLAS.bark[0] + WILLOW_ATLAS.bark[1]) / 2;
+  const solid = (OAK_PAGE.solid + 1) / 2;
   const c = new THREE.Color(shade);
+  const y = g.getAttribute('position');
+  const lit = (i: number): number => 1 - 0.26 * Math.max(0, Math.min(1, (y.getY(i) - 1.6) / 2.6)); // darker as it goes up into the crown's shade, all of it by one rule, so no join shows
   g.setAttribute('barkAt', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [uv.getX(i), uv.getY(i)]).flat(), 2));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [solid, 0.5]).flat(), 2));
-  return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
+  return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [c.r, c.g, c.b].map((v) => v * lit(i))).flat(), 3));
 }
 /** A `barkAt` under this is a leaf's. */
 const NOT_BARK = -50;
 
 /** The trunk of one of the farm's oaks, its bark run round it in whole metres so it meets itself, and its roots. */
 function fieldTrunk(trunk: { pts: THREE.Vector3[], radii: number[] }, sides: number, roots: boolean): THREE.BufferGeometry[] {
-  const geo = flutedStem(trunk.pts, trunk.radii, { u0: 0, u1: 1, every: 1 }, { sides, flutes: roots ? 5 : 0, depth: 0.07, twist: 0.35 });
+  const geo = flutedStem(trunk.pts, trunk.radii, { u0: 0, u1: 1, every: 1 }, { sides, flutes: roots ? 5 : 0, depth: 0.09, twist: 0.3 });
   const uv = geo.getAttribute('uv');
   let k = 0;
   trunk.pts.slice(1).forEach((p, i) => {
@@ -422,9 +443,31 @@ function fieldTrunk(trunk: { pts: THREE.Vector3[], radii: number[] }, sides: num
   return [geo, ...Array.from({ length: 5 }, (_, i) => {
     const a = (i / 5) * TAU + Math.sin(i * 7) * 0.3;
     const way = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-    const from = new THREE.Vector3(x, 0.34, z).addScaledVector(way, 0.2);
-    return limb(from, new THREE.Vector3(x, -0.1, z).addScaledVector(way, 0.56), 0.15, 0.06, 5, true);
+    const at = (out: number, y: number): THREE.Vector3 => new THREE.Vector3(x, y, z).addScaledVector(way, out);
+    return smoothStem([at(0.14, 0.72), at(0.27, 0.3), at(0.42, 0.06), at(0.6, -0.12)], [0.12, 0.15, 0.12, 0.05], 6);
   })];
+}
+
+/** A stem as one skin from end to end through `pts`, its bark run along it and a whole metre round it or half of one: no step, edge or open end at a bend. */
+function smoothStem(pts: THREE.Vector3[], radii: number[], sides: number): THREE.BufferGeometry {
+  const geo = flutedStem(pts, radii, { u0: 0, u1: 1, every: 1 }, { sides });
+  const uv = geo.getAttribute('uv');
+  const round = (radii[1] ?? 0) > 0.08 ? 1 : 0.5;
+  let [k, v0] = [0, 0];
+  pts.slice(1).forEach((p, i) => {
+    const v1 = v0 + p.distanceTo(pts[i] ?? p);
+    for (let j = 0; j < sides; j++) for (const [a, v] of [[0, v0], [1, v0], [1, v1], [0, v0], [1, v1], [0, v1]] as const) uv.setXY(k++, ((j + a) / sides) * round, v);
+    v0 = v1;
+  });
+  return geo;
+}
+
+/** One of the farm's oaks' stems in bark: a limb or a branch thin where it starts, deep in what bears it, and stoutest as it comes out, so the one runs into the other. */
+function fieldStem(t: OakStem): THREE.BufferGeometry {
+  const radii = t.pts.map((_, i) => t.r0 + ((t.r1 - t.r0) * i) / Math.max(1, t.pts.length - 1));
+  if (t.part !== 'limb' && t.part !== 'branch') return smoothStem(t.pts, radii, t.radial);
+  const collar = along(t.pts, (t.part === 'limb' ? 0.3 : 0.16) / (t.pts.length - 1)).at;
+  return smoothStem([...t.pts.slice(0, 1), collar, ...t.pts.slice(1)], [t.r0 * 0.75, t.r0 * 1.2, ...radii.slice(1)], t.radial);
 }
 
 /** Takes off any spray of `leaves` a corner of which hangs lower than `shape` lets it, or reaches out past the old model's crown. */
@@ -442,7 +485,7 @@ function withinRoom(leaves: THREE.BufferGeometry, shape: FieldOakShape): THREE.B
 }
 
 /** How dark an oak's wood is drawn by where it is: the limbs and twigs are in the crown's shade. */
-const WOOD_SHADE: Record<OakStem['part'], string> = { leader: '#d8d4cc', limb: '#d8d4cc', branch: '#b9b4a8', shoot: '#a39d8f', twig: '#938b7b' };
+const WOOD_SHADE: Record<OakStem['part'], string> = { leader: '#ffffff', limb: '#ffffff', branch: '#e6e2d8', shoot: '#c9c3b5', twig: '#b3ab9a' };
 /** One spray in this many is kept far off, grown this much. */
 const FIELD_FAR = { keep: 6, grow: 2.2 };
 
@@ -454,7 +497,7 @@ export function fieldOakModel(random: () => number, i: number, { leaf }: { leaf?
   const shape = FIELD_OAKS[i % FIELD_OAKS.length] ?? FIELD_OAKS[0];
   if (!shape) throw new TypeError('no such oak');
   const { stems, twigs, trunk } = fieldOakFrame(random, i);
-  const sprays = withinRoom(twigSprays(random, 'oak', twigs, { cards: shape.cards, size: FIELD_SIZE * shape.spray, leaf }), shape);
+  const sprays = onOakPage(withinRoom(twigSprays(random, 'oak', twigs, { cards: shape.cards, size: FIELD_SIZE * shape.spray, leaf }), shape));
   const leaved = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
     const n = g.getAttribute('position').count;
     return g.setAttribute('barkAt', new THREE.BufferAttribute(new Float32Array(n * 2).fill(NOT_BARK * 2), 2));
@@ -464,24 +507,93 @@ export function fieldOakModel(random: () => number, i: number, { leaf }: { leaf?
     geo.userData.solid = wood.reduce((n, g) => n + g.getAttribute('position').count / 3, 0);
     return geo;
   };
-  const wood = (list: OakStem[]): THREE.BufferGeometry[] => list.map((t) => asFieldBark(mergeGeometries(curved(t.pts, t.r0, t.r1, t.radial)), WOOD_SHADE[t.part]));
+  const wood = (list: OakStem[]): THREE.BufferGeometry[] => list.filter((t) => t.part !== 'leader').map((t) => asFieldBark(fieldStem(t), WOOD_SHADE[t.part]));
   const ends = (t: OakStem): OakStem => ({ ...t, pts: [t.pts[0], t.pts[Math.floor(t.pts.length / 2)], t.pts[t.pts.length - 1]].filter((p) => p !== undefined), r0: t.r0 * 1.1, radial: 3 });
   return {
     near: whole([...fieldTrunk(trunk, 15, true).map((g) => asFieldBark(g)), ...wood(stems)], sprays),
-    far: whole([...fieldTrunk({ pts: trunk.pts.filter((_, n) => n !== 1 && n !== 4), radii: trunk.radii.filter((_, n) => n !== 1 && n !== 4).map((r) => r * 1.06) }, 6, false).map((g) => asFieldBark(g)),
-      ...wood(stems.filter((t) => t.part === 'leader' || t.part === 'limb').map(ends))], fitCards(thinCards(sprays, FIELD_FAR.keep, FIELD_FAR.grow), 0, sprays, 0)),
+    far: whole([...fieldTrunk({ pts: trunk.pts.filter((_, n) => n !== 1 && n !== 4 && n !== 7), radii: trunk.radii.filter((_, n) => n !== 1 && n !== 4 && n !== 7).map((r) => r * 1.06) }, 6, false).map((g) => asFieldBark(g)),
+      ...wood(stems.filter((t) => t.part === 'limb').map(ends))], fitCards(thinCards(sprays, FIELD_FAR.keep, FIELD_FAR.grow), 0, sprays, 0)),
   };
+}
+
+/** The farm's oaks' leaves on a page of their own, as the plants' atlas is full: the spray as far as `leaves`, and from `solid` on a strip with no holes in it, for the bark's shadow. */
+const OAK_PAGE = { leaves: 216 / 256, edge: 226 / 256, solid: 234 / 256 } as const;
+
+/** A spray's picture moved from the atlas's oak column to that page. */
+function onOakPage(leaves: THREE.BufferGeometry): THREE.BufferGeometry {
+  const uv = leaves.getAttribute('uv');
+  const [u0, u1] = ATLAS.oak;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, ((uv.getX(i) - u0) / (u1 - u0)) * OAK_PAGE.leaves);
+  return leaves;
+}
+
+/**
+ * Draws that page: a leafy shoot end, its foot at the bottom. An English oak's leaf is longer than it is wide, widest past its middle, with four or five rounded lobes a
+ * side and a narrow foot on almost no stalk, and they crowd in bunches at the ends of side shoots, the ones behind darker.
+ */
+function drawOakPage(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const random = streamFor('fieldOakLeaves');
+  const wide = w * OAK_PAGE.leaves;
+  const leaf = (x: number, y: number, len: number, angle: number, tone: number): void => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    const body = (t: number): number => (t < 0.64 ? 0.12 + 0.88 * Math.sin(((Math.PI / 2) * t) / 0.64) ** 1.3 : Math.sqrt(Math.max(0, 1 - ((t - 0.64) / 0.36) ** 2)));
+    const half = (t: number): number => len * 0.29 * body(t) * (0.5 + 0.5 * Math.abs(Math.sin(Math.PI * (t * 4.5 + 0.05))) ** 0.6);
+    g.fillStyle = `rgb(${Math.round(74 * tone)},${Math.round(106 * tone)},${Math.round(42 * tone)})`;
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let i = 1; i <= 36; i++) g.lineTo(half(i / 36), -len * (i / 36));
+    for (let i = 36; i >= 1; i--) g.lineTo(-half(i / 36), -len * (i / 36));
+    g.fill();
+    g.strokeStyle = `rgba(178,192,120,${0.28 * tone})`;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, -len * 0.9);
+    g.stroke();
+    g.restore();
+  };
+  const stalk = (x0: number, y0: number, x1: number, y1: number, thick: number): void => {
+    g.strokeStyle = 'rgb(70,66,42)';
+    g.lineWidth = thick;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo((x0 + x1) / 2 + (random() - 0.5) * 12, (y0 + y1) / 2, x1, y1);
+    g.stroke();
+  };
+  g.fillStyle = 'rgb(90,84,70)';
+  g.fillRect(w * OAK_PAGE.solid, 0, w, h);
+  const mid = wide / 2;
+  stalk(mid, h, mid + 3, h * 0.22, 3.2);
+  // Bunches all over a rounded clump, the back ones first and darkest, each on its shoot from the middle stalk.
+  const bunches = Array.from({ length: 20 }, (_, i) => {
+    const a = i * 2.39996;
+    const r = Math.sqrt((i + 0.5) / 20);
+    return { x: mid + Math.cos(a) * r * wide * 0.37, y: h * 0.45 + Math.sin(a) * r * h * 0.35, tone: 0.66 + 0.42 * ((i * 7) % 20) / 20 };
+  }).sort((a, b) => a.tone - b.tone);
+  for (const b of bunches) stalk(mid, Math.min(h * 0.86, b.y + h * 0.16), b.x, b.y, 1.8);
+  for (const b of bunches) {
+    const out = Math.atan2(b.x - mid, h * 0.62 - b.y);
+    const n = 4 + Math.floor(random() * 2);
+    for (let j = 0; j < n; j++) {
+      const angle = out + (j / (n - 1) - 0.5) * 3.3 + (random() - 0.5) * 0.35;
+      const len = Math.min(27 + random() * 9, ...[[b.x - 3, -Math.sin(angle)], [wide - 3 - b.x, Math.sin(angle)], [b.y - 3, Math.cos(angle)]].map(([room = 0, way = 0]) => (way > 0.05 ? room / way : 99))); // none cut off by the picture's edge
+      if (len > 16) leaf(b.x, b.y, len, angle, b.tone * (0.9 + random() * 0.2));
+    }
+  }
 }
 
 let fieldOak: THREE.MeshLambertMaterial | null = null;
 /**
- * The farm's oaks' one material: the leaves from the plants' atlas, lit by the crown's shape, and the bark from a tile of its own, a metre of trunk, where a corner says
+ * The farm's oaks' one material: the leaves from a page of their own, lit by the crown's shape, and the bark from a tile of its own, a metre of trunk, where a corner says
  * it is bark (`barkAt`). The leaves' cut-out is eased for the distance as the other trees' is (assets.ts `cutOutLeaves`), or a far crown goes thin. Made once.
  */
 export function fieldOakMaterial(): THREE.MeshLambertMaterial {
   if (fieldOak) return fieldOak;
   const m = crownLit(plantMaterial());
   m.name = 'fieldOak';
+  if (typeof document !== 'undefined') m.map = canvasTexture(256, 256, drawOakPage);
   const map = typeof document !== 'undefined' ? barkTexture(streamFor('fieldOakBark'), 'fieldOak') : null;
   if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
   const prior = m.onBeforeCompile;
@@ -496,14 +608,13 @@ else {
   vec2 leafDx = dFdx(leafTexel);
   vec2 leafDy = dFdy(leafTexel);
   vec4 leaf = texture2D(map, vMapUv);
-  leaf.r = min(leaf.r, leaf.g); // its stalks are brown, and read pink among the green
   diffuseColor *= vec4(leaf.rgb / max(leaf.a, 0.1), leaf.a); // the clear part of the picture is black, and a small one mixes it in: a near tree went darker as it went off, and the far one, its leaves larger, did not
   diffuseColor.a *= 1.0 + 0.25 * max(0.0, 0.5 * log2(max(dot(leafDx, leafDx), dot(leafDy, leafDy))));
 }
 #endif`);
   };
   m.customProgramCacheKey = (): string => 'fieldOak';
-  return (fieldOak = fadesEdgeOn(m, ATLAS.oak[1])); // a spray seen along its edge is a streak against the sky
+  return (fieldOak = fadesEdgeOn(m, OAK_PAGE.edge)); // a spray seen along its edge is a streak against the sky
 }
 
 /** What the oak kit holds (#1547, catalogue.ts). */
