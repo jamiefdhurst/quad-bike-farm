@@ -174,7 +174,7 @@ function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Ra
     for (let x = 0, y = h * (0.3 + random() * 0.5), at = random() * 6, tall = 2 + random() * 5; x < w; x += 8) ctx.fillRect(x, y + 3 * Math.sin((x / w) * Math.PI * 6 + at), 8, tall * (0.6 + 0.4 * Math.sin((x / w) * Math.PI * 8 + at)));
   }
   const damp = ctx.createLinearGradient(0, h, 0, h * 0.25); // wet at the foot, and in the turf's shade under the lip
-  for (const [at, a] of [[0, 0.8], [0.25, 0.68], [0.45, 0.28], [0.75, 0], [0.9, 0.3], [1, 0.45]] as const) damp.addColorStop(at, `rgba(26,21,13,${a})`);
+  for (const [at, a] of [[0, 0.66], [0.25, 0.58], [0.45, 0.26], [0.75, 0], [0.9, 0.3], [1, 0.45]] as const) damp.addColorStop(at, `rgba(26,21,13,${a})`);
   ctx.fillStyle = damp;
   ctx.fillRect(0, 0, w, h);
   const blade = (x: number, y: number, long: number, lean: number, colour: string, wide: number): void => {

@@ -13,9 +13,9 @@ type Height = (x: number, z: number) => number;
 
 /** Metres: a step along; how far along the bank its face is evened out, and its line; how far past the steep part it runs on; how long a stretch is drawn as one;
  * and how far past the farm bridge it begins. */
-export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1, tile: 40, bridge: 3 } as const;
+export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1.25, tile: 40, bridge: 3 } as const;
 /** Its cross-section: metres out from its line, and how far up the picture (kits/ground.ts, `cut`) each is. The first two are under the water. */
-const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.72, 0.56], [1.05, 0.74], [1.5, 0.98]] as const;
+const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.8, 0.56], [1.25, 0.74], [1.9, 0.98]] as const;
 /** Which of them is the waterline. */
 export const BANK_LINE = 2;
 const PICTURE = 5; // m of bank to a picture
@@ -60,22 +60,24 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
   for (const side of [-1, 1]) {
     const shore = xs.map((x) => drawnShore(brook, surface, x, side, levelAt(x)));
     const over = (x: number, r: number): number => surface(x, brook.zAt(x) + side * r) - levelAt(x);
-    const raw = xs.map((x, i) => steepBank(over(x, (shore[i] ?? 0) + STEEP.rise)));
-    const steep = evened(within(raw, Math.round(B.past / SAMPLE), Math.max), 4);
+    const raw = evened(xs.map((x, i) => steepBank(over(x, (shore[i] ?? 0) + STEEP.rise))), 3).map((s) => Math.min(1, s * 1.6)); // (a tooth itself may rise slowly behind its point)
+    const steep = evened(within(raw, Math.round(B.past / SAMPLE) - 3, Math.max), 4);
     // Where the bank is not steep the line goes back to its own shore, as a landing's does, or, where a gravel bar's would draw it out into the river, stays with the bank.
     const own = shore.map((r, i) => {
       for (let k = 0; k <= curve * 2; k++) for (const j of [i - k, i + k]) if ((raw[j] ?? 0) > 0.3) return Math.max(r, shore[j] ?? r);
       return r;
     });
-    const wide = steep.map((s, i) => 0.12 + 0.88 * ease(0, 0.9, Math.min(s, i / 8, (n - i) / 8))); // it narrows to nothing at its ends, along the water
     // The nearest of the teeth round about, evened out no further than they were looked for, so it is never behind one.
-    const line = evened(within(own, curve, Math.min), curve).map((r) => r - 0.06);
+    const curved = evened(within(own, curve, Math.min), curve).map((r) => r - 0.06);
+    const wide = steep.map((s, i) => 0.12 + 0.88 * ease(0, 0.9, Math.min(s, i / 8, (n - i) / 8))); // it narrows to nothing at its ends, along the water
+    const landing = evened(shore, 3);
+    const line = curved.map((r, i) => Math.max(r, r + ((landing[i] ?? r) + 0.05 - r) * (1 - (wide[i] ?? 1)))); // and turns in with a landing's shore there
     // The bank's height so far out from that line, evened along the river, and never a shelf at the water where the drawn bank stands back.
     const faces = ACROSS.slice(BANK_LINE).map(([out]) => evened(xs.map((x, i) => Math.max(Math.min(0.3, out * 0.6) * (wide[i] ?? 1), over(x, (line[i] ?? 0) + out * (wide[i] ?? 1)))), reach));
     let run: EdgeRun = [];
     const close = (): void => {
       if (run.length > 3) {
-        lift(run, surface);
+        lift(run, surface, BANK_LINE + 1); // (but never at the waterline, which it would draw in and out)
         runs.push(run);
       }
       run = [];
