@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { tiled } from './groundDetail.ts';
 import { detailLayerMaterial, DETAIL_SNOW } from './kits/detailLayer.ts';
 import { stoneTexture, PEBBLE_TILE } from './kits/stone.ts';
+import { WATER_ORDER } from './kits/water.ts';
 import { siltAt } from './riverPlaces.ts';
 import { streamFor } from './propStreams.ts';
 import type { Brook } from './brook.ts';
@@ -68,7 +69,7 @@ export function buildRiverBars(brook: Brook, heightAt: (x: number, z: number) =>
     geo.setIndex(index);
     const mesh = new THREE.Mesh(geo, material);
     mesh.name = 'riverBar';
-    mesh.renderOrder = -1; // under the water, which lies over the foot of every bar
+    mesh.renderOrder = WATER_ORDER.bars; // under the water, which lies over the foot of every bar
     out.push(tiled(mesh));
   }
   return out;

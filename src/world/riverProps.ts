@@ -11,6 +11,7 @@ import { createRiver } from './river.ts';
 import { addPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
+import { WATER_ORDER } from './kits/water.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
@@ -204,7 +205,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   mesh.name = 'ruts';
   underSnow(mesh);
-  mesh.renderOrder = -1; // over the gravel, which is a step further down, and both under the water
+  mesh.renderOrder = WATER_ORDER.onBed; // over the gravel and the bars' pebbles, and all of them under the water
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -401,7 +402,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const gravel = new THREE.Mesh(ggeo, new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
   gravel.name = 'gravel';
   underSnow(gravel);
-  gravel.renderOrder = -2;
+  gravel.renderOrder = WATER_ORDER.gravel;
   gravel.receiveShadow = true;
   group.add(gravel);
   const places = shaped ? riversidePlaces(layout, heights.brook, { roads: c.roads }) : null;

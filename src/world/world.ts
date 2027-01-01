@@ -47,6 +47,7 @@ import { PuddleIceView } from './puddleIceView.ts';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.ts';
 import { DETAIL_SNOW } from './kits/detailLayer.ts';
+import { WATER_MOVES, mirrorSky } from './kits/water.ts';
 import * as THREE from 'three';
 import { busStops, underShelter, type BusStop } from './busStops.ts';
 import { villageMudBounds, villageShape } from './village.ts';
@@ -494,6 +495,7 @@ export class World {
     this.roadWet.update(dt, { rain: w.rain, sun, wind: Math.min(1, w.wind / 1.5), temperature: w.temperature });
     this.terrain.roadWet.value = this.roadWet.value;
     this.terrain.skyTint.value.copy(this.sky.uniforms.horizonColor.value);
+    mirrorSky(this.sky.uniforms);
   }
 
   /** The stream follows the rain: its surface lifts, browns and runs faster as the level rises. */
@@ -617,6 +619,7 @@ export class World {
     this.ice.take();
     this.puddleIceView.sync();
     this.pondIceView.sync(w.frost);
+    WATER_MOVES.uWaterRain.value = w.rain; // its drops on the river and the ponds
     this.riverIceView.sync(w.frost);
     this.props.yard?.userData.setWet(this.wet); // the water standing in the yard's low spots (#817)
     this.props.pitEntrance?.userData.setWet(this.wet); // and in the ruts of the pit's lane entrance (#1002)

@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { chamferedPostGeometry } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { cobbleTint, strip } from './kits/nature.ts';
+import { WATER_ORDER } from './kits/water.ts';
 import { DEPTH_SCALE, depthScaleMaterial, hazardTapeMaterial } from './villageTextures.ts';
 import { Parts } from './parts.ts';
 import { matrixAt } from './tiledInstances.ts';
@@ -92,6 +93,8 @@ export function buildCrossingPosts(posts: readonly CrossingPost[], random: Rando
   }
   const group = parts.build();
   for (const m of [...weed.build({ castShadow: false }).children]) group.add(m);
+  // The grime and the scale are laid see-through on the posts: before the water, which lies over the foot of each, or they came and went through it (#563).
+  for (const m of group.children) if (m instanceof THREE.Mesh && !Array.isArray(m.material) && m.material.transparent) m.renderOrder = WATER_ORDER.onBed;
   group.name = 'crossingPosts';
   return group;
 }

@@ -8,6 +8,7 @@
 // reads as water running, not a sheet of ice reflecting the pale sky.
 import * as THREE from 'three';
 import { context2d } from '../core/pageElement.ts';
+import { WATER_ORDER } from './kits/water.ts';
 import type { PondIce, RiverIce, RunningWater } from './pondIce.ts';
 import type { StreamView } from './hillProps.ts';
 
@@ -198,7 +199,7 @@ export class PondIceView {
     this.mesh = new THREE.Mesh(geo, iceMaterial());
     this.mesh.name = 'pondIce';
     this.mesh.receiveShadow = true;
-    this.mesh.renderOrder = 1; // over the pond's water
+    this.mesh.renderOrder = WATER_ORDER.ice; // over the pond's water
     this.mesh.visible = false;
     this.mesh.userData.keepFar = true; // a pond's whole face, not a speck
     scene.add(this.mesh);
@@ -295,7 +296,7 @@ export class RiverIceView {
     geo.computeVertexNormals();
     this.mesh = new THREE.Mesh(geo, iceMaterial());
     this.mesh.name = 'riverIce';
-    this.mesh.renderOrder = 2; // over the water and its riffles
+    this.mesh.renderOrder = WATER_ORDER.ice; // over the water and its riffles
     this.mesh.visible = false;
     this.mesh.userData.keepFar = true;
     scene.add(this.mesh);
