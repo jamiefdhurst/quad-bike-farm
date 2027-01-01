@@ -5,6 +5,7 @@
 
 import type { Point } from './rideGame.ts';
 import type { Chances } from '../core/random.ts';
+import type { HeldBack } from './riverWatch.ts';
 
 export type { Point };
 
@@ -14,6 +15,9 @@ export interface TalkVoice {
   sayQuad(kind: string, spec: string, o?: object): unknown;
   favourite?: string | null;
   slipped?: boolean;
+  /** why `say` just refused an urgent line, and the seconds left of it (npc/companionVoice.ts) */
+  whyQuiet?(situation: string): HeldBack;
+  chatter?: { ready(situation: string): void };
 }
 
 /** A girl, as the talk sees her. */

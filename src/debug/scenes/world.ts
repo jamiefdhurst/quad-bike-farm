@@ -54,6 +54,12 @@ export const WORLD_SCENES: Scene[] = [
   { id: 'barnlights', label: 'Put you in the barn at 21:00 with the generator running (pull again if it does not catch), to see its strip lights and the shadows they cast, the desk by the boards, the weather board by the doors and the clock over the bench', lines: ['weather sunny', 'weather.time 21', 'generator.fuel 5', 'generator.running true', 'tp me to barn'] },
   { id: 'river', label: 'Put you on the river crossing\'s south landing by day, to look at the banks (gravel bars inside the bends, cut banks outside), the crossing\'s gravel, ruts and stones, the reeds, rushes and sedge, the broken water upstream where the river comes down from the farm bridge to the head pool, the pools and riffles below it (still dark pools, each spilling over a short riffle of broken water with a gravel bar onto the next; `tp me to riffle` for the bar beside the first), and to hear the river: the water babbles over the crossing and each riffle and murmurs along the pools, with rooks, a wagtail and a moorhen and the willows in the wind (`weather.stream 1` for a full river, `weather.rain 0.8` for rain, `river.sound` for how loud it is where you stand)', lines: ['weather.kind sunny', 'weather.time 11', 'tp me to river'] },
   {
+    id: 'riverWarn',
+    label: 'Put you on the Farm 300 by day, 30 m up the landing from the river\'s crossing and facing down it, its engine running and its brake on, with Amy getting on behind you: once she is sat, put it in gear, take the brake off ([Space]) and ride down to the water, to hear her warn you as you come to it, however lately she last did (river.warn says who said it, or why nobody did) (#1684)',
+    lines: ['weather.kind sunny', 'weather.time 11'],
+    setup: 'riverWarn',
+  },
+  {
     id: 'riverGate',
     label: 'Put you on the river\'s bank by day, 7 m upstream of the water gate at Brook Meadow\'s east end and facing it (#998): its two posts in the banks with their iron caps, the pole slung between them on bolted straps, and the droppers hung from it on loops of wire, swung out downstream, dipping into the water and clearing the banks (`tp me to rivergateway` for the gateway from Hay Meadow with its field gate tied open)',
     lines: ['weather.kind sunny', 'weather.time 11', 'tp me to rivergate', 'face me 90'],

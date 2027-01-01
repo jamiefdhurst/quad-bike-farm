@@ -80,6 +80,22 @@ export class Chatter {
     return list[index];
   }
 
+  /**
+   * Why an urgent `situation` can't be said now, for a readout: her talk turned off, a line of hers still playing, or this one said too lately,
+   * with the seconds left of it. Null if nothing here stops it.
+   */
+  whyNot(situation: string): { why: 'off' | 'mid-line' | 'cooling', left: number } | null {
+    if (this.chattiness <= 0) return { why: 'off', left: 0 };
+    if (this.time < this.speakingUntil) return { why: 'mid-line', left: this.speakingUntil - this.time };
+    const left = (this.cooldownUntil[situation] ?? 0) - this.time;
+    return left > 0 ? { why: 'cooling', left } : null;
+  }
+
+  /** Lets `situation` be said again at once, however lately it was (a scene setting it up afresh). */
+  ready(situation: string): void {
+    delete this.cooldownUntil[situation];
+  }
+
   /** Pushes the quiet gap back to cover a line that's still playing. */
   holdFor(seconds: number): void {
     this.speakingUntil = this.time + seconds;

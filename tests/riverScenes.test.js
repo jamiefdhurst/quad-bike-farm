@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
@@ -6,6 +6,8 @@ import { createRiver } from '../src/world/river.ts';
 import { Track } from '../src/world/track.ts';
 import { createHost } from '../src/console/gameHost.ts';
 import { SCENES } from '../src/debug/scenes.ts';
+import { SETUPS } from '../src/debug/sceneSetups.ts';
+import { DEFAULT_RIVER_WATCH_PARAMS } from '../src/npc/riverWatch.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
 
 // The river's two scenes (#998): `river` at the crossing and `riverGate` by the water gate at Brook Meadow's east end, each in the console's
@@ -72,5 +74,66 @@ describe('the river\'s scenes', () => {
     const way = fields.gateways.find((w) => w.a === 'hay' && w.b === 'brook');
     expect(Math.hypot(at.x - (way.pa.x + way.pb.x) / 2, at.z - (way.pa.z + way.pb.z) / 2)).toBeCloseTo(6, 5);
     expect(pointInPolygon(fields.polygons.brook, at.x, at.z)).toBe(true);
+  });
+});
+
+describe('the scene to ride down to the crossing with Amy (#1684)', () => {
+  function standIn({ amyState = 'idle', rides = () => true, brookNow = brook } = {}) {
+    const order = [];
+    const unit = (model) => ({ id: model, model, label: model, quad: { rider: null, driver: null, parkBrake: false, manual: true, parkInNeutral: vi.fn() } });
+    const units = ['hornet', 'farm300'].map(unit);
+    const amy = {
+      character: { id: 'amy' }, name: 'Amy', root: { position: { set: vi.fn() } }, fsm: { is: (...s) => s.includes(amyState) },
+      canRidePillion: vi.fn(rides), requestMount: vi.fn(() => order.push('amy gets on')),
+    };
+    const player = {};
+    const g = {
+      companions: [amy], units, girlUnits: units, player, world: { heightAt: heights.heightAt, heights: { brook: brookNow } },
+      settleGirl: vi.fn(), mount: (u) => { order.push(`you get on the ${u.id}`); u.quad.rider = player; }, riverRemarks: { clearWarning: vi.fn() },
+    };
+    return { g, amy, units, order, say: (line) => order.push(line) };
+  }
+
+  it('is in the scene list, by day, set up by riverWarn', () => {
+    const scene = SCENES.find((s) => s.id === 'riverWarn');
+    expect(scene.lines).toEqual(['weather.kind sunny', 'weather.time 11']);
+    expect(SETUPS[scene.setup]).toBe(SETUPS.riverWarn);
+  });
+
+  it('puts you on the Farm 300 running with its brake on, 30 m up the south landing facing the water, Amy getting on the back and the warning cleared', () => {
+    const { g, amy, units, order, say } = standIn();
+    const out = SETUPS.riverWarn(g, say);
+    const [, x, z, heading] = /^tp farm300 (\S+) (\S+) (\S+)$/.exec(order[0]).map(Number);
+    const c = brook.crossing();
+    expect(z - (c.z + c.half)).toBeCloseTo(30, 0);
+    expect(x).toBeCloseTo(c.x, 0);
+    expect(heading).toBe(180); // north, as the water is
+    expect(pointInPolygon(fields.polygons.brook, x, z)).toBe(true);
+    expect(z - c.z).toBeGreaterThan(DEFAULT_RIVER_WATCH_PARAMS.nearReach); // so you come within reach of it on the way down
+    expect(order.slice(1)).toEqual(['start farm300', 'you get on the farm300', 'amy gets on']);
+    expect(units[1].quad.parkBrake).toBe(true);
+    expect(units[1].quad.parkInNeutral).toHaveBeenCalledTimes(1); // left in first by the last ride, it stalled before she was on
+    expect(amy.requestMount).toHaveBeenCalledWith(units[1].quad, { seat: 'pillion' });
+    expect(g.riverRemarks.clearWarning).toHaveBeenCalledTimes(1);
+    expect(out[0]).toMatch(/river\.warn/);
+  });
+
+  it('gets Amy down when she is still on the back from the last ride, so running it again in a few seconds works', () => {
+    const { g, amy, order, say } = standIn({ amyState: 'seated' });
+    expect(SETUPS.riverWarn(g, say)[0]).toMatch(/Amy not on foot yet .*run it again in a few seconds/);
+    expect(g.settleGirl).toHaveBeenCalledWith(amy);
+    expect(order).toEqual([]);
+  });
+
+  it('takes another quad when somebody is on the Farm 300, and says why when it can\'t be set up, moving nothing', () => {
+    const taken = standIn();
+    taken.units[1].quad.driver = {};
+    SETUPS.riverWarn(taken.g, taken.say);
+    expect(taken.order[0]).toMatch(/^tp hornet /);
+    for (const [how, why] of [[{ amyState: 'driving' }, /Amy not on foot yet/], [{ rides: () => false }, /no quad/], [{ brookNow: null }, /no river crossing/]]) {
+      const { g, order, say } = standIn(how);
+      expect(SETUPS.riverWarn(g, say)[0]).toMatch(why);
+      expect(order).toEqual([]);
+    }
   });
 });

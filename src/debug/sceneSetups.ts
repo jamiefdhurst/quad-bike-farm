@@ -44,6 +44,7 @@ import type { GraphicsParams } from '../core/graphics.ts';
 import type { DEFAULT_COMPLEXION_PARAMS } from '../npc/complexion.ts';
 import type { DEFAULT_EARLIER_PARAMS } from '../npc/earlier.ts';
 import type { Pod } from '../vehicle/dashPod.ts';
+import type { RiverRemarks } from '../npc/riverWatchFeature.ts';
 import type { Tea, TeaContext, TeaEvent } from '../npc/tea.ts';
 import type { LightEvent, WorkLight } from '../npc/workLight.ts';
 import { parkClear, type ParkGame } from './parkClear.ts';
@@ -106,7 +107,7 @@ interface SceneOwnGame extends Pick<ParkGame, 'physics' | 'RAPIER'> {
   boardUnit: SceneUnit | null;
   ploverUnit: SceneUnit | null;
   player: GirlActionsGame['player'] & Pick<Player, 'moveTo' | 'yaw'>;
-  world: Pick<World, 'fields' | 'heightAt' | 'floorTopAt' | 'inBarn' | 'terrain' | 'props'> & { layout: World['layout'] & SceneBays };
+  world: Pick<World, 'fields' | 'heightAt' | 'floorTopAt' | 'inBarn' | 'terrain' | 'props' | 'heights'> & { layout: World['layout'] & SceneBays };
   scene: THREE.Object3D;
   bench: Bench;
   workshop: Workshop;
@@ -145,6 +146,7 @@ interface SceneOwnGame extends Pick<ParkGame, 'physics' | 'RAPIER'> {
   workLight: WorkLight;
   workLightContext(c: SceneGirl): Parameters<WorkLight['offers']>[0];
   handleWorkLight(e: LightEvent): void;
+  riverRemarks: RiverRemarks;
   girlBench: GirlBench;
   handleGirlBench(e: GirlBenchEvent | null): void;
   // What the scenes keep on the game between runs: which wardrobe look is next, the everyone-else line-up, the transporter's rig.
@@ -180,8 +182,8 @@ const ground = (g: SceneGame, x: number, z: number): number => g.world.heightAt(
 
 /** Whether a girl is on her feet and free to be put somewhere: not still on a vehicle or getting down from one (the opening's hay trailer). */
 const onFeet = (c: SceneGirl): boolean => c.fsm.is('idle', 'walking');
-const stillDown = (g: SceneGame): string[] => {
-  const slow = g.companions.filter((c) => !onFeet(c)).map((c) => c.name);
+const stillDown = (g: SceneGame, girls: SceneGirl[] = g.companions): string[] => {
+  const slow = girls.filter((c) => !onFeet(c)).map((c) => c.name);
   return slow.length ? [`${slow.join(' and ')} not on foot yet (still getting down from something): run it again in a few seconds`] : [];
 };
 
@@ -557,6 +559,37 @@ export function poloLookDown(g: SceneGame): string[] {
   jess.root.position.set(u.quad.position.x + 1.2, ground(g, u.quad.position.x + 1.2, u.quad.position.z + 0.5), u.quad.position.z + 0.5);
   jess.requestMount(u.quad, { seat: 'pillion' });
   return ['You are on the RB300 and Jess is getting on behind you in her polo, open two buttons: look round and down her open neck for her skin in it (girl.jess.poloOpen 1 to 5 for more or fewer undone)'];
+}
+
+/**
+ * You on a quad 30 m up the river crossing's south landing, facing down it with the engine running and its brake on, and Amy getting on behind you,
+ * the warning ready to be given again, to ride down and hear her (#1684).
+ */
+export function riverWarn(g: SceneGame, say: Say): string[] {
+  const at = g.world.heights.brook?.crossing()?.landing(1, 30);
+  if (!at) return ['this farm has no river crossing to ride down to'];
+  const [amy] = girlsOf(g, ['amy']);
+  if (!amy) return ['this farm has no Amy to warn you'];
+  const missing = stillDown(g, [amy]);
+  if (missing.length) {
+    g.settleGirl(amy); // still on the back from the last ride down, where she would wait minutes to be asked off
+    return missing;
+  }
+  const free = (u: SceneUnit | undefined): u is SceneUnit => !!u && !u.engineOut && !u.quad.rider && !u.quad.driver && amy.canRidePillion(u.quad);
+  const u = [g.units.find((x) => x.model === 'farm300'), ...g.girlUnits].find(free);
+  if (!u) return ['no quad with room for Amy on the back is free just now: scene end, then try again'];
+  g.settleGirl(amy);
+  say(`tp ${u.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)} 180`); // facing north, down to the water
+  if (u.quad.manual) u.quad.parkInNeutral(); // left in first by the last ride down, it may stall against the brake
+  say(`start ${u.id}`);
+  g.mount(u);
+  const rider: unknown = u.quad.rider; // you, once you are on
+  if (rider !== g.player) return [`you couldn't get on the ${u.label} just now: get off what you are on, then try again`];
+  u.quad.parkBrake = true; // it waits on the slope for her
+  amy.root.position.set(at.x + 1.2, ground(g, at.x + 1.2, at.z + 0.5), at.z + 0.5);
+  amy.requestMount(u.quad, { seat: 'pillion' });
+  g.riverRemarks.clearWarning();
+  return [`You are on the ${u.label} 30 m up from the river's crossing and Amy is getting on behind you: once she is sat, put it in gear, take the brake off ([Space]) and ride down to the water, and she warns you as you come to it (river.warn says whether she did, or why not)`];
 }
 
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
@@ -1763,4 +1796,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { friendBack, friendBackBike, shepherdBeside, clipperBeside, hartleyBeside, yakBeside, torBeside, yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, softCarTyres, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handPlugFetch, scrapBin, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, brandNewBeside, aspBeside, tz65Beside, ploverBeside, t185Beside, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };
+export const SETUPS = { friendBack, friendBackBike, shepherdBeside, clipperBeside, hartleyBeside, yakBeside, torBeside, yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, softCarTyres, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handPlugFetch, scrapBin, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, brandNewBeside, aspBeside, tz65Beside, ploverBeside, t185Beside, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, riverWarn, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };

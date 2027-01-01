@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildGameTree } from '../src/console/gameTree.ts';
+import { readSource } from '../tools/sourceFiles.mjs';
 import { BodyAge } from '../src/vehicle/bodyAge.ts';
 import { SnowBlade } from '../src/vehicle/snowBlade.ts';
 import { SnowChains } from '../src/vehicle/snowChains.ts';
@@ -31,6 +32,17 @@ describe('a vehicle in the console tree', () => {
     expect(v.bodyWear.get()).toBe(0.5);
     v.bodyWear.set(0.8);
     expect(unit.bodyAge.wear).toBe(0.8);
+  });
+});
+
+describe('the river\'s warning in the console tree and the panel (#1684)', () => {
+  it('reads why a girl did or didn\'t warn you at river.warn', () => {
+    const root = buildGameTree({ units: [], companions: [], weather: {}, riverRemarks: { describe: () => '3 s ago you came within reach: Amy said it.' } }, {}).children();
+    expect(root.river.children().warn.get()).toBe('3 s ago you came within reach: Amy said it.');
+  });
+
+  it('shows the same beside the river in the panel, whose folder never builds in node, so its source is read', () => {
+    expect(readSource('src/debug/girlsTab.ts')).toContain("show(out, 'the warning at the river\\'s crossing', () => g.riverRemarks.describe())");
   });
 });
 

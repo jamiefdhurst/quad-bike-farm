@@ -196,6 +196,7 @@ import type { Requests } from './npc/requests.ts';
 import type { RevOff } from './npc/revOff.ts';
 import type { LaterLine } from './npc/rideGame.ts';
 import type { Rides } from './npc/ridingKit.ts';
+import type { RiverRemarks } from './npc/riverWatchFeature.ts';
 import type { RockPrank } from './npc/rockPrankFeature.ts';
 import type { RolesToday } from './npc/roles.ts';
 import type { Romance, Tryst } from './npc/romance.ts';
@@ -739,6 +740,7 @@ export interface GameFields {
   restSpots: RestSpot[];
   revOff: RevOff;
   rideWind: RideWind;
+  riverRemarks: RiverRemarks;
   rockPrank: RockPrank;
   roleLineup: RoleLineup;
   roles: RolesToday;
