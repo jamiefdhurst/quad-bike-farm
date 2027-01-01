@@ -12,6 +12,7 @@ import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthReach, mouthRows
 import { canvasTexture, paintPixels } from './outbuildingProps.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { chippingGeometry } from './kits/nature.ts';
+import { roadGritMaterial } from './kits/stone.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 
@@ -162,45 +163,6 @@ export function washTexture(opts: { size?: number, seed?: number } = {}): THREE.
       ctx.fillRect(i % size, Math.floor(i / size), 1, 1);
     }
   });
-}
-
-/**
- * The grit a passing place gathers along its outer edge as pixels, `size` square RGBA: loose chippings and crumbs of earth, `x` across the strip and `y` along it,
- * thickest a little in from the tarmac's edge and thinning out to either side, each there or not there so snow lies on it as on the road. Seeded, pure.
- */
-export function gritPixels({ size = 128, seed = 1744 }: { size?: number, seed?: number } = {}): Uint8ClampedArray {
-  const data = new Uint8ClampedArray(size * size * 4);
-  let s = seed;
-  const rand = (): number => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-  for (let n = 0; n < size * size * 0.16; n++) {
-    const across = rand();
-    const y = Math.floor(rand() * size);
-    const thin = Math.abs(across - 0.62) / (across < 0.62 ? 0.62 : 0.38); // 0 where it is thickest, 1 at the strip's two sides
-    if (rand() < thin ** 0.6) continue;
-    const earth = rand() < 0.45;
-    const tone = rand() * 46;
-    const big = rand() < 0.3 ? 3 : 2;
-    for (let i = 0; i < big; i++) {
-      for (let j = 0; j < big; j++) {
-        const x = Math.floor(across * (size - 4)) + 1 + i;
-        const k = (((y + j) % size) * size + x) * 4;
-        const lit = tone - (i + j) * 7;
-        data.set(earth ? [84 + lit, 72 + lit, 54 + lit * 0.9, 255] : [112 + lit, 110 + lit, 103 + lit, 255], k);
-      }
-    }
-  }
-  return data;
-}
-
-/** The grit as a canvas: see gritPixels. */
-function gritTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const map = canvasTexture(size, size, (ctx) => paintPixels(ctx, size, size, (data) => data.set(gritPixels({ size }))));
-  map.wrapT = THREE.RepeatWrapping;
-  return map;
 }
 
 /** The grass strip down the middle of a little-used lane as pixels, `size` square RGBA: blades in two greens with the odd bare grit fleck. Seeded, pure. */
@@ -474,8 +436,7 @@ export function buildRoadMesh(
   if (road.bays?.length && first) {
     first.geometry = mergeGeometries([first.geometry, ...road.bays.map((b) => bayGeometry(ctx, road.halfWidth, b, lift, crown))], false);
     first.geometry.computeBoundingSphere();
-    const grit = new THREE.MeshStandardMaterial({ map: gritTexture(), roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    meshes.push(laid(mergeGeometries(road.bays.map((b) => gritGeometry(ctx, road.halfWidth, b, lift)), false), grit));
+    meshes.push(laid(mergeGeometries(road.bays.map((b) => gritGeometry(ctx, road.halfWidth, b, lift)), false), roadGritMaterial()));
   }
   // A bus bay (`layBys`, the A-road's) is a plain strip `width` m deep, a hair above the road's own so the two meet without a seam.
   for (const b of road.layBys ?? []) {

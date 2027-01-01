@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-70 kit modules, 360 pieces.
+70 kit modules, 361 pieces.
 
 ## Kits by thing
 
@@ -245,6 +245,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp, long } | rubble, dressed, tooled, old, new, slate, gritstone, pit, gravel, field, hardcore |  | 1 | 2 | 1 | 14 |
+| `roadGritMaterial` | Loose chippings and crumbs of earth gathered along a road's edge, see-through between them, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 
 ### Roads
 

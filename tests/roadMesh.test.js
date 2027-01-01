@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork, dashes } from '../src/world/roads.ts';
-import { grassStripPixels, gritPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.ts';
+import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.ts';
+import { gritPixels } from '../src/world/kits/stone.ts';
 import { LANE_TARMAC_LIFT } from '../src/world/props.ts';
 
 const net = roadNetwork(LAYOUT);

@@ -12,11 +12,13 @@
 //   gravel     loose gravel on the ground, packed stones of a few centimetres with the fines between (the beds the village's pavements end in, #1531)
 //   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
 //   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
+//
+// `roadGritMaterial()` (#1744) is the loose grit along the outer edge of Back Lane's passing places, a strip 0.8 m across.
 
-import { canvasTexture } from '../outbuildingProps.ts';
-import { MeshStandardMaterial, type ShaderMaterial, type CanvasTexture } from 'three';
+import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
+import { MeshStandardMaterial, RepeatWrapping, type ShaderMaterial, type CanvasTexture } from 'three';
 import { detailLayerMaterial } from './detailLayer.ts';
-import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
+import { materialBall, texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 
@@ -701,6 +703,50 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
+/**
+ * The grit a passing place gathers along its outer edge as pixels, `size` square RGBA: loose chippings and crumbs of earth, `x` across the strip and `y` along it,
+ * thickest a little in from the tarmac's edge and thinning out to either side, each there or not there so snow lies on it as on the road. Seeded, pure.
+ */
+export function gritPixels({ size = 128, seed = 1744 }: { size?: number, seed?: number } = {}): Uint8ClampedArray {
+  const data = new Uint8ClampedArray(size * size * 4);
+  let s = seed;
+  const rand = (): number => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+  for (let n = 0; n < size * size * 0.16; n++) {
+    const across = rand();
+    const y = Math.floor(rand() * size);
+    const thin = Math.abs(across - 0.62) / (across < 0.62 ? 0.62 : 0.38); // 0 where it is thickest, 1 at the strip's two sides
+    if (rand() < thin ** 0.6) continue;
+    const earth = rand() < 0.45;
+    const tone = rand() * 46;
+    const big = rand() < 0.3 ? 3 : 2;
+    for (let i = 0; i < big; i++) {
+      for (let j = 0; j < big; j++) {
+        const x = Math.floor(across * (size - 4)) + 1 + i;
+        const k = (((y + j) % size) * size + x) * 4;
+        const lit = tone - (i + j) * 7;
+        data.set(earth ? [84 + lit, 72 + lit, 54 + lit * 0.9, 255] : [112 + lit, 110 + lit, 103 + lit, 255], k);
+      }
+    }
+  }
+  return data;
+}
+
+/** The grit a road's edge gathers (#1744), one shared material: see-through round each chipping, laid over the tarmac. Never change or dispose of it. */
+export function roadGritMaterial(): MeshStandardMaterial {
+  if (!roadGrit) {
+    const size = 128;
+    const map = canvasTexture(size, size, (ctx) => paintPixels(ctx, size, size, (data) => data.set(gritPixels({ size }))));
+    map.wrapT = RepeatWrapping;
+    roadGrit = new MeshStandardMaterial({ map, roughness: 1, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    roadGrit.name = 'road grit';
+  }
+  return roadGrit;
+}
+let roadGrit: MeshStandardMaterial | null = null;
+
 const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, gravel, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
@@ -720,6 +766,7 @@ export const KIT: Kit = {
       name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp, long }',
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
+    { name: 'roadGritMaterial', about: 'Loose chippings and crumbs of earth gathered along a road\'s edge, see-through between them, one shared material', takes: 'nothing', sample: () => materialBall(roadGritMaterial()) },
   ],
-  helpers: { potholeWaterMaterial: 'The water in a stone track\'s pothole (#1447): the farm\'s puddle water, one a pothole for its ice; water, not stone, so it has no sample', hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
+  helpers: { gritPixels: 'The pixels of `roadGritMaterial`, apart so a test can read them without a canvas', potholeWaterMaterial: 'The water in a stone track\'s pothole (#1447): the farm\'s puddle water, one a pothole for its ice; water, not stone, so it has no sample', hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
 };
