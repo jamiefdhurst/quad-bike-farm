@@ -66,6 +66,7 @@ import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
 import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from '../world/kits/nature.ts';
+import { fieldOaks } from '../world/fieldOaks.ts';
 import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream } from '../world/kits/willow.ts';
 import { buildCrossingPosts } from '../world/riverCrossing.ts';
 import { placeInNumbers } from '../world/kits/inNumbers.ts';
@@ -549,6 +550,8 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('item', 'heldRag', (k) => k.trace(dips.buildDipRag)()),
   piece('item', 'tankNeck', (k) => k.trace(dips.buildTankNeck)({ diesel: true })),
   piece('item', 'heldTankStick', (k) => k.trace(dips.buildTankStick)()),
+  // The farm's oaks (#2463), each near and then as it is from far off.
+  piece('world', 'farmOaks', (k) => inARow(7, k.trace(fieldOaks)('green').flatMap(({ near, far }) => [near, far]))),
   // The river's willows (#564), each near and then as it is from far off: the three shapes of crack willow and the pollard.
   piece('world', 'riverWillows', (k) => inARow(13, [
     ...[0, 1, 2].map((i) => ({ near: crackWillowModel(willowStream(i)), keep: 5 })), { near: pollardModel(willowStream('pollard')), keep: 4 },

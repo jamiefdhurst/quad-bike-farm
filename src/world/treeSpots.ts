@@ -31,7 +31,7 @@ const OWN_TREES = ['wood', 'pit', 'drive'];
 const isList = (v: unknown): v is unknown[] => Array.isArray(v);
 /** m: an oak's trunk radius at a scale of 1, as its collider. */
 export const OAK_TRUNK = 0.32;
-/** m in each oak model's own x and z at a scale of 1 (tree-oak-a.glb, tree-oak-b.glb): the middle of its trunk's lowest 2.5 m from its origin, so the trunk and not the origin stands on a hedge's line (#1448). */
+/** m in each of the two sorts of oak's own x and z at a scale of 1 (`FIELD_OAKS`' `foot`, kits/oak.ts): the middle of its trunk's lowest 2.5 m from its origin, so the trunk and not the origin stands on a hedge's line (#1448). */
 export const OAK_LEAN: ReadonlyArray<readonly [number, number]> = [[0.03, 0.16], [0.07, 0.13]];
 
 /** What the oaks read of the layout besides what the placement rules do: the Home Loop and the hill's own oaks. */

@@ -282,7 +282,7 @@ function buildRiversideCover(
 
 /** Builds the riverside meadow's props and their colliders. `c` is the props context (props.ts). */
 export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType<typeof createRiver>> } | null {
-  const { scene, models, layout, heights, physics, RAPIER, random, anchors, fixedBox, drawDistance, fields } = c;
+  const { scene, layout, heights, physics, RAPIER, random, anchors, fixedBox, drawDistance, fields } = c;
   const river = createRiver(layout, heights.brook);
   const brook = heights.brook;
   if (!river || !brook) return null; // no river without its brook
@@ -470,6 +470,6 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, 0.32 * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
     anchors.push({ x, y: heights.heightAt(x, z), z, r: 0.32 * s });
   }
-  c.scatter.oaks(models, oaks);
+  c.scatter.oaks(oaks);
   return { river };
 }

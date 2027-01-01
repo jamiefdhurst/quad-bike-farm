@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { instanceModel, modelScene, type LoadedModels } from './assets.ts';
 import { HedgeSwap } from './hedgeFar.ts';
-import { farBush, farTree } from './treeFar.ts';
+import { farBush } from './treeFar.ts';
+import { dealOaks, fieldOaks, type OakSeason } from './fieldOaks.ts';
 
-/** A far version of a model, made from it (`farTree`, `farBush`). */
+/** A far version of a model, made from it (`farBush`). */
 type FarOf = (model: THREE.Object3D) => THREE.Object3D;
 
 /** One model's copies with one shadow setting. */
@@ -19,14 +20,17 @@ export class Scatter {
   declare sets: ScatterSet[];
   declare farModels: Map<THREE.Object3D, THREE.Object3D>;
 
-  constructor() {
+  declare season: OakSeason;
+
+  constructor(season: OakSeason = 'green') {
+    this.season = season; // the oaks' leaves
     this.sets = []; // { model, castShadow, far, matrices }, one for each model and shadow setting
     this.farModels = new Map(); // a far version made once a model
   }
 
   /**
    * Adds `matrices` (placed copies of `model`, a GLTF scene) to be scattered with every other builder's of the same model. `far(model)` makes its far
-   * version (`farTree`, `farBush`); `castShadow` as for `instanceModel`.
+   * version (`farBush`); `castShadow` as for `instanceModel`.
    */
   add(model: THREE.Object3D, matrices: THREE.Matrix4[], { far, castShadow = true }: { far: FarOf, castShadow?: boolean }): void {
     if (!matrices.length) return;
@@ -35,10 +39,13 @@ export class Scatter {
     set.matrices.push(...matrices);
   }
 
-  /** The farm's two oaks: `lists` is [matrices of `models.treeA`, of `models.treeB`]. */
-  oaks(models: LoadedModels, [a, b]: THREE.Matrix4[][]): void {
-    this.add(modelScene(models, 'treeA'), a, { far: farTree });
-    this.add(modelScene(models, 'treeB'), b, { far: farTree });
+  /** The farm's oaks: `lists` is the two a builder chooses between, each dealt into shapes by where a tree stands (`dealOaks`). */
+  oaks(lists: THREE.Matrix4[][]): void {
+    const shapes = fieldOaks(this.season);
+    dealOaks(lists).forEach((matrices, i) => {
+      const oak = shapes[i];
+      if (oak) this.add(oak.near, matrices, { far: () => oak.far });
+    });
   }
 
   /** The farm's bush, placed at `matrices`; one under trees or along a hedge casts no shadow, a thorn standing on its own does. */

@@ -65,7 +65,7 @@ export function buildOne(name, random = streamFor(name)) {
     fixedBox: (...a) => (boxes.push(Object.assign(a, { by: maker() })), enabled), random, streamFor, later: [], anchors, gateParams: {},
     physics: { createCollider: (d) => (made.push(Object.assign(d, { by: maker() })), enabled) }, RAPIER: fakeRapier(),
     drawDistance: { add: (o) => o },
-    scatter: { oaks: (_m, lists) => oaks.push(...lists), bushes: (_m, list) => bushes.push(list), add: (_m, list) => bushes.push(list) },
+    scatter: { oaks: (lists) => oaks.push(...lists), bushes: (_m, list) => bushes.push(list), add: (_m, list) => bushes.push(list) },
     models: new Proxy({}, { get: () => stand() }),
     autumn: false,
   });

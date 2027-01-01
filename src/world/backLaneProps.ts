@@ -327,7 +327,7 @@ export function layHedges(c: BuildContext, road: Road, runs: HedgeRun[], name: s
  * (lanePlaces.ts `laneTreeSpots`): each tree's model and turn are drawn from the builder's stream after its places, as they always were. Back Lane's and the A-road's.
  */
 export function laneTreesAt(c: BuildContext, spots: LaneTreeSpot[]): void {
-  const { heights, random, physics, RAPIER, anchors, models } = c;
+  const { heights, random, physics, RAPIER, anchors } = c;
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   for (const t of spots) {
     const y = heights.heightAt(t.x, t.z);
@@ -335,7 +335,7 @@ export function laneTreesAt(c: BuildContext, spots: LaneTreeSpot[]): void {
     physics.createCollider(RAPIER.ColliderDesc.cylinder(LANE_TRUNK.hh * t.scale, LANE_TRUNK.r * t.scale).setTranslation(t.x, y + LANE_TRUNK.hh * t.scale, t.z));
     anchors?.push({ x: t.x, y, z: t.z, r: LANE_TRUNK.r * t.scale });
   }
-  c.scatter.oaks(models, mats);
+  c.scatter.oaks(mats);
 }
 
 export const FURNITURE_STRETCH = 250; // m of road, about, to each group of the lane's furniture: each is left out by distance on its own (#1018)

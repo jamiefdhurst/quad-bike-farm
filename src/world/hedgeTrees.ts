@@ -20,7 +20,7 @@ const ASH_TILE = 240; // m: they stand far apart along the hedges, so a model's 
 const ASH_SINK = 0.2; // m at a scale of 1, as the wood's ash stands
 
 /** What standing the trees takes of the props' context. */
-type TreeContext = Pick<BuildContext, 'scene' | 'heights' | 'physics' | 'RAPIER' | 'anchors' | 'models' | 'scatter'>;
+type TreeContext = Pick<BuildContext, 'scene' | 'heights' | 'physics' | 'RAPIER' | 'anchors' | 'scatter'>;
 
 /** Stands `spots`, each with a trunk you can't ride through and the winch can hook. The ashes go in a group called `name`, in the scene. */
 export function standHedgeTrees(c: TreeContext, spots: readonly HedgeTreeSpot[], name: string): THREE.Group {
@@ -44,7 +44,7 @@ export function standHedgeTrees(c: TreeContext, spots: readonly HedgeTreeSpot[],
     physics.createCollider(RAPIER.ColliderDesc.cylinder(half, r).setTranslation(x, y + half, z));
     anchors.push({ x, y, z, r });
   }
-  c.scatter.oaks(c.models, oaks);
+  c.scatter.oaks(oaks);
 
   const random = streamFor('hedgeTreeShapes');
   const material = treeLeafMaterial('ash'); // the season turns it with the lone ash's (autumnView.ts)

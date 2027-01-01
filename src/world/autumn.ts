@@ -33,8 +33,8 @@ export const AUTUMN_PARAM_RANGES = {
 
 /** The leaf colours (a multiplier on the green leaf texture, so well above 1 in red) for each kind of tree. */
 export const AUTUMN_TINTS = {
-  treeA: [2.9, 1.15, 0.3], // oak: burnt orange
-  treeB: [2.5, 1.55, 0.35], // the other oak: gold
+  fieldOak: [2.9, 1.15, 0.3], // the farm's oaks (fieldOaks.ts), on their leaves as they are grown: burnt orange
+  fieldOakGold: [2.5, 1.55, 0.35], // and every other shape of them gold
   bush: [2.4, 0.75, 0.3], // hazel and holly turning russet
   hedge: [2.2, 1.35, 0.4], // the hedgerows: yellow-brown
   // The landmark trees' leaves (#955, #954), by the kind of leaf (kits/nature.ts `treeLeafMaterial`): the oaks the farm's oaks' burnt
@@ -47,8 +47,8 @@ export const AUTUMN_TINTS = {
 
 /** The leaves in winter: dull, dark and thin-looking (a multiplier on the green leaf texture, below 1: the trees are not bare, just done). */
 export const WINTER_TINTS = {
-  treeA: [0.78, 0.62, 0.42],
-  treeB: [0.74, 0.62, 0.45],
+  fieldOak: [0.78, 0.62, 0.42],
+  fieldOakGold: [0.74, 0.62, 0.45],
   bush: [0.7, 0.62, 0.45],
   hedge: [0.62, 0.6, 0.42],
   oakLeaves: [0.78, 0.62, 0.42],

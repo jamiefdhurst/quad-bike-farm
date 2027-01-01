@@ -4,8 +4,6 @@ import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 
 // Every external model. Sources and licences are listed in ASSETS.md.
 export const MODEL_FILES = {
-  treeA: 'models/tree-oak-a.glb',
-  treeB: 'models/tree-oak-b.glb',
   fence: 'models/fence.glb',
   hedge: 'models/hedge.glb',
   bush: 'models/bush.glb',
@@ -13,7 +11,7 @@ export const MODEL_FILES = {
 };
 
 /**
- * Leaf materials come in as alpha-blended (the hedge, bush and oak models are exported that way), which draws them without writing depth
+ * Leaf materials come in as alpha-blended (the hedge and bush models are exported that way), which draws them without writing depth
  * and, instanced, unsorted: a block of hedge or a bush behind another shows through it. Their texture is cut-out leaves (alpha is all but
  * 0 or 1), so draw them as a cut-out instead, writing depth, with alpha-to-coverage softening the edges under the antialiasing. A cut-out
  * thins out in the distance, where the smaller mipmaps average the leaves' alpha down below the cut, so the alpha is scaled back up by a

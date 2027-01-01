@@ -23,7 +23,8 @@ import { rustTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './qua
 import { concreteTexture } from './kits/concrete.ts';
 import { hawthornShapeAt, pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { HAWTHORN_SHAPES, hawthornModel, ashStandardModel, farCrownTree, scrubBirchGeometry, deadTreeGeometry } from './landmarkProps.ts';
-import { farTree, farSprayTree } from './treeFar.ts';
+import { farSprayTree } from './treeFar.ts';
+import { dealOaks, fieldOaks, oakSeason } from './fieldOaks.ts';
 import { gorseTexture, gorseBushGeometry, brambleSprayTexture, brambleBushGeometry, hawthornTexture, plantMaterial as leafCardMaterial } from './woodPlants.ts';
 import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.ts';
@@ -211,7 +212,7 @@ function settle(group: THREE.Object3D, at: XZ, turn: number, ax: number, az: num
  * sizes from a stream of their own.
  */
 function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THREE.Group, kit: PitKit): void {
-  const { models, heights, physics, RAPIER, anchors } = c;
+  const { heights, physics, RAPIER, anchors } = c;
   const random = streamFor('pitScrub');
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
   const lists: Record<'gorse' | 'bramble' | 'birch', THREE.Matrix4[]> = { gorse: [], bramble: [], birch: [] };
@@ -254,18 +255,15 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
     return far;
   };
   const sets: Array<[THREE.Object3D, THREE.Object3D, THREE.Matrix4[], boolean]> = [...kit.hawthorns.map((h, i): [THREE.Object3D, THREE.Object3D, THREE.Matrix4[], boolean] => [h, farOf(h, farSprayTree), thorns[i] ?? [], true]), [kit.birch, farOf(kit.birch, farCrownTree), lists.birch, false]];
-  if (models.treeA?.scene && plants.trees.length) {
-    const nearA = models.treeA.scene;
-    const farA = farOf(nearA, farTree);
-    const treeB = models.treeB;
-    if (!treeB) throw new TypeError('The pit\'s oaks need both tree models'); // reading the second's scene threw
-    sets.push([nearA, farA, oaks[0], true], [treeB.scene, farOf(treeB.scene, farTree), oaks[1], true]);
-  }
+  const shapes = plants.trees.length ? fieldOaks(oakSeason(c)) : [];
+  const dealt = dealOaks(oaks);
+  shapes.forEach((oak, i) => sets.push([oak.near, oak.far, dealt[i] ?? [], true]));
   // Through the kit (the birch is its piece), near and far each on its own: they swap with the rest of the pit's trees at `treeFullDistance`, not as a piece.
   for (const [model, farModel, list, castShadow] of sets) {
     if (!list.length) continue;
-    near.add(...placeInNumbers(model, list, { castShadow }).children);
-    far.add(...placeInNumbers(farModel, list, { castShadow }).children);
+    const named = (g: THREE.Group): THREE.Object3D[] => g.children.map((o) => Object.assign(o, { name: model.name }));
+    near.add(...named(placeInNumbers(model, list, { castShadow })));
+    far.add(...named(placeInNumbers(farModel, list, { castShadow })));
   }
   near.name = 'pitScrubNear';
   far.name = 'pitScrubFar';
@@ -719,11 +717,11 @@ function buildLip(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THRE
 /**
  * The tree line between the arable and the pit (#1004, pitScrub.js `pitTreeLine`): hawthorns inside the fence along the sides that face arable, with
  * ash and oak standards among them. Handed to the farm's scatter (scatter.ts) with the other builders' trees, so each tile is one batch a model and
- * the far ones are the far versions (treeFar.ts `farTree`: the bark simplified, a quarter of the leaf cards grown to fill): the line is what you see of the pit from across the arable. The standards'
+ * the far ones are the far versions (treeFar.ts, and the oaks' own): the line is what you see of the pit from across the arable. The standards'
  * trunks are solid.
  */
 function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnType<typeof pitTreeLine> {
-  const { layout, fields, heights, physics, RAPIER, anchors, scatter, models } = c;
+  const { layout, fields, heights, physics, RAPIER, anchors, scatter } = c;
   if (!scatter) return [];
   const line = pitTreeLine(quarry, layout.boundaries, fields.kinds);
   const haws = kit.hawthorns.map((): THREE.Matrix4[] => []);
@@ -741,7 +739,7 @@ function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnT
   }
   haws.forEach((list, i) => { const h = kit.hawthorns[i]; if (h) scatter.add(h, list, { far: farSprayTree }); });
   scatter.add(kit.ash, ash, { far: farCrownTree });
-  scatter.oaks(models, oaks);
+  scatter.oaks(oaks);
   return line;
 }
 
