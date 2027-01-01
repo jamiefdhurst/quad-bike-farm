@@ -48,7 +48,9 @@ const BEFORE = {
   // each gorse and bramble batch has main's matrices; the hawthorns are dealt into more batches, as they come in three shapes.
   // #1570 fitted its far hawthorns' and birches' leaf cards to the near ones' box without shrinking them: its drawn re-recorded, its colliders main's, and with the
   // old fitting (`fitCards`) put back the drawn hashes as main's, so nothing else of it changed.
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '11607a89' },
+  // #1591 shaped the ground under the climb and ended the haul roads short of it: its drawn re-recorded, its colliders main's. The loose stones, scree, roots
+  // and one far bush's height there follow the ground; nothing of it moved in x or z, and every other piece is main's.
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '728c1b16' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the

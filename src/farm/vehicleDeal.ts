@@ -219,7 +219,7 @@ export interface DealGame {
     layout: SpawnLayout & VillageShapeLayout & Parameters<typeof neighbourLandShape>[0] & { trackHalfWidth: number, rusty: Spawn };
     track: Pick<Track, 'distanceTo'>;
     covered?: (x: number, z: number) => boolean;
-    heights?: { brook?: Channel | null };
+    heights?: { brook?: Channel | null , quarry?: { relaid(x: number, z: number): boolean } | null };
     wear: { fromJSON(saved: unknown, kept: number): void };
   };
   // What every vehicle is built in (vehicle/quadUnit.ts).
@@ -504,7 +504,7 @@ export class VehicleDeal {
   leftOut(): ReturnType<typeof leftKeepOut> {
     const { farm, world } = this.game;
     const herHedges = (neighbourLandShape(world.layout)?.stretches ?? []).filter((s) => s.own).map((s) => ({ minX: s.x - s.hx, maxX: s.x + s.hx, minZ: s.z - s.hz, maxZ: s.z + s.hz }));
-    const save = clearMoved(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z), herHedges, world.heights?.brook);
+    const save = clearMoved(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z), herHedges, world.heights?.brook, world.heights?.quarry?.relaid);
     return leftKeepOut(clearFixedPlaces(save, world.layout), world.layout);
   }
 

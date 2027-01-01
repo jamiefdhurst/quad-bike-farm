@@ -86,7 +86,8 @@ const BEFORE = {
   // pit's fence right (with that fence left out, the rest is as it was); the weeds are where they were.
   // #1569 built the pit's trees and scrub again: re-recorded for them, every other mesh as main's.
   // #1570 fitted its far hawthorns' and birches' leaf cards again: re-recorded for them (with the old fitting it is as main's), the weeds where they were.
-  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'a8da8bc3', next: '-' },
+  // #1591 shaped the ground under the pit's climb: re-recorded for the loose stones, scree, roots and one far bush that follow it up or down, the weeds where they were.
+  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: '3679756e', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 

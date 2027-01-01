@@ -51,9 +51,9 @@ const STREET_LAID = { along: 4, across: 15 };
 /**
  * Brings what `save` has lying inside the garage, the car park's wall, the lane's houses, the street's houses and what stands along it, `hedges` (the neighbour's, where the houses were) or the end of the `brook` out beside it, in the save itself, as `clearFixedPlaces` (spawns.ts) does for a bale on your car's pad, and
  * returns the save: the bales, the lost things, the keys in the grass and the tools on the ground. A tool lying on its corner at a height the ground no
- * longer has is put down on it. Anything else stays as it was left.
+ * longer has is put down on it, there and where `relaid` says the ground was shaped again (the Old Pit's climb, #1591). Anything else stays as it was left.
  */
-export function clearMoved<S>(save: S, village: VillageShape | null, heightAt: (x: number, z: number) => number, hedges: readonly Bounds[] = [], brook: Channel | null = null): S {
+export function clearMoved<S>(save: S, village: VillageShape | null, heightAt: (x: number, z: number) => number, hedges: readonly Bounds[] = [], brook: Channel | null = null, relaid: (x: number, z: number) => boolean = () => false): S {
   if (!village?.corner || !isObjectLike(save)) return save;
   const street = streetSolids(village);
   const others = [...garageSolids(village), ...carParkSolids(village), ...pubGardenSolids(village), ...laneHouseSolids(village), ...hedges];
@@ -82,7 +82,7 @@ export function clearMoved<S>(save: S, village: VillageShape | null, heightAt: (
       const to = outOfSolid(solid, dry.x, dry.z);
       Object.assign(thing, to);
       const y = prop(thing, 'y');
-      const on = laid.some((r) => to.x > r.minX && to.x < r.maxX && to.z > r.minZ && to.z < r.maxZ);
+      const on = relaid(to.x, to.z) || laid.some((r) => to.x > r.minX && to.x < r.maxX && to.z > r.minZ && to.z < r.maxZ);
       const ground = heightAt(to.x, to.z);
       if (on && isFiniteNumber(y) && Math.abs(y - ground) > STALE) Object.assign(thing, { y: village.tarmacAt(to.x, to.z) > 0.5 ? ground + FORECOURT_LIFT : null });
     }

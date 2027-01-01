@@ -1209,10 +1209,10 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
         const z = pitBox.minZ + kz * step;
         const { a, s: dist } = quarry.polar(x, z);
         const rim = quarry.rimAt(a);
-        if (dist > rim + 2.5) continue;
+        const cut = dist > rim + 6 ? 0 : quarry.bowlCut(x, z); // the climb is cut through the lip a few metres (#1591)
+        if (dist > rim + 2.5 && cut < 0.05) continue;
         const v = hash01(S.grit, kx, kz);
-        const cut = quarry.bowlCut(x, z);
-        const u = (rim - dist) / quarry.runAt(a);
+        const u = quarry.bankDown(x, z); // the climb's way as bank, where it is laid out over the floor (#1591)
         let col;
         let alpha = 0.98;
         if (u >= 1) {
@@ -1271,7 +1271,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
     // The heaps, crusted over from years of standing (#1003): the stone gone dull and grey-brown under a skin of moss and silt, grass grown over
     // patches of it (pitGrowth.js `heapPatches`, where its tufts stand), and a darker tide line of washed-down silt round its foot.
     pit.heaps.forEach((h: XZ & { r: number, kind: string }, hi: number) => {
-      if (!c.inWin(h.x, h.z, h.r + 2)) return;
+      if (!c.inWin(h.x, h.z, h.r + 2) || quarry.heapBuried(h.x, h.z)) return;
       const sand = h.kind === 'sand';
       const patches = heapPatches(h, hi);
       const [hx0, hx1] = span(h.x - h.r, h.x + h.r, step, win.minX, win.maxX, 2);
@@ -1281,7 +1281,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           const x = h.x - h.r + kx * step;
           const z = h.z - h.r + kz * step;
           const d = Math.hypot(x - h.x, z - h.z) / h.r;
-          if (d > 1) continue;
+          if (d > 1 || quarry.heapBuried(x, z)) continue; // (one under the climb doesn't show through it, #1591)
           const v = hash01(S.heap + hi, kx, kz);
           const m = 0.85 + v * 0.3 + 0.12 * (1 - d);
           let col = sand ? [214 * m, 190 * m, 134 * m] : [138 * m, 135 * m, 130 * m];
