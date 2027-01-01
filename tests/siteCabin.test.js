@@ -106,6 +106,17 @@ describe("the cabin's boards (#1593)", () => {
   });
 });
 
+describe("the cabin's downpipe (#1593)", () => {
+  it('comes down clear of the chair tipped over under it', () => {
+    const near = (s) => s.box.max.x < -0.8 && s.box.max.y < 1.1 && s.box.min.z > WALL.z;
+    const chair = of('relic-plastic').filter(near);
+    const pipe = of('bar').filter((s) => s.box.max.x < -1.6 && s.box.min.z > WALL.z + 0.05 && s.box.min.y < 1);
+    expect([chair.length, pipe.length]).toEqual([expect.any(Number), 2]);
+    expect(chair.length).toBeGreaterThan(8);
+    expect(pipe.flatMap((a) => chair.filter((b) => depth(a, b) > -0.005).map((b) => `${where(a)} and ${where(b)}: ${depth(a, b).toFixed(3)}`))).toEqual([]);
+  });
+});
+
 describe("the cabin's door (#1593)", () => {
   const leaf = () => of('clad').filter((s) => Math.abs(s.box.max.z - s.box.min.z - 0.045) < 1e-3)[0];
 

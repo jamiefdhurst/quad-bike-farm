@@ -277,6 +277,37 @@ function bark(random: Random): THREE.CanvasTexture {
   });
 }
 
+/** A sheet of ply left in the weather, drawn from `random`, one tile the whole sheet (#1593): broad pale figure along it, fine checks, a patch let in, and damp up from its foot. */
+export function plyTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = 'rgb(150,136,108)';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { // the peeled veneer's figure: long flat ovals, one inside the next
+      const [x, y, r] = [random() * w, random() * h, 50 + random() * 130];
+      ctx.strokeStyle = random() < 0.6 ? 'rgba(96,78,50,0.22)' : 'rgba(196,182,150,0.25)';
+      ctx.lineWidth = 1.5 + random() * 2.5;
+      for (let k = 1; k <= 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * k * 0.5, 4 + k * (4 + random() * 4), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 240; i++) { // checks opened along the grain
+      ctx.fillStyle = `rgba(62,50,34,${0.12 + random() * 0.25})`;
+      ctx.fillRect(random() * w, random() * h, 12 + random() * 60, 1);
+    }
+    ctx.fillStyle = 'rgba(112,92,60,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(w * (0.2 + random() * 0.6), h * (0.3 + random() * 0.4), 17, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const damp = ctx.createLinearGradient(0, h * 0.7, 0, h);
+    damp.addColorStop(0, 'rgba(66,70,48,0)');
+    damp.addColorStop(1, 'rgba(66,70,48,0.55)');
+    ctx.fillStyle = damp;
+    ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  });
+}
+
 /** The farm's timber of `kind` (TIMBER_KINDS), drawn from `random`, in `colour` (each kind's own default if left out); `repeat` for boards. */
 export function timberTexture(random: Random, kind: string, colour?: string | readonly number[], { repeat }: { repeat?: readonly number[] } = {}): THREE.CanvasTexture {
   if (kind === 'bark') return bark(random);
@@ -686,6 +717,10 @@ export const KIT: Kit = {
     {
       name: 'timberTexture', about: 'Bare, painted, boarded or round treated timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
+    },
+    {
+      name: 'plyTexture', about: 'A whole sheet of weathered ply, one tile the sheet', takes: 'random',
+      sample: () => texturePanel(plyTexture(sampleRandom()), 1, 1),
     },
     {
       name: 'addPallet', about: 'An old pallet\'s bearers and boards into a `Parts`: one split, one gone and one sprung loose', takes: 'parts, wood, random, nail, { sprung }',

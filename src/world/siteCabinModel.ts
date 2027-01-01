@@ -5,10 +5,9 @@
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.ts';
-import { canvasTexture } from './outbuildingProps.ts';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
-import { timberTexture, boardedWindow, addBoards, addPallet, plank } from './kits/timber.ts';
+import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank } from './kits/timber.ts';
 import { relicMaterials, addFoldingTable, addPlasticChair, addRustStreaks } from './relicKit.ts';
 import { buildAircon, AIRCON } from './siteCabinAircon.ts';
 import { addPadlock, addBolts } from './entranceKit.ts';
@@ -44,6 +43,8 @@ export function cabinMaterials(random: Random, wear: Random = random): CabinMate
   const relic = relicMaterials(wear);
   relic.ply.map?.dispose();
   relic.ply.map = plyTexture(seeded(1596)); // whole sheets, where the kit's timber is four planks to a tile (#1593)
+  relic.streak.color.set(0xa08c78); // old runs gone brown and thin, as the rust on the wall behind them
+  relic.streak.opacity = 0.6;
   return Object.assign(m, { relic });
 }
 
@@ -55,37 +56,6 @@ function shiftGrain(geo: THREE.BufferGeometry, du: number, dv: number): THREE.Bu
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
   return geo;
-}
-
-/** A sheet of ply left in the weather, one tile the whole sheet (#1593): broad pale figure along it, fine checks, a patch let in, and damp up from its foot. */
-function plyTexture(random: Random): THREE.CanvasTexture {
-  return canvasTexture(512, 320, (ctx, w, h) => {
-    ctx.fillStyle = 'rgb(150,136,108)';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) { // the peeled veneer's figure: long flat ovals, one inside the next
-      const [x, y, r] = [random() * w, random() * h, 50 + random() * 130];
-      ctx.strokeStyle = random() < 0.6 ? 'rgba(96,78,50,0.22)' : 'rgba(196,182,150,0.25)';
-      ctx.lineWidth = 1.5 + random() * 2.5;
-      for (let k = 1; k <= 3; k++) {
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * k * 0.5, 4 + k * (4 + random() * 4), 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    for (let i = 0; i < 240; i++) { // checks opened along the grain
-      ctx.fillStyle = `rgba(62,50,34,${0.12 + random() * 0.25})`;
-      ctx.fillRect(random() * w, random() * h, 12 + random() * 60, 1);
-    }
-    ctx.fillStyle = 'rgba(112,92,60,0.6)';
-    ctx.beginPath();
-    ctx.ellipse(w * (0.2 + random() * 0.6), h * (0.3 + random() * 0.4), 17, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const damp = ctx.createLinearGradient(0, h * 0.7, 0, h);
-    damp.addColorStop(0, 'rgba(66,70,48,0)');
-    damp.addColorStop(1, 'rgba(66,70,48,0.55)');
-    ctx.fillStyle = damp;
-    ctx.fillRect(0, h * 0.7, w, h * 0.3);
-  });
 }
 
 /** Lays a sheet of ply over the whole of its texture, turned end for end when `flip`, so the two windows' sheets aren't the same. */
@@ -241,12 +211,12 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   // The gutter along the front and the downpipe at its end, clipped to the wall; a vent and a flue on the roof.
   p.rod(m.bar, [-L / 2 - 0.12, top - 0.075, W / 2 + 0.17], [L / 2 + 0.12, top - 0.075, W / 2 + 0.17], 0.045, 0.045, 8);
   for (const x of [-1.5, 0, 1.5]) p.box(m.dark, 0.02, 0.03, 0.09, x, top - 0.06, W / 2 + 0.12);
-  p.rod(m.bar, [-L / 2 + 0.1, top - 0.1, W / 2 + 0.17], [-L / 2 + 0.1, 0.25, W / 2 + 0.17], 0.032, 0.032, 8);
-  for (const y of [0.6, 1.3, 2.0]) { // each clip a band round the pipe on a stay from the corner post
+  p.rod(m.bar, [-L / 2 + 0.1, top - 0.1, W / 2 + 0.17], [-L / 2 + 0.1, 0.42, W / 2 + 0.17], 0.032, 0.032, 8);
+  for (const y of [0.6, 1.3, 2.0]) { // each clip a band round the pipe on a stay from the wall
     p.box(m.rust, 0.02, 0.02, 0.15, -L / 2 + 0.1, y, W / 2 + 0.075, 0, 0.5);
     p.add(m.rust, new THREE.CylinderGeometry(0.0365, 0.0365, 0.03, 10), -L / 2 + 0.1, y, W / 2 + 0.17);
   }
-  p.rod(m.bar, [-L / 2 + 0.1, 0.26, W / 2 + 0.17], [-L / 2 - 0.04, 0.1, W / 2 + 0.19], 0.032, 0.032, 8); // its shoe turned out past the corner, clear of the chair
+  p.rod(m.bar, [-L / 2 + 0.1, 0.43, W / 2 + 0.17], [-L / 2 - 0.07, 0.3, W / 2 + 0.15], 0.032, 0.032, 8); // its shoe turned out past the corner, over the chair
   p.box(m.trim, 0.5, 0.12, 0.4, -0.9, top + 0.12, -0.5, 0, 0.6);
   p.box(m.dark, 0.54, 0.03, 0.44, -0.9, top + 0.195, -0.5);
   p.rod(m.dark, [1.1, top + 0.06, -0.5], [1.1, top + 0.65, -0.5], 0.06);
@@ -269,7 +239,7 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   p.box(m.trim, 0.064, tall + 0.03, 0.055, D.x0 - 0.036, mid + 0.012, W / 2 + 0.0225, 0, 0.6, tall + 0.03);
   p.box(m.trim, 0.064, tall + 0.03, 0.05, D.x1 + 0.036, mid + 0.012, W / 2 + 0.02, 0, 0.6, tall + 0.03);
   p.box(m.trim, 1.05, 0.06, 0.065, 1.0, D.y1 + 0.034, W / 2 + 0.0225, 0, 0.6);
-  p.box(m.bar, 1.06, 0.025, 0.056, 1.0, D.y0 + 0.0045, W / 2 + 0.0285, 0, 0.5); // the threshold, over onto the top step and up over the slit under the leaf
+  p.box(m.bar, 1.06, 0.025, 0.056, 1.0, D.y0 + 0.0045, W / 2 + 0.0285, 0, 1.2); // the threshold, over onto the top step and up over the slit under the leaf
   const stopZ = W / 2 - 0.0265 - 0.0225 - 0.002; // its face 2 mm behind the leaf's back
   for (const x of [D.x0 + 0.005, D.x1 - 0.005]) p.box(m.trim, 0.052, tall + 0.02, 0.036, x, mid, stopZ - 0.018, 0, 0.6, tall);
   for (const y of [D.y0 + 0.009, D.y1 - 0.005]) p.box(m.trim, 0.92, 0.052, 0.026, 1.0, y, stopZ - 0.017, 0, 0.6);
@@ -284,8 +254,8 @@ function buildSteps(p: Parts, m: CabinMaterials): void {
   const t2 = 0.21;
   const profile = [[z0, 0.02], [z0 + 0.8, 0.02], [z0 + 0.8, t2 - 0.02], [z0 + 0.4, t2 - 0.02], [z0 + 0.4, t1 - 0.02], [z0, t1 - 0.02]];
   for (const x of [0.62, 1.38]) p.extrude(m.rust, profile, 0.05, x, 0, 0, -Math.PI / 2);
-  p.box(m.bar, 0.9, 0.035, 0.44, 1.0, t1 - 0.0175, z0 + 0.19, 0, 0.5);
-  p.box(m.bar, 0.9, 0.035, 0.44, 1.0, t2 - 0.0175, z0 + 0.6, 0, 0.5);
+  p.box(m.bar, 0.9, 0.035, 0.44, 1.0, t1 - 0.0175, z0 + 0.19, 0, 1);
+  p.box(m.bar, 0.9, 0.035, 0.44, 1.0, t2 - 0.0175, z0 + 0.6, 0, 1);
   p.rod(m.bar, [1.43, t1, z0 + 0.15], [1.43, FY + 0.9, z0 + 0.15], 0.02);
   p.rod(m.bar, [1.43, t2, z0 + 0.75], [1.43, 1.1, z0 + 0.75], 0.02);
   p.rod(m.bar, [1.43, FY + 0.9, z0 + 0.15], [1.43, 1.1, z0 + 0.75], 0.02);

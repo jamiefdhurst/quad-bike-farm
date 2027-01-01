@@ -91,7 +91,7 @@ const BEFORE = {
   // The pit's climb cleared (after #1591): the plant, its heap, the cabin, the excavator, two big boulders and the rolled tyre moved out of its way, and the weeds
   // at the plant's footings and round the excavator with them: both re-recorded for those, the same 55 weeds (tests/pitHillWoodStill.test.js says what else follows).
   // #1593 fitted the site cabin together again: re-recorded for it, the weeds and every other mesh as main's.
-  quarry: { weeds: 55, weedHash: '6646609a', restHash: '3e2548aa', next: '-' },
+  quarry: { weeds: 55, weedHash: '6646609a', restHash: 'bd548eb9', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 

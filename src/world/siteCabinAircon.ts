@@ -45,13 +45,13 @@ function planSlab(x0: number, x1: number, z0: number, z1: number, round: number,
   return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, y, 0);
 }
 
-/** A swept pipe with the texture coordinates a merge wants, a tile every 0.5 m of it near enough. */
+/** A swept pipe with the texture coordinates a merge wants: a tile to 2.5 m of height, so no edge of one crosses a pipe. */
 function pipe(points: number[][], r: number, radial = 8): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3().fromArray(p)), false, 'centripetal');
   const geo = sweepGeometry(curve.getPoints(points.length * 4), r, { radial });
   const p = geo.getAttribute('position');
   const uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) uv.set([p.getZ(i) * 2, p.getY(i) * 2], i * 2);
+  for (let i = 0; i < p.count; i++) uv.set([p.getZ(i) * 2, p.getY(i) * 0.4], i * 2);
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geo;
 }
