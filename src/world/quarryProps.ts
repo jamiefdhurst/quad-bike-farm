@@ -53,7 +53,7 @@ import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { buildPitHeaps } from './pitHeaps.ts';
 import { streamFor } from './propStreams.ts';
-import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
+import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint, sinkInSlope } from './pitGrowth.ts';
 import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
@@ -556,7 +556,7 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
     const out = kind === 'grass' ? 2 / 3 : 0;
     put(kind, 0, 0, 0, yaw, s);
     const lean = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(up, slope), out);
-    const down = (feet.get(kind) ?? 0) * s * (Math.cos(steep * out) * Math.tan(steep) - Math.sin(steep * out));
+    const down = (feet.get(kind) ?? 0) * s * sinkInSlope(steep, out);
     kinds[kind]?.list.at(-1)?.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(lean)).setPosition(x, ground(x, z) - sink - down, z);
   };
   for (const t of g.tufts) seat('grass', t.x, t.z, t.yaw, t.s ?? NaN, 0.03);

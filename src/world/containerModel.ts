@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Parts, placement } from './parts.ts';
 import { timberTexture } from './kits/timber.ts';
 import { bolts, greyedBlack, scaledRust, sheet, steel, type Rect } from './kits/wornSteel.ts';
-import { addChainAndLock, addPadlock, lockMaterials } from './entranceKit.ts';
+import { addChainAndLock, addPadlock } from './entranceKit.ts';
 import { FRAME, PLATE, SKIN, frameTexture, gearTexture, skinTexture } from './containerPaint.ts';
 import { rustDraws } from './pitOldDraws.ts';
 import { skipDraws, streamFor } from './propStreams.ts';

@@ -125,8 +125,8 @@ export function addHinges(parts: Parts, mats: Pick<EntranceMaterials, 'galv' | '
 }
 
 /** One chain link: an oval ring 5 cm long, its long way along local x. */
-function linkGeometry(): THREE.BufferGeometry {
-  return new THREE.TorusGeometry(0.016, 0.0045, 5, 12).scale(1.55, 1, 1);
+function linkGeometry(round = 10): THREE.BufferGeometry {
+  return new THREE.TorusGeometry(0.016, 0.0045, 5, round).scale(1.55, 1, 1);
 }
 
 /** Places a link at `p` along `dir`, its ring upright (`upright`) or flat, as alternate links of a chain lie. */
@@ -135,7 +135,7 @@ function placeLink(parts: Parts, material: THREE.Material, p: Vec3, dir: Vec3, u
   const flat = new THREE.Vector3(-x.z, 0, x.x).normalize();
   const y = upright ? new THREE.Vector3(0, 1, 0) : flat;
   const z = new THREE.Vector3().crossVectors(x, y).normalize();
-  const geo = linkGeometry().applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z));
+  const geo = linkGeometry(12).applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z));
   parts.add(material, geo, p[0], p[1], p[2]);
 }
 
@@ -180,7 +180,7 @@ function steps(line: readonly THREE.Vector3[]): { at: THREE.Vector3[]; n: number
 }
 
 /**
- * A chain round two upright bars of radius `bar`, `apart` m between their middles, at height `y` (the bars' frame: x from one to the other, z out), its two ends
+ * A chain round two upright bars of radius `bar`, `apart` m between their middles (0.1 to 1.6), at height `y` (the bars' frame: x from one to the other, z out), its two ends
  * brought together at the front in a padlock's shackle, which hangs under its own weight from them and draws them down (#1596). Every link is through the next,
  * and the last at each end round the shackle; the lock hangs as low as makes the chain a whole number of links. Returns where the lock hangs (its body's middle).
  */
@@ -194,7 +194,7 @@ export function addChainAndLock(parts: Parts, mats: LockMaterials, y: number, ap
     const end = (s: number): THREE.Vector3 => new THREE.Vector3(s * -to.x * inner, y - drop + to.y * inner, round);
     const run = (a: THREE.Vector3, b: THREE.Vector3): THREE.Vector3[] => Array.from({ length: 61 }, (_, i) => {
       const t = i / 60;
-      return a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - 0.4 * a.distanceToSquared(b) * t * (1 - t)); // it sags a little of its own weight
+      return a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - Math.min(0.4 * a.distanceToSquared(b), 0.3 * a.distanceTo(b)) * t * (1 - t)); // it sags a little of its own weight
     });
     const bend = (s: number): THREE.Vector3[] => Array.from({ length: 61 }, (_, i) => {
       const a = Math.PI * (s < 0 ? i / 60 : 1 - i / 60);
