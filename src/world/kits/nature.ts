@@ -1730,14 +1730,15 @@ export const WEED_KINDS: readonly WeedKind[] = ['nettle', 'dock', 'grass', 'this
  * How each weed is built from its sprig card (#1422). `col` is its column on the Moor's page and `w` by `h` the card in metres the sprig is painted
  * on. A clump is `cards` whole sprigs (`light` where a place stands thousands) round its foot at many angles, within `spread` of it, `size` of the
  * painted height and leaning out by `lean`, and `low` more cut off at `lowV` of the way up and lying further out, the foot of the sprig only, so its
- * foot is thick with leaves. A dock's rosette is `leaves` cards of `DOCK_LEAF` lying out from its root instead.
+ * foot is thick with leaves. `lightLean` is how far a light clump's cards lean in place of `lean`, where the bend they lack would have stood them up
+ * (the nettle's). A dock's rosette is `leaves` cards of `DOCK_LEAF` lying out from its root instead.
  */
 interface Sprig {
   col: MoorColumn; w: number; h: number; cards: number; light: number; low: number; lowV: number; spread: number; lean: readonly [number, number];
-  size: readonly [number, number]; leaves: number;
+  size: readonly [number, number]; leaves: number; lightLean?: readonly [number, number];
 }
 const SPRIG: Record<WeedKind, Sprig> = {
-  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0 },
+  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0, lightLean: [0.02, 0.34] },
   dock: { col: 'dockSprig', w: 0.3, h: 1, cards: 3, light: 2, low: 0, lowV: 0, spread: 0.02, lean: [0.02, 0.12], size: [0.85, 1.05], leaves: 8 },
   grass: { col: 'grassSprig', w: 0.6, h: 0.5, cards: 10, light: 6, low: 0, lowV: 0, spread: 0.12, lean: [0.05, 0.4], size: [0.75, 1.05], leaves: 0 },
   thistle: { col: 'thistleSprig', w: 0.7, h: 0.95, cards: 7, light: 4, low: 5, lowV: 0.3, spread: 0.05, lean: [0.02, 0.2], size: [0.8, 1.05], leaves: 0 },
@@ -1798,10 +1799,16 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean, top = 1): TH
     }
   };
   const n = light ? s.light : s.cards;
+  const lean = (light && s.lightLean) || s.lean;
+  const spread = light && s.lightLean ? s.spread * 0.4 : s.spread; // close in, so the few there are cross at its heart and leave no gap through it
   for (let i = 0; i < n; i++) {
     const at = (i / n) * TAU + random() * 0.6;
-    const face = (i / n) * Math.PI + (random() - 0.5) * 0.4; // spread evenly over a half turn, so no two lie edge-on together and every way is faced
-    card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), top);
+    const jitter = (random() - 0.5) * 0.4;
+    // Spread evenly over a half turn, so no two lie edge-on together and every way is faced. A light nettle's single pieces stand across the way they
+    // lean instead: one leaning along its own width is sheared over, and those fell together on one side of the clump as flat fans. Its cards are an
+    // odd number, so still no two lie the same way.
+    const face = light && s.lightLean ? (i / n) * TAU + Math.PI / 2 + jitter : (i / n) * Math.PI + jitter;
+    card(at, spread * (0.3 + random() * 0.7), face, lean[0] + random() * (lean[1] - lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), top);
   }
   const [l0, l1] = MOOR_PAGE[DOCK_LEAF.col];
   for (let i = 0; i < (light ? Math.ceil(s.leaves / 2) : s.leaves); i++) { // a dock's leaves, lying out from its root, rising and then laid back down

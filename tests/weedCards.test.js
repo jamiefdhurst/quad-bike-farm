@@ -26,3 +26,40 @@ describe('a weed\'s card seen from along it', () => {
     expect(plantMaterial().customProgramCacheKey()).not.toContain('edgeOn');
   });
 });
+
+describe('the light nettle of the lanes\' verges', () => {
+  /** Each card, as the way it leans (flat, a vector as long as its lean is steep) and the way its width runs. */
+  const cards = (seed) => {
+    const p = weedModel('nettle', seeded(seed), { light: true }).getAttribute('position');
+    const at = (i) => new THREE.Vector3().fromBufferAttribute(p, i);
+    return Array.from({ length: p.count / 6 }, (_, c) => {
+      const [a, b, top, top2] = [at(c * 6), at(c * 6 + 1), at(c * 6 + 2), at(c * 6 + 5)];
+      const along = top.add(top2).sub(a).sub(b).normalize();
+      return { lean: new THREE.Vector3(along.x, 0, along.z), width: b.sub(a).setY(0).normalize() };
+    });
+  };
+  const seeds = [1, 2, 3, 7, 11, 1422];
+
+  it('stands its cards up across the way they lean, none sheared over along its own width into a fan', () => {
+    for (const seed of seeds) for (const { lean, width } of cards(seed)) {
+      expect(lean.length()).toBeLessThan(Math.sin(0.43));
+      expect(Math.abs(lean.dot(width))).toBeLessThan(0.3);
+    }
+  });
+  it('stands them round the whole turn, facing every way, at no more triangles', () => {
+    for (const seed of seeds) {
+      const all = cards(seed);
+      expect(all.length).toBe(7); // as it was: fourteen triangles
+      const turns = (list) => list.sort((a, b) => a - b).map((a, i, l) => (i ? a - l[i - 1] : a + Math.PI * 2 - l[l.length - 1]));
+      expect(Math.max(...turns(all.map(({ lean }) => Math.atan2(lean.z, lean.x))))).toBeLessThan(1.7); // no side left open
+      const faces = all.map(({ width }) => ((Math.atan2(width.z, width.x) % Math.PI) + Math.PI) % Math.PI).sort((a, b) => a - b);
+      expect(Math.max(...faces.map((f, i) => (i ? f - faces[i - 1] : f + Math.PI - faces[6])))).toBeLessThan(1);
+    }
+  });
+  it('takes as many random numbers as it did, so what its place builds after it stays put', () => {
+    let n = 0;
+    const next = seeded(5);
+    weedModel('nettle', () => (n++, next()), { light: true });
+    expect(n).toBe(7 * 7);
+  });
+});
