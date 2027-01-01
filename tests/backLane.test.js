@@ -100,20 +100,27 @@ describe('the hedges along it', () => {
 });
 
 describe('the signs along it', () => {
-  it('has the entry signs at both ends, a passing place sign each way at every bay, bends and chevrons at the hairpins, and the ford\'s signs', async () => {
+  it('has the entry signs at both ends, a passing place sign each way at every bay, chevrons only in its tight bends, a warning each way of every hazard, and the ford\'s signs', async () => {
     const { laneSigns, SIGN_KINDS } = await import('../src/world/laneSigns.ts');
-    const signs = laneSigns(road);
+    const { tightBends } = await import('../src/world/laneHazards.ts');
+    const heights = createTerrainHeight(two, new Track(two.trackPoints));
+    const signs = laneSigns(road, heights.heightAt);
     const of = (k) => signs.filter((s) => s.kind === k);
-    for (const k of SIGN_KINDS) expect(of(k).length, k).toBeGreaterThan(0);
+    for (const k of SIGN_KINDS.filter((n) => n !== 'doubleLeft')) expect(of(k).length, k).toBeGreaterThan(0);
     expect(of('singleTrack').map((s) => s.facing).sort()).toEqual([-1, 1]);
     expect(of('nationalLimit').length).toBe(2);
     expect(of('passingPlace').length).toBe(2 * road.bays.length);
-    expect(of('chevron').length).toBe(3 * 2);
+    // Chevrons (#1652): every one in a bend tight enough to need it, and every such bend with one, where there were three round each "hairpin", bend or not.
+    const chevrons = signs.filter((s) => s.kind.startsWith('chevron'));
+    const bends = tightBends(road);
+    for (const c of chevrons) expect(bends.filter((b) => c.s > b.from && c.s < b.to && c.side === b.turn), `chevron at ${c.s}`).toHaveLength(1);
+    for (const b of bends) expect(chevrons.some((c) => c.s > b.from && c.s < b.to)).toBe(true);
     expect(of('gauge').length).toBe(1);
-    expect(of('bends').length).toBe(2);
+    // A bend warning each way for the bend alone and for the pair (#1652).
+    expect(['bendLeft', 'bendRight', 'doubleLeft', 'doubleRight'].map((k) => of(k).map((s) => s.facing).sort())).toEqual([[1], [-1], [], [-1, 1]]);
     expect(of('ford').length).toBe(2);
     // Each one stands on the left of the way that reads it.
-    for (const s of signs.filter((x) => ['singleTrack', 'nationalLimit', 'bends', 'ford'].includes(x.kind))) expect(s.side).toBe(s.facing);
+    for (const s of signs.filter((x) => ['singleTrack', 'nationalLimit', 'bendLeft', 'bendRight', 'doubleLeft', 'doubleRight', 'summit', 'ford'].includes(x.kind))) expect(s.side).toBe(s.facing);
     for (const s of signs) {
       expect(s.s).toBeGreaterThan(0);
       expect(s.s).toBeLessThan(road.length);

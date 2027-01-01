@@ -272,7 +272,7 @@ export async function buildWorldModels() {
   const { buildTarmacTracks } = await import('../../src/world/tarmacTracks.ts');
   add('world', 'tarmacTracks', buildTarmacTracks, (b) => b({ ...c, scene: new THREE.Scene(), roads: roadNetwork(c.layout), drawDistance: new DrawDistance({}) }));
   // The lanes' signs, the A-road's junctions and the lane's fittings (#687), the lorry, a drain and a stile.
-  shared('passingPlaceSign', 'singleTrackSign', 'nationalLimitSign', 'bendsSign', 'fordSign', 'chevronBoard', 'signPost', 'depthGauge', 'fingerpost');
+  shared('passingPlaceSign', 'singleTrackSign', 'nationalLimitSign', 'bendSign', 'doubleBendSign', 'summitSign', 'fordSign', 'sheepSign', 'chevronBoard', 'depthGauge', 'fingerpost');
   shared('advanceSignSouth', 'advanceSignNorth', 'townsSign', 'placeFlag'); // the A-road's direction signs (#1532)
   shared('giveWaySign', 'fingerpostArms', 'gritBin', 'gritHeap', 'postbox', 'binStand', 'lorry', 'drainGrate', 'stile', 'cattleGridSign', 'noFootwaySign', 'wayInSign', 'wayOutSign');
   // The neighbour's dairy (#569): the four pieces, each on the new farm's neighbour's own shape and yard ground, with the materials they share.

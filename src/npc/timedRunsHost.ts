@@ -6,7 +6,7 @@
 import { stream } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
-import { createElectricFence, type FencePlan } from '../world/electricFence.ts';
+import { createElectricFence, driveRoute, type FencePlan } from '../world/electricFence.ts';
 import { CONE_ASK_MESSAGE, knockRoute } from './coneCourse.ts';
 import { RECORD_KINDS, formatValue } from '../world/records.ts';
 import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.ts';
@@ -283,7 +283,7 @@ export class TimedRunsHost {
     let there: Spot[] = climbRoute(g.coneGates, cc.p, 5);
     g.coneKnocking = cc.knocksOnPurpose(r.id);
     if (g.coneKnocking) there = knockRoute(g.coneGates, there);
-    const via = g.world.fields.route(r.unit.quad.position, there[0]).slice(0, -1).map((p) => ({ x: p.x, z: p.z }));
+    const via = driveRoute(g.world, r.unit.quad.position, there[0]).slice(0, -1);
     const confidence = r.c.driveConfidence ?? r.c.params.driveConfidence;
     r.c.voice.say(g.coneKnocking ? 'coneKnock' : 'coneOff', { force: true });
     g.sendToDrive(r.c, r.unit.quad, this.runPlan(cc, r.id, via, there, g.coneGates[0], (r.id === 'jess' ? cc.p.cruiseJess : cc.p.cruiseAmy) + confidence));

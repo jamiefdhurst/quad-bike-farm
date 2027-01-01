@@ -108,7 +108,7 @@ const rect = (kind: string, name: string, r: PlaceRect, solid: boolean, extra?: 
   thing(kind, name, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, rectCorners(r), solid, extra);
 /** A thing from a builder's place function (yardPlaces.ts, lanePlaces.ts, moorPlaces.ts, villagePlaces.ts) as the list takes it: a disc, or a turned box. */
 function fromKit(k: KitThing): Placed {
-  const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}), ...(k.house ? { house: k.house } : {}) };
+  const extra = { ...(k.gate ? { gate: true } : {}), ...(k.water ? { water: true } : {}), ...(k.owner ? { owner: k.owner } : {}), ...(k.house ? { house: k.house } : {}) };
   return k.round ? disc(k.kind, k.name, k.x, k.z, k.hx, k.solid, extra) : box(k.kind, k.name, k.x, k.z, k.hx, k.hz, k.turn, k.solid, extra);
 }
 
@@ -293,7 +293,7 @@ export function farmPlacements(
   }
   // Back Lane's gateposts, signs, fingerpost and drains, and the A-road's bus stop flag (lanePlaces.ts, #1228).
   const backLaneRoad = roads.road('backLane');
-  if (backLaneRoad) add(...backLaneThings(backLaneRoad).map(fromKit));
+  if (backLaneRoad) add(...backLaneThings(backLaneRoad, placementContext(layout, { fields, roads }).heights.heightAt).map(fromKit));
   const aRoad = roads.road('aRoad');
   const layBy = aRoad && layout.aRoadFittings ? layByOf(aRoad, layout.aRoadFittings.layBy) : null;
   if (layBy) add(fromKit(busStopThing(layBy.flag)));

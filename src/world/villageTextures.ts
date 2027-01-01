@@ -15,6 +15,7 @@ import { carParkBays, type Bay } from './villagePlaces.ts';
 import { BADGE } from './carPark.ts';
 import { streamFor } from './propStreams.ts';
 import { paintLimitDisc } from './limitDiscs.ts';
+import { paintWarningFace } from './warningFaces.ts';
 export type { Bay };
 
 const grain = (ctx: Ctx, w: number, h: number, random: () => number, n: number, alpha = 0.08): void => {
@@ -805,60 +806,11 @@ export function noticeTexture(random: () => number, heading: string, lines = 9):
 }
 
 /**
- * The warning sign for a cattle grid (#1472): the standard British triangle alone, point up, a red border round a white ground with a black cow on it,
- * and no plate. The canvas is the triangle's own shape (its sharp apex at the top middle, its base along the foot), so the board maps it corner to
- * corner; the red runs out past the board's rounded corners.
+ * The warning sign for a cattle grid: the standard British triangle alone, point up, with no plate (#1472), and on it the words the regulations give it, "Cattle
+ * grid" (diagram 552; the cow it had is the sign for cattle in the road, #1651, warningFaces.ts). The canvas is the triangle's own shape, which the board maps corner to corner.
  */
 export function cattleGridSignTexture(): Texture {
-  // Drawn at twice the size it is laid out in, so the border's edge and the cow stay crisp on a 750 mm board.
-  return canvasTexture(512, 444, (ctx: CanvasRenderingContext2D, fullW: number, fullH: number) => {
-    ctx.scale(fullW / 256, fullH / 222);
-    const [w, h] = [256, 222];
-    ctx.fillStyle = '#c4171d';
-    ctx.fillRect(0, 0, w, h);
-    // The white ground: the triangle drawn in by the border's width on every side, about its middle (the border about a twelfth of the side).
-    const inset = 1 - (w * 0.085) / (h / 3);
-    const [mx, my] = [w / 2, (2 * h) / 3];
-    const corners = [[w / 2, 0], [w, h], [0, h]].map(([x = 0, y = 0]) => [mx + (x - mx) * inset, my + (y - my) * inset]);
-    ctx.fillStyle = '#fbfbf6';
-    ctx.beginPath();
-    for (const [x = 0, y = 0] of corners) ctx.lineTo(x, y);
-    ctx.closePath();
-    ctx.fill();
-    // The cow side on, facing left as the sign's does: body and rump, head low with horns and an ear, four legs, an udder and a tufted tail.
-    ctx.fillStyle = '#121212';
-    ctx.beginPath();
-    ctx.ellipse(134, 148, 42, 18, 0, 0, Math.PI * 2);
-    ctx.ellipse(164, 146, 15, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    for (const [x, y] of [[104, 134], [84, 131], [74, 138], [68, 152], [72, 163], [86, 163], [102, 158]]) ctx.lineTo(x, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    for (const [x, y] of [[84, 134], [81, 123], [86, 122], [90, 133]]) ctx.lineTo(x, y);
-    for (const [x, y] of [[93, 134], [100, 127], [101, 137]]) ctx.lineTo(x, y);
-    ctx.fill();
-    for (const lx of [99, 113, 150, 164]) ctx.fillRect(lx, 156, 11, 36);
-    ctx.beginPath();
-    ctx.ellipse(146, 166, 7, 5, 0, 0, Math.PI * 2);
-    ctx.ellipse(182, 182, 4, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#121212';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(177, 140);
-    ctx.quadraticCurveTo(186, 160, 182, 178);
-    ctx.stroke();
-    // A few years by a farm gateway: road dust thrown up on the lower part, and faint streaks run down from the top.
-    const dust = ctx.createLinearGradient(0, h * 0.55, 0, h);
-    dust.addColorStop(0, 'rgba(96,82,58,0)');
-    dust.addColorStop(1, 'rgba(96,82,58,0.22)');
-    ctx.fillStyle = dust;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(70,64,52,0.07)';
-    for (const [x, y, len] of [[96, 60, 70], [118, 30, 110], [139, 48, 60], [160, 90, 80], [181, 120, 50]]) ctx.fillRect(x, y, 2, len);
-  });
+  return canvasTexture(1024, 887, (ctx: CanvasRenderingContext2D, w: number, h: number) => paintWarningFace(ctx, w, h, 'cattleGrid'));
 }
 
 /** A white plastic road-edge post: white, a black band under the top and a red reflector, dulled with road dirt up from the foot. One tile wraps round once. */

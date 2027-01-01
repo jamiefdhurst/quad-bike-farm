@@ -1,21 +1,20 @@
 // The road signs and small furniture of a country lane (#686): a kit for any road, not for one lane. Each `build...` makes one thing standing at the origin
 // facing +z (a flat sign shows its face to +z and a plainer back to -z), on its own post, ready to be placed and turned. Textures are canvases with the real
-// signs' shapes and colours (British, 2026): white diamond "Passing place", blue "Single track road with passing places", the national speed limit, the red
-// warning triangles, black-and-white chevrons, a ford's depth gauge, a fingerpost and a stile.
+// signs' shapes and colours, from the Traffic Signs Regulations and General Directions 2016: the white "PASSING PLACE" plate, the blue "Single track road with
+// passing places", the national speed limit, the red warning triangles (warningFaces.ts), white chevrons on black, a ford's depth gauge, a fingerpost and a stile.
 
 import * as THREE from 'three';
 import { giveWayLetters, GIVE_WAY_SIGN } from './giveWayFace.ts';
 import type { ForecourtFace } from './garageCorner.ts';
-import { letterWords, NO_FOOTWAY_HIGH, NO_FOOTWAY_SIGN, plateLetters, TRIANGLE_FOOT, TRIANGLE_HIGH, walkerOutlines, whiteTriangle } from './footwaySignFace.ts';
+import { letterWords, NO_FOOTWAY_HIGH, NO_FOOTWAY_SIGN, plateLetters, TRIANGLE_FOOT, walkerOutlines, whiteTriangle } from './footwaySignFace.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture, limitSignTexture } from './villageTextures.ts';
 import { paintLimitDisc, type LimitFace } from './limitDiscs.ts';
+import { paintFace, paintWords, plateOutline, wordsWide, type FaceText, type SignFace } from './directionFaces.ts';
+import { CHEVRON_BOARD, paintChevrons, paintWarningFace, WARNING_TRIANGLE, warningHigh, warningPlate, type WarningKind } from './warningFaces.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import type { Random } from '../core/saveData.ts';
-
-/** A picture drawn on a sign's canvas, `w` by `h`. */
-type SignDraw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
 function text(ctx: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, size: number, colour: string, gap = 1.15): void {
   ctx.fillStyle = colour;
@@ -25,37 +24,27 @@ function text(ctx: CanvasRenderingContext2D, lines: readonly string[], x: number
   lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * gap));
 }
 
-/** A white diamond with a black rim and "PASSING PLACE" across it, on a transparent square. */
-export function passingPlaceTexture(): THREE.CanvasTexture {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    const diamond = (inset: number, colour: string): void => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.moveTo(w / 2, inset);
-      ctx.lineTo(w - inset, h / 2);
-      ctx.lineTo(w / 2, h - inset);
-      ctx.lineTo(inset, h / 2);
-      ctx.closePath();
-      ctx.fill();
-    };
-    diamond(4, '#111');
-    diamond(14, '#f4f4ef');
-    text(ctx, ['PASSING', 'PLACE'], w / 2, h / 2, 34, '#111');
-  });
-}
+const BLUE = '#0b5fa5';
+const WHITE = '#f6f6f1';
+const BLACK = '#111111';
 
-/** A blue rectangle with a white rim: "Single track road with passing places". */
-export function singleTrackTexture(): THREE.CanvasTexture {
-  return canvasTexture(384, 288, (ctx, w, h) => {
-    ctx.fillStyle = '#9a9ea0';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(6, 6, w - 12, h - 12);
-    ctx.fillStyle = '#12449b';
-    ctx.fillRect(16, 16, w - 32, h - 32);
-    text(ctx, ['SINGLE TRACK ROAD', 'WITH', 'PASSING PLACES'], w / 2, h / 2, 27, '#fff');
-  });
+/** Lines of words down a plate `w` wide, each with its middle on the plate's: what it says, how far up it stands and its strokes' width, m. */
+const lined = (w: number, colour: string, lines: ReadonlyArray<readonly [string, number, number]>): FaceText[] =>
+  lines.map(([words, y, sw]) => ({ text: words, x: w / 2 - (wordsWide(words) / 2) * sw, y, sw, colour }));
+const plateFace = (id: string, w: number, h: number, ground: string, border: string, line: number, texts: FaceText[]): SignFace =>
+  ({ id, w, h, end: null, ground, border, line, round: 0.035, texts, panels: [], arms: [] });
+
+/** "PASSING PLACE", the regulations' diagram 822: a white plate 600 mm square in a black edge. */
+export const PASSING_PLACE_FACE = plateFace('passingPlace', 0.6, 0.6, WHITE, BLACK, 0.015, lined(0.6, BLACK, [['PASSING', 0.313, 0.0142], ['PLACE', 0.207, 0.0142]]));
+/** "Single track road with passing places", diagram 821: blue, its heading in letters 75 mm tall and the rest in 62.5. */
+export const SINGLE_TRACK_FACE = plateFace('singleTrack', 0.63, 1.03, BLUE, WHITE, 0.014, lined(0.63, WHITE, [
+  ['Single', 0.845, 0.01875], ['track', 0.685, 0.01875], ['road', 0.525, 0.01875], ['with', 0.377, 0.0156], ['passing', 0.243, 0.0156], ['places', 0.107, 0.0156],
+]));
+
+/** A plate's face as a picture its own shape. */
+export function plateTexture(face: SignFace): THREE.CanvasTexture {
+  const scale = 1024 / Math.max(face.w, face.h);
+  return canvasTexture(Math.round(face.w * scale), Math.round(face.h * scale), (ctx) => paintFace(ctx, face, 0, 0, scale, 0));
 }
 
 /** The national speed limit: a white disc with a black band across it from edge to edge (limitDiscs.ts). */
@@ -63,103 +52,42 @@ export function nationalLimitTexture(): THREE.CanvasTexture {
   return canvasTexture(512, 512, (ctx, w) => paintLimitDisc(ctx, w, 'national'));
 }
 
-/** A red-bordered warning triangle with `draw(ctx, w, h)` for its picture, and an optional plate of `plate` beneath. */
-function warningTexture(draw: SignDraw, plate: string | null = null): THREE.CanvasTexture {
-  return canvasTexture(256, plate ? 320 : 256, (ctx, w, h) => {
-    ctx.fillStyle = '#9a9ea0';
-    ctx.fillRect(0, 0, w, h);
-    const tri = (inset: number, colour: string): void => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.moveTo(w / 2, 6 + inset * 1.7);
-      ctx.lineTo(w - 8 - inset * 1.5, 226 - inset * 0.55);
-      ctx.lineTo(8 + inset * 1.5, 226 - inset * 0.55);
-      ctx.closePath();
-      ctx.fill();
-    };
-    tri(0, '#c4171d');
-    tri(22, '#f4f4ef');
-    ctx.save();
-    draw(ctx, w, 230);
-    ctx.restore();
-    if (plate) {
-      ctx.fillStyle = '#f4f4ef';
-      ctx.fillRect(18, 240, w - 36, 64);
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(18, 240, w - 36, 64);
-      text(ctx, [plate], w / 2, 273, 38, '#111');
-    }
-  });
+/** A warning triangle's face with any plate's under it (warningFaces.ts), the triangle's own shape. */
+export function warningTexture(kind: WarningKind): THREE.Texture {
+  if (kind === 'cattleGrid') return cattleGridSignTexture();
+  return canvasTexture(1024, Math.round((1024 * warningHigh(kind)) / WARNING_TRIANGLE.side), (ctx, w, h) => paintWarningFace(ctx, w, h, kind));
 }
 
-/** "Series of bends": a triangle with a zig-zag line. */
-export function bendsTexture(): THREE.CanvasTexture {
-  return warningTexture((ctx, w) => {
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 16;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(w / 2 + 4, 196);
-    ctx.bezierCurveTo(w / 2 - 50, 170, w / 2 + 50, 130, w / 2 - 10, 100);
-    ctx.bezierCurveTo(w / 2 - 36, 88, w / 2 - 20, 70, w / 2 - 6, 66);
-    ctx.stroke();
-  }, 'BENDS');
-}
+/** The white chevrons on black, pointing right (warningFaces.ts). */
+export const chevronTexture = (): THREE.CanvasTexture => canvasTexture(1024, Math.round((1024 * CHEVRON_BOARD.high) / CHEVRON_BOARD.wide), paintChevrons);
 
-/** The ford warning: a triangle with a vehicle and a wavy line under it, "FORD" on a plate beneath. */
-export function fordTexture(): THREE.CanvasTexture {
-  return warningTexture((ctx, w) => {
-    ctx.fillStyle = '#111';
-    ctx.fillRect(w / 2 - 38, 128, 76, 26);
-    ctx.fillRect(w / 2 - 22, 108, 40, 22);
-    ctx.fillRect(w / 2 - 30, 150, 14, 12);
-    ctx.fillRect(w / 2 + 18, 150, 14, 12);
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 8;
-    for (const y of [176, 194]) {
-      ctx.beginPath();
-      for (let x = w / 2 - 62; x <= w / 2 + 62; x += 4) ctx[x === w / 2 - 62 ? 'moveTo' : 'lineTo'](x, y + Math.sin((x - w / 2) / 8) * 5);
-      ctx.stroke();
-    }
-  }, 'FORD');
-}
+/** A ford's depth gauge's board, m, its foot at nought: as the Traffic Signs Manual pictures one (chapter 4, figure 10-4), cut down to the depths this ford could reach. */
+export const GAUGE_BOARD = { wide: 0.3, high: 1.25 };
 
-/** A chevron board: a white rectangle with a heavy black chevron on it, pointing right. */
-export function chevronTexture(): THREE.CanvasTexture {
-  return canvasTexture(256, 160, (ctx, w, h) => {
-    ctx.fillStyle = '#111';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f4f4ef';
-    ctx.fillRect(7, 7, w - 14, h - 14);
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.moveTo(60, 20);
-    ctx.lineTo(120, 20);
-    ctx.lineTo(196, h / 2);
-    ctx.lineTo(120, h - 20);
-    ctx.lineTo(60, h - 20);
-    ctx.lineTo(136, h / 2);
-    ctx.closePath();
-    ctx.fill();
-  });
-}
-
-/** A ford's depth gauge: a post painted in bands, a tick and a number at each tenth of a metre. */
+/** The gauge's face: feet down the left and metres down the right, a mark at each half foot and each tenth of a metre, its foot nought. */
 export function gaugeTexture(): THREE.CanvasTexture {
-  return canvasTexture(64, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#f4f4ef';
+  const { wide, high } = GAUGE_BOARD;
+  return canvasTexture(256, Math.round((256 * high) / wide), (ctx, w, h) => {
+    const m = w / wide;
+    const mark = (x: number, y: number, long: number, thick: number): void => ctx.fillRect(x * m, h - (y + thick / 2) * m, long * m, thick * m);
+    ctx.fillStyle = WHITE;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 10; i++) {
-      ctx.fillStyle = i % 2 ? '#f4f4ef' : '#111';
-      ctx.fillRect(0, h - (i + 1) * 25.6, w * 0.45, 25.6);
-    }
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 16px Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    for (let i = 1; i < 10; i += 2) ctx.fillText(String(i), w * 0.52, h - i * 25.6);
+    ctx.fillStyle = BLACK;
+    mark(wide / 2 - 0.003, high / 2, 0.006, high);
+    for (let half = 1; half <= 7; half++) mark(0, half * 0.1524, half % 2 ? 0.02 : 0.042, half % 2 ? 0.014 : 0.022);
+    for (let tenth = 1; tenth <= 10; tenth++) mark(wide - (tenth === 10 ? 0.06 : 0.02), tenth / 10, tenth === 10 ? 0.06 : 0.02, tenth === 10 ? 0.022 : 0.014);
+    const sw = 0.0095;
+    const word = (t: string, x: number, y: number, size = sw): FaceText => ({ text: t, x, y, sw: size, colour: BLACK });
+    paintWords(ctx, [
+      word('Ft', 0.04, 1.14), word('M', 0.19, 1.14), ...['1', '2', '3'].map((t, i) => word(t, 0.06, (i + 1) * 0.3048 - 2.8 * sw)), word('0.5', 0.168, 0.5 - 2.4 * 0.0085, 0.0085), word('1', 0.18, 1 - 2.8 * sw),
+    ], (x) => x * m, (y) => h - y * m, m);
+    // The stream's green on what is mostly under it, paler up to where a spate reaches.
+    const slime = ctx.createLinearGradient(0, h - 0.5 * m, 0, h);
+    slime.addColorStop(0, 'rgba(72,84,44,0)');
+    slime.addColorStop(0.55, 'rgba(72,84,44,0.22)');
+    slime.addColorStop(1, 'rgba(58,66,36,0.6)');
+    ctx.fillStyle = slime;
+    ctx.fillRect(0, h - 0.5 * m, w, 0.5 * m);
   });
 }
 
@@ -207,39 +135,6 @@ const back = new THREE.MeshStandardMaterial({ color: 0x8e9396, roughness: 0.6, m
 export const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.1, ...extra });
 
-/**
- * A sign on a post: a face of `w` by `h` m, its bottom at `bottom` m, a steel post with a cap and a back plate that shows grey from behind, a rim round the
- * face, and `shape` 'rect' or 'diamond' (a square face turned 45 degrees, transparent corners). The face looks along +z; the post stands at the origin.
- * A face that more than one sign shows is handed in as its material.
- */
-export function buildSignPost(texture: THREE.Texture | THREE.MeshStandardMaterial, w: number, h: number, { bottom = 1.5, shape = 'rect' }: { bottom?: number, shape?: string } = {}): THREE.Group {
-  const g = new THREE.Group();
-  const top = bottom + h;
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steel);
-  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
-  g.add(post);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), steel);
-  cap.position.set(0, top + 0.02, -0.03);
-  g.add(cap);
-  const triangle = shape === 'triangle';
-  const geo = new THREE.PlaneGeometry(w, h);
-  const diamond = shape === 'diamond' || triangle;
-  const face = new THREE.Mesh(geo, texture instanceof THREE.Material ? texture : signFace(texture, { transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
-  face.position.set(0, bottom + h / 2, 0.012);
-  g.add(face);
-  // The back plate has the face's own outline: a diamond's is turned, so its corners do not show grey round the white.
-  const plate = new THREE.Mesh(shape === 'diamond' ? new THREE.CircleGeometry(w * 0.5, 4) : triangle ? triangleGeometry(w * 0.97, h * 0.95) : geo, back);
-  plate.position.set(0, bottom + h / 2, -0.005);
-  plate.rotation.y = Math.PI;
-  g.add(plate);
-  if (shape === 'rect') {
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.03, 0.018), steel);
-    rim.position.set(0, bottom + h / 2, 0);
-    g.add(rim);
-  }
-  return g;
-}
-
 /** A downward-pointing triangle `w` wide and `h` tall, centred, facing +z. */
 function triangleGeometry(w: number, h: number): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -249,42 +144,108 @@ function triangleGeometry(w: number, h: number): THREE.BufferGeometry {
   return g;
 }
 
-/** The "Give way" triangle, 0.9 m a side, point down, on a post. Its face is the red-bordered white triangle only (the plate behind has its outline). */
+/** The "Give way" triangle, 0.9 m a side, point down, on a plain steel post up past its face (#1531). Its face is the red-bordered white triangle only, and the plate behind has its outline. */
 export function buildGiveWaySign(): THREE.Group {
   giveWayFace ??= signFace(giveWayTexture(), { transparent: true, alphaTest: 0.5 });
-  return buildSignPost(giveWayFace, GIVE_WAY_SIGN.wide, GIVE_WAY_SIGN.high, { bottom: 1.2, shape: 'triangle' });
+  const g = new THREE.Group();
+  const { wide, high } = GIVE_WAY_SIGN;
+  const bottom = 1.2;
+  const top = bottom + high;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steel);
+  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), steel);
+  cap.position.set(0, top + 0.02, -0.03);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), giveWayFace);
+  face.position.set(0, bottom + high / 2, 0.012);
+  const plate = new THREE.Mesh(triangleGeometry(wide * 0.97, high * 0.95), back);
+  plate.position.set(0, bottom + high / 2, -0.005);
+  plate.rotation.y = Math.PI;
+  g.add(post, cap, face, plate);
+  return g;
 }
 let giveWayFace: THREE.MeshStandardMaterial | null = null; // one for every give-way sign on the farm
-/** The "Passing place" diamond, 0.6 m square on a post at 1.7 m. */
-export const buildPassingPlaceSign = (): THREE.Group => buildSignPost(passingPlaceTexture(), 0.62, 0.62, { bottom: 1.5, shape: 'diamond' });
-/** The blue "Single track road with passing places" board, 0.9 by 0.68 m. */
-export const buildSingleTrackSign = (): THREE.Group => buildSignPost(singleTrackTexture(), 0.9, 0.68, { bottom: 1.35 });
-/** The bends triangle with its plate, 0.75 m wide. */
-export const buildBendsSign = (): THREE.Group => buildSignPost(bendsTexture(), 0.75, 0.94, { bottom: 1.3 });
-/** The ford triangle with its plate. */
-export const buildFordSign = (): THREE.Group => buildSignPost(fordTexture(), 0.75, 0.94, { bottom: 1.3 });
-/** A chevron board, 0.9 by 0.56 m, on a post at 1.0 m. */
-export const buildChevronBoard = (): THREE.Group => buildSignPost(chevronTexture(), 0.9, 0.56, { bottom: 1.0 });
+
+/** A plate on a capped post, held by a channel across its back near each end, its foot `foot` m up and the post's top hidden behind it. */
+function plateSign(face: SignFace, foot: number): THREE.Group {
+  const g = new THREE.Group();
+  const shape = new THREE.Shape(plateOutline(face).map(([x, y]) => new THREE.Vector2(x - face.w / 2, y)));
+  const board = printedBoard(shape, signFace(plateTexture(face)), (x, y) => [x / face.w + 0.5, y / face.h]);
+  board.position.set(0, foot, BOARD_BACK);
+  g.add(...signPostParts(foot + face.h - 0.08), board);
+  for (const t of [0.18, 0.82]) g.add(...channelAndClip(foot + face.h * t, face.w * 0.78));
+  return g;
+}
+/** The "PASSING PLACE" plate, 0.6 m square. */
+export const buildPassingPlaceSign = (): THREE.Group => plateSign(PASSING_PLACE_FACE, 1.5);
+/** The blue "Single track road with passing places" plate. */
+export const buildSingleTrackSign = (): THREE.Group => plateSign(SINGLE_TRACK_FACE, 1.2);
 
 /**
- * A ford's depth gauge: a timber post with a painted board down it, to 1 m, a metal cap, and a concrete foot. It stands at the ford's edge, the numbers facing along
- * the road. `random` is for the timber.
+ * A chevron board at a bend, its foot 1 m up as the manual has it, on a square post, which can't be knocked round to point the wrong way: one face along +z and
+ * one along -z, both pointing the way the road goes. `turn` is 1 where that is to the right of who reads the +z face and -1 to their left.
  */
-export function buildDepthGauge(random: Random): THREE.Group {
+export function buildChevronBoard(turn = 1): THREE.Group {
   const g = new THREE.Group();
+  const { wide, high } = CHEVRON_BOARD;
+  const foot = 1;
+  const half = 0.03;
+  const top = foot + high - 0.06;
+  const steelwork = paletteMaterial('galvanised');
+  const post = new THREE.Mesh(new THREE.BoxGeometry(2 * half, top + 0.35, 2 * half), steelwork);
+  post.name = 'signPost';
+  post.position.y = (top - 0.35) / 2;
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(2 * half + 0.012, 0.02, 2 * half + 0.012), steelwork);
+  cap.position.y = top + 0.007;
+  g.add(post, cap);
+  const face = (chevronFace ??= signFace(chevronTexture(), { roughness: 0.85 }));
+  for (const way of [1, -1]) {
+    const side = new THREE.Group();
+    side.rotation.y = way > 0 ? 0 : Math.PI;
+    const right = way * turn > 0;
+    const board = printedBoard(plateShape(wide, high, 0.01), face, (x, y) => [right ? x / wide + 0.5 : 0.5 - x / wide, y / high]);
+    board.position.set(0, foot, half + 0.0195);
+    side.add(board);
+    for (const t of [0.22, 0.78]) {
+      const channel = signChannel(wide * 0.9);
+      channel.position.set(0, foot + high * t, half + 0.02);
+      side.add(channel);
+    }
+    g.add(side);
+  }
+  return g;
+}
+let chevronFace: THREE.MeshStandardMaterial | null = null; // one for every chevron board
+
+/**
+ * A ford's depth gauge, standing in the stream at the road's edge: nought on its board, which is at the origin, is the stream's bed beside the road, so it reads the depth over the road. A timber post with a board
+ * each way along the road, a metal cap, and a concrete foot `bed` m under nought, in the stream's bed. `random` is for the timber.
+ */
+export function buildDepthGauge(random: Random, bed = 0.1): THREE.Group {
+  const g = new THREE.Group();
+  const { wide, high } = GAUGE_BOARD;
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 100, 78]), roughness: 0.95 });
-  const post = new THREE.Mesh(worldBox(0.14, 1.5, 0.14, 1), wood);
-  post.position.y = 0.55;
+  const top = high - 0.05;
+  const foot = -bed - 0.3;
+  const post = new THREE.Mesh(worldBox(0.12, top - foot, 0.12, 1), wood);
+  post.name = 'gaugePost';
+  post.position.y = (top + foot) / 2;
   g.add(post);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.012), new THREE.MeshStandardMaterial({ map: gaugeTexture(), roughness: 0.6 }));
-  board.position.set(0, 0.5, 0.078);
-  g.add(board);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.18), steel);
-  cap.position.y = 1.32;
+  const face = new THREE.MeshStandardMaterial({ map: gaugeTexture(), roughness: 0.6 });
+  for (const yaw of [0, Math.PI]) {
+    const side = new THREE.Group();
+    side.rotation.y = yaw;
+    const board = printedBoard(plateShape(wide, high, 0.03), face, (x, y) => [x / wide + 0.5, y / high], 0.008);
+    board.position.set(0, 0, 0.0595); // half a millimetre into the post
+    side.add(board);
+    g.add(side);
+  }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.118), steel);
+  cap.position.y = top + 0.014;
   g.add(cap);
-  const foot = new THREE.Mesh(worldBox(0.4, 0.14, 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x9b9a94, roughness: 1 }));
-  foot.position.y = -0.04;
-  g.add(foot);
+  const block = new THREE.Mesh(worldBox(0.4, 0.3, 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x8b8b80, roughness: 1 }));
+  block.name = 'gaugeFoot';
+  block.position.y = -bed - 0.11; // its top 4 cm out of the bed
+  g.add(block);
   return g;
 }
 
@@ -440,43 +401,6 @@ export function buildLadderStile(random: Random, wallHeight = 1.35, wallThick = 
   return g;
 }
 
-/** "SHEEP ON ROAD": a red-bordered triangle with a ewe in black, over a white plate in a black border, the cattle grid sign's size. */
-export function sheepSignTexture(): THREE.CanvasTexture {
-  return canvasTexture(256, 320, (ctx, w, h) => {
-    ctx.fillStyle = '#9a9ea0';
-    ctx.fillRect(0, 0, w, h);
-    const tri = (inset: number, colour: string): void => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.moveTo(w / 2, 6 + inset * 1.7);
-      ctx.lineTo(w - 8 - inset * 1.5, 226 - inset * 0.55);
-      ctx.lineTo(8 + inset * 1.5, 226 - inset * 0.55);
-      ctx.closePath();
-      ctx.fill();
-    };
-    tri(0, '#c4171d');
-    tri(20, '#fff');
-    // The ewe: a fleecy body, a head with an ear, four thin legs and a tail.
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.ellipse(122, 148, 44, 26, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(160, 124, 26, 24);
-    ctx.beginPath();
-    ctx.ellipse(184, 134, 15, 11, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(166, 114, 6, 12);
-    for (const lx of [96, 110, 138, 150]) ctx.fillRect(lx, 164, 5, 28);
-    ctx.fillRect(74, 138, 8, 8);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(18, 240, w - 36, 64);
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 240, w - 36, 64);
-    text(ctx, ['SHEEP', 'ON ROAD'], w / 2, 272, 26, '#111', 1.05);
-  });
-}
-
 const ROOT3 = Math.sqrt(3);
 
 /**
@@ -549,39 +473,68 @@ export function signChannel(long: number, tall = 0.035, deep = 0.02, thick = 0.0
   return channel;
 }
 
-/**
- * The cattle grid warning (#1472): the standard triangle alone, point up, 750 mm a side, with no plate, on a galvanised board clipped to its post by two
- * channels across its back. The post stands as buildSignPost stood it (3 cm behind the group's middle, its top at 1.92 m), and the board's foot is
- * high enough that the post's cap is hidden behind the board's point.
- */
-export function buildCattleGridSign(): THREE.Group {
-  const g = new THREE.Group();
-  const side = 0.75;
-  const top = 1.92;
-  const foot = 1.4;
+const BOARD_BACK = 0.027; // m: a board's back: just clear of its post's front with the channel between
+
+/** A sign's galvanised post and its cap, its top `top` m up, 3 cm behind the sign's middle. */
+function signPostParts(top: number): THREE.Mesh[] {
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), paletteMaterial('galvanised'));
   post.name = 'signPost';
   post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
-  g.add(post);
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), paletteMaterial('galvanised'));
   cap.position.set(0, top + 0.012, -0.03); // over the post's top by 3 mm, so no light shows under it from behind
-  g.add(cap);
-  const back = 0.027; // the board's back: just clear of the post's front with the channel between
-  const board = warningTriangleBoard(signFace(cattleGridSignTexture()), side);
-  board.position.set(0, foot, back);
-  g.add(board);
-  for (const up of [0.12, 0.4]) {
-    // Each channel shorter than the board is wide at its height, so none shows past the edge; a band round the post hooks into it.
-    const channel = signChannel(Math.min(0.44, side - (2 * (up + 0.03)) / ROOT3 - 0.06));
-    channel.position.set(0, foot + up, back + 0.0005); // into the board by half a millimetre, its inside face clear of the board's back
-    g.add(channel);
-    const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.026, 10), paletteMaterial('galvanised'));
-    clip.name = 'signClip';
-    clip.position.set(0, foot + up, -0.03);
-    g.add(clip);
+  return [post, cap];
+}
+
+/** A channel `long` m across a board's back `up` m high, into the board by half a millimetre, and the band round the post it hooks into. */
+function channelAndClip(up: number, long: number): THREE.Mesh[] {
+  const channel = signChannel(long);
+  channel.position.set(0, up, BOARD_BACK + 0.0005);
+  const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.026, 10), paletteMaterial('galvanised'));
+  clip.name = 'signClip';
+  clip.position.set(0, up, -0.03);
+  return [channel, clip];
+}
+
+/**
+ * The one builder for a warning triangle on its post (#1472, #1520, #1651): a board cut to the triangle and nothing behind it, and where the regulations give it
+ * one a plate of its own under it, both clipped to a capped post whose top is hidden behind the triangle's point. `face` is the picture of both, the plate at its
+ * foot; `foot` is how high the lowest of them is.
+ */
+function triangleSign(face: THREE.MeshStandardMaterial, { side, round }: { side: number, round: number }, plate: { wide: number, high: number, round: number, gap: number } | null, foot: number): THREE.Group {
+  const g = new THREE.Group();
+  const up = plate ? plate.high + plate.gap : 0; // the triangle's foot over the sign's
+  const rise = (side * ROOT3) / 2;
+  g.add(...signPostParts(foot + up + 0.52));
+  const triangle = warningTriangleBoard(face, side, round);
+  triangle.position.set(0, foot + up, BOARD_BACK);
+  g.add(triangle);
+  // Each channel shorter than the board is wide at its height, so none shows past the edge.
+  const held: Array<[number, number]> = [[up + 0.12, 0.44], [up + 0.4, side - (2 * 0.43) / ROOT3 - 0.06]];
+  if (plate) {
+    const uv = triangle.geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (up + uv.getY(i) * rise) / (up + rise)); // the picture's upper part
+    const board = printedBoard(plateShape(plate.wide, plate.high, plate.round), face, (x, y) => [(x + side / 2) / side, y / (up + rise)]);
+    board.name = 'signPlate';
+    board.position.set(0, foot, BOARD_BACK);
+    g.add(board);
+    held.unshift(...(plate.high > 0.2 ? [0.07, plate.high - 0.07] : [plate.high / 2]).map((y): [number, number] => [y, 0.56]));
   }
+  for (const [y, long] of held) g.add(...channelAndClip(foot + y, long));
   return g;
 }
+
+/** Each warning's printed face, one shared by every sign that shows it. */
+const warningPrints = new Map<WarningKind, THREE.MeshStandardMaterial>();
+
+/** A warning sign of any kind (warningFaces.ts), its triangle 1.4 m up, or its plate. */
+export function buildWarningSign(kind: WarningKind): THREE.Group {
+  const face = warningPrints.get(kind) ?? signFace(warningTexture(kind));
+  warningPrints.set(kind, face);
+  return triangleSign(face, WARNING_TRIANGLE, warningPlate(kind), 1.4);
+}
+
+/** The cattle grid warning (#1472): the triangle alone. The Moor's grids' and the drive's. */
+export const buildCattleGridSign = (): THREE.Group => buildWarningSign('cattleGrid');
 
 /** The face of the sign where a footway stops for `yards` (#1520, footwaySignFace.ts), the triangle over its plate in one picture. */
 export function noFootwayTexture(yards: number): THREE.CanvasTexture {
@@ -620,37 +573,10 @@ const noFootwayFaces = new Map<number, THREE.MeshStandardMaterial>();
  * across their backs. The plate's foot is at 1.5 m and the post's top hidden behind the triangle's point.
  */
 export function buildNoFootwaySign(yards: number): THREE.Group {
-  const g = new THREE.Group();
-  const { side, round, plate } = NO_FOOTWAY_SIGN;
-  const foot = 1.5;
-  const top = foot + TRIANGLE_FOOT + 0.52;
-  const steelwork = paletteMaterial('galvanised');
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steelwork);
-  post.name = 'signPost';
-  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), steelwork);
-  cap.position.set(0, top + 0.012, -0.03);
-  g.add(post, cap);
+  const { side, round, plate, gap } = NO_FOOTWAY_SIGN;
   const face = noFootwayFaces.get(yards) ?? signFace(noFootwayTexture(yards));
   noFootwayFaces.set(yards, face);
-  const back = 0.027; // the boards' backs: just clear of the post's front with the channels between
-  const triangle = warningTriangleBoard(face, side, round);
-  const uv = triangle.geometry.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setY(i, (TRIANGLE_FOOT + uv.getY(i) * TRIANGLE_HIGH) / NO_FOOTWAY_HIGH); // the picture's upper part
-  triangle.position.set(0, foot + TRIANGLE_FOOT, back);
-  const h = plate.high;
-  const board = printedBoard(plateShape(plate.wide, h, plate.round), face, (x, y) => [(x + side / 2) / side, y / NO_FOOTWAY_HIGH]);
-  board.position.set(0, foot, back);
-  g.add(triangle, board);
-  for (const [up, long] of [[0.07, 0.56], [h - 0.07, 0.56], [TRIANGLE_FOOT + 0.12, 0.44], [TRIANGLE_FOOT + 0.4, side - (2 * 0.43) / ROOT3 - 0.06]]) {
-    const channel = signChannel(long);
-    channel.position.set(0, foot + up, back + 0.0005);
-    const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.026, 10), steelwork);
-    clip.name = 'signClip';
-    clip.position.set(0, foot + up, -0.03);
-    g.add(channel, clip);
-  }
-  return g;
+  return triangleSign(face, { side, round }, { ...plate, gap }, 1.5);
 }
 
 /** The signs by the garage's way in and way out (#1533), m: the No Entry's disc across, the square plate's side (so either hides the other on the back of its post), its edge and corners, a capital on it, the lines its two words stand on, and how high the middle of either is. */
@@ -814,6 +740,3 @@ export function buildNationalLimitSign(): THREE.Group {
   g.add(discs);
   return g;
 }
-
-/** The "Sheep on road" warning on a post, the same size. */
-export const buildSheepSign = (): THREE.Group => buildSignPost(sheepSignTexture(), 0.78, 0.97, { bottom: 0.95 });

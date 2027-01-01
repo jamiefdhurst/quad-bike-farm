@@ -4,9 +4,10 @@
 // signs, drains and the ford are a set piece to each stretch of road, so each is left out by distance with its stretch (#1018).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { roadNetwork, type Road, type RoadSample } from './roads.ts';
 import { laneHedgeRuns, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.ts';
-import { sAlong } from './laneSigns.ts';
+import { fordBed, laneSlows, sAlong } from './laneSigns.ts';
 import { laneTreeSpots, laneGatePosts, laneSignSpots, laneFingerpost, laneDrains, LANE_POSTS, LANE_TRUNK, type LaneTreeSpot } from './lanePlaces.ts';
 import * as kit from './roadSigns.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -18,7 +19,11 @@ import { Parts } from './parts.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
-import { roadStrip, washTexture } from './roadMesh.ts';
+import { crownAt, roadStrip, washTexture } from './roadMesh.ts';
+import { canvasTexture } from './outbuildingProps.ts';
+import { mergeInto } from './villageProps.ts';
+import { streamFor } from './propStreams.ts';
+import { paintSlow, SLOW_MARK } from './warningFaces.ts';
 import { buildVerge } from './laneVerge.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -94,9 +99,14 @@ const SIGN_MAKERS: Partial<Record<string, () => THREE.Object3D>> = {
   singleTrack: () => kit.buildSingleTrackSign(),
   nationalLimit: () => kit.buildNationalLimitSign(),
   passingPlace: () => kit.buildPassingPlaceSign(),
-  bends: () => kit.buildBendsSign(),
-  chevron: () => kit.buildChevronBoard(),
-  ford: () => kit.buildFordSign(),
+  bendLeft: () => kit.buildWarningSign('bendLeft'),
+  bendRight: () => kit.buildWarningSign('bendRight'),
+  doubleLeft: () => kit.buildWarningSign('doubleLeft'),
+  doubleRight: () => kit.buildWarningSign('doubleRight'),
+  summit: () => kit.buildWarningSign('summit'),
+  ford: () => kit.buildWarningSign('ford'),
+  chevronLeft: () => kit.buildChevronBoard(-1),
+  chevronRight: () => kit.buildChevronBoard(1),
 };
 
 /** Puts every sign, the gauge, the fingerpost and any stile where laneSigns.js says, each into the group `groupAt(s)` gives for its place along the road. */
@@ -116,16 +126,31 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     obj.rotation.y = yaw;
     groupAt(s).add(obj);
   };
-  for (const sg of laneSignSpots(road)) { // the fingerpost is placed below, before any stile
+  const signs = new Map<THREE.Group, THREE.Group>(); // each stretch's, which are merged to a mesh a material below
+  for (const sg of laneSignSpots(road, heights.heightAt)) { // the fingerpost is placed below, before any stile
     const t = pointAtTangent(road, sg.s);
-    // A sign faces the traffic that reads it: back along the way they come, or across the road for a chevron or the gauge.
-    const toward = sg.facing === 0 ? { x: -t.tz * sg.side, z: t.tx * sg.side } : { x: -t.tx * sg.facing, z: -t.tz * sg.facing };
+    // A sign faces the traffic that reads it, back along the way they come; one with a face each way (a chevron board, the gauge) has its front to traffic along +s.
+    const way = sg.facing || 1;
+    const toward = { x: -t.tx * way, z: -t.tz * way };
     const yaw = Math.atan2(toward.x, toward.z);
     const make = sg.kind === 'gauge' ? () => kit.buildDepthGauge(random) : SIGN_MAKERS[sg.kind];
     const obj = (proto[sg.kind] ??= made(make, sg.kind)).clone();
+    obj.name = `laneSign:${sg.kind}`;
     stand(obj, sg, sg.s, yaw);
+    if (sg.kind !== 'gauge') {
+      const stretch = groupAt(sg.s);
+      const all = signs.get(stretch) ?? new THREE.Group();
+      signs.set(stretch, all);
+      all.add(obj);
+    }
     fixedBox(sg.x, heights.heightAt(sg.x, sg.z) + 1, sg.z, LANE_POSTS.sign, 1.1, LANE_POSTS.sign);
   }
+  for (const [stretch, all] of signs) {
+    all.name = 'laneSigns';
+    mergeInto(all);
+    stretch.add(all);
+  }
+  buildSlows(road, heights, groupAt);
   const grate = buildDrainGrate();
   for (const d of laneDrains(road)) {
     const m = grate.clone();
@@ -151,25 +176,72 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
   } else if (road.footpath) kit.stileDraws(random);
 }
 
+/**
+ * SLOW on the lane before its tight bends (`laneSlows`): the word laid on the road like its other paint, over the camber, 2.8 m long and foot first to who reads it.
+ * The same worn word at each, in one material, cut out of its picture rather than seen through so that snow lies on it as it does on the road (snowCoat.ts `coatable`),
+ * and lower than a tyre's mud is laid (mudRuts.ts `LIFT`), so that goes over it too.
+ */
+function buildSlows(road: Road, heights: BuildContext['heights'], groupAt: GroupAt): void {
+  const random = streamFor('backLaneSlow');
+  const map = canvasTexture(512, Math.round((512 * SLOW_MARK.long) / SLOW_MARK.wide), (ctx, w, h) => paintSlow(ctx, w, h, random));
+  map.anisotropy = 8;
+  const paint = kit.signFace(map, { roughness: 0.9, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
+  const crown = { height: road.camber, half: road.halfWidth };
+  const [edge, flat] = [SLOW_MARK.wide / 2, road.halfWidth / 2];
+  const rows = [0, 1, 2, SLOW_MARK.long]; // on the road's own metres, and the same points across it, so it lies on the same flats
+  for (const { s, facing } of laneSlows(road)) {
+    const samples = rows.map((d) => {
+      const p = sidePoint(road, s + facing * d, 1, 0);
+      return { x: p.x, z: p.z, tx: p.tx * facing, tz: p.tz * facing };
+    });
+    const strips = [[-edge, -flat, 2], [-flat, flat, 3], [flat, edge, 2]].flatMap(([a, b, cols]) => {
+      const [m] = roadStrip({ samples, heights }, a, b, (road.lift ?? 0.07) + 0.008, paint, { cols, crown, uvFrom: (a + edge) / SLOW_MARK.wide, uv: (b - a) / SLOW_MARK.wide });
+      const uv = m.geometry.getAttribute('uv');
+      for (let k = 0; k < uv.count; k++) uv.setY(k, rows[Math.floor(k / cols)] / SLOW_MARK.long);
+      return [m];
+    });
+    const [m] = strips;
+    m.geometry = mergeGeometries(strips.map((q) => q.geometry), false);
+    m.name = 'slowMark';
+    m.renderOrder = 1;
+    groupAt(s).add(m);
+  }
+}
+
 function pointAtTangent(road: Road, s: number): { tx: number, tz: number } {
   const p = sidePoint(road, s, 1, 0);
   return { tx: p.tx, tz: p.tz };
 }
 
 /**
- * The ford's concrete bed laid over the road for 11 m, a band of dressed stone laid along each edge of it (a low kerb of blocks, the way a ford is lined), and the
- * depth gauge and the warning signs are with the other furniture. The water is the stream's own (hillProps.ts).
+ * The ford's concrete bed, laid in the road where its tarmac stops (`fordBed`) at the same height and camber, so the two meet edge to edge, with two rows of worn
+ * setts let in along the joint at each end, and a band of dressed stone along each side (a low kerb of blocks, the way a ford is lined). The depth gauge and the
+ * warning signs are with the other furniture. The water is the stream's own (hillProps.ts).
  */
 function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSample[]): void {
   const { heights, random } = c;
   if (!road.ford) return;
   const s = sAlong(road, road.ford.at[0], road.ford.at[1]);
   const group = groupAt(s);
-  const mat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.95 });
   const ctx = { samples: points, heights };
-  for (const m of roadStrip(ctx, -road.halfWidth - 0.3, road.halfWidth + 0.3, 0.08, mat, { from: Math.floor(s - 6), to: Math.ceil(s + 6), uv: 1, cols: 3 })) group.add(m);
+  const on = fordBed(road);
+  if (!on) return;
+  const lift = road.lift ?? 0.07;
+  const crown = { height: road.camber, half: road.halfWidth };
+  const wide = 2 * road.halfWidth + 0.6; // 0.3 m each side under the kerb
+  const u = (o: number): number => o / wide + 0.5;
+  // The road's own width on the road's own points across it, then the two edges out under the kerb, for as far as it runs.
+  const strips = [[-road.halfWidth, road.halfWidth, 5], [-wide / 2, -road.halfWidth, 2], [road.halfWidth, wide / 2, 2]].flatMap(([a, b, cols]) =>
+    roadStrip(ctx, a, b, lift, mat, { from: on.from, to: on.to, uv: u(b) - u(a), uvFrom: u(a), cols, crown }));
+  strips.slice(1).forEach((edge, i) => tapered(edge.geometry, i));
+  const [bed] = strips;
+  bed.geometry = mergeGeometries(strips.map((m) => m.geometry), false);
+  bed.name = 'fordBed';
+  group.add(bed);
   // The kerb: blocks 0.5 by 0.3 m and 0.22 m high, on each side, each a little different in length, partly sunk.
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
+  stoneTexture(random); // the wall's face the blocks once wore, still dealt so that nothing after it on the lane moves
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(streamFor('backLaneFordStone'), 'tooled'), roughness: 0.95 });
   const blocks: THREE.Matrix4[] = [];
   for (const side of [1, -1]) {
     for (let d = -5.4; d <= 5.4; d += 0.62) {
@@ -180,10 +252,40 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
       blocks.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, heights.heightAt(p.x, p.z) + 0.1, p.z), q, new THREE.Vector3(long, 0.26 + random() * 0.05, 0.3)));
     }
   }
+  // The setts: two rows across each end of the bed, all on the concrete so none of the tarmac is under them, worn nearly flush, from a stream of their own so the kerb and what comes after are dealt as they were.
+  const own = streamFor('backLaneFordSetts');
+  const long = 0.24;
+  for (const [end, inward] of [[on.from, 1], [on.to, -1]]) {
+    for (const row of [0.5, 1.5]) {
+      const p = sidePoint(road, end + inward * row * 0.13, 1, 0);
+      const ahead = new THREE.Vector3(p.tx, 0, p.tz);
+      for (let o = -road.halfWidth + long * (row > 1 ? 0.5 : 0.75); o < road.halfWidth - long / 4; o += long) {
+        const [x, z] = [p.x - p.tz * o, p.z + p.tx * o];
+        // Lying on the road: tipped with its fall both ways, its top a few millimetres proud.
+        const y = (dx: number, dz: number): number => heights.heightAt(x + dx, z + dz);
+        const normal = new THREE.Vector3(y(-0.1, 0) - y(0.1, 0), 0.2, y(0, -0.1) - y(0, 0.1)).normalize();
+        const across = new THREE.Vector3().crossVectors(normal, ahead).normalize();
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, normal, new THREE.Vector3().crossVectors(across, normal)));
+        const top = y(0, 0) + lift + crownAt(crown, o) + 0.006 + own() * 0.006;
+        blocks.push(new THREE.Matrix4().compose(new THREE.Vector3(x, top - 0.05, z), q, new THREE.Vector3(long - 0.012 - own() * 0.012, 0.1, 0.122)));
+      }
+    }
+  }
   const lining = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), stone, blocks.length);
   blocks.forEach((m, i) => lining.setMatrixAt(i, m));
   lining.receiveShadow = true;
+  lining.name = 'fordStone';
   group.add(lining);
+}
+
+/** An edge strip of the ford's bed (two points across it, `outer` the one at the outside) brought in to nothing at each end, so it has no corner standing out over the grass. */
+function tapered(geometry: THREE.BufferGeometry, outer: number): void {
+  for (const name of ['position', 'uv']) {
+    const a = geometry.getAttribute(name);
+    for (const row of [0, a.count / 2 - 1]) {
+      for (let k = 0; k < a.itemSize; k++) a.setComponent(row * 2 + outer, k, a.getComponent(row * 2 + 1 - outer, k));
+    }
+  }
 }
 
 /**

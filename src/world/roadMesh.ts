@@ -46,7 +46,8 @@ export interface MeshRoad {
   dash?: number[];
   lineWidth?: number;
   edgeBreaks?: { s: number, half: number, across?: number }[]; // `across`, the sign of roadStrip's offsets, where only that side's line stops
-  strip?: { half?: number, rects?: number[][], texture?: THREE.Texture } | null;
+  gap?: { from: number, to: number } | null; // samples between which its own surface stops, for a ford's bed laid in it edge to edge
+  strip?: { half?: number, rects?: number[][], texture?: THREE.Texture, bare?: { from: number, to: number }[] } | null; // `bare`: the samples it doesn't grow between, under a word on the road
   bays?: { s: number, length: number, side: number, bay: number }[];
   layBys?: { s: number, length: number, side: number, width: number }[];
 }
@@ -348,6 +349,13 @@ export function kerbFace(
   return m;
 }
 
+/** A strip laid in several runs as the one mesh, so its gaps cost no draw call. */
+function asOne(runs: THREE.Mesh[]): THREE.Mesh[] {
+  const [first, ...rest] = runs;
+  if (rest.length) first.geometry = mergeGeometries(runs.map((m) => m.geometry), false);
+  return runs.slice(0, 1);
+}
+
 const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 
 /**
@@ -373,10 +381,12 @@ export function buildRoadMesh(
   const bellEnd = bell ? (junctionEnds[0]?.end ?? 'start') : null;
   // The carriageway. A road with a mouth onto another (roadMouth.ts, #1531) is laid from there: the end that is the junction is the start of `run` or, for a
   // road that ends on another, its reverse.
+  const gap = road.gap;
+  const inGap = (_p: RunPoint, i: number): boolean => !!gap && i > gap.from && i < gap.to;
   const mouth = (bell && road.mouth) || null;
   const fromMouth = mouth && bellEnd === 'end' ? reversed(run) : run;
   if (mouth) meshes.push(mouthedStrip({ samples: fromMouth, heights }, mouth, lift, body, crown));
-  else meshes.push(...roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown }));
+  else meshes.push(...asOne(roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown, skip: inGap })));
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
   const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
@@ -416,8 +426,9 @@ export function buildRoadMesh(
     const { half = NaN, rects } = strip; // (a strip without them was drawn nowhere: NaN wide, and its first sample threw)
     if (!rects) throw new TypeError('a grass strip with nowhere to grow');
     const grass = new THREE.MeshStandardMaterial({ map: strip.texture, color: 0xffffff, roughness: 1, ...POLY });
+    const bare = strip.bare ?? [];
     const inside = (p: RunPoint): boolean => rects.some(([x0, z0, x1, z1]) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1);
-    meshes.push(...roadStrip(ctx, -half, half, lift + 0.015, grass, { skip: (p) => !inside(p) }));
+    meshes.push(...asOne(roadStrip(ctx, -half, half, lift + 0.015, grass, { skip: (p, i) => !inside(p) || inGap(p, i) || bare.some((b) => i > b.from && i < b.to) })));
   }
   // Passing places: each widens the carriageway on its side by `bay` m for `length` m (the road's `bays`, roads.js), in the same tarmac, a hair above the road's
   // own strip so the two meet without a seam, and with a gritty edge where it meets the verge.

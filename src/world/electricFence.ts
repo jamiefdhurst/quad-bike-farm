@@ -116,7 +116,7 @@ export function createElectricFence<P extends FencePlan>(layout: { hill?: { fenc
     spans: (): number[][] => [[0, gap.at - gap.half], [gap.at + gap.half, length]],
     /**
      * `route` with every leg that would cross the wire sent by the gap instead: a point `clear` m out from the gap's middle on each side, so a quad is
-     * square to it and between the posts as it goes through. Legs that miss the fence, or go through the gap `SIDE_ROOM` m clear of its posts, are as given.
+     * square to it and between the posts as it goes through. Legs that stay on one side, or go through the gap or past an end `SIDE_ROOM` m clear of the wire, are as given.
      */
     wayThrough: (route: readonly XZ[], clear = 4): XZ[] => route.flatMap((p, i) => {
       const before = route[i - 1];
@@ -125,12 +125,58 @@ export function createElectricFence<P extends FencePlan>(layout: { hill?: { fenc
       const b = along(p.x, p.z);
       if (a.off * b.off >= 0) return [p];
       const s = a.s + ((b.s - a.s) * a.off) / (a.off - b.off); // where the leg crosses the fence's line
-      if (s < 0 || s > length || Math.abs(s - gap.at) <= gap.half - SIDE_ROOM) return [p];
+      const up = [[0, gap.at - gap.half], [gap.at + gap.half, length]];
+      // Off the wire where it crosses, the nearest the two come is at an end of one of them.
+      if (up.every(([from, to]) => (s < from || s > to) && Math.min(...[from, to].map((e) => toSegment(e, 0, a, b)), ...[a, b].map((q) => Math.hypot(q.s - Math.min(to, Math.max(from, q.s)), q.off))) >= SIDE_ROOM)) return [p];
       const mid = pointAt(gap.at);
       const out = (side: number): XZ => ({ x: mid.x - dir.z * clear * side, z: mid.z + dir.x * clear * side });
       return [out(Math.sign(a.off)), out(Math.sign(b.off)), p];
     }),
   };
+}
+
+/** How far (s, off) is from the leg between `a` and `b`, m. */
+function toSegment(s: number, off: number, a: { s: number, off: number }, b: { s: number, off: number }): number {
+  const [ds, dOff] = [b.s - a.s, b.off - a.off];
+  const t = Math.min(1, Math.max(0, ((s - a.s) * ds + (off - a.off) * dOff) / (ds * ds + dOff * dOff || 1)));
+  return Math.hypot(s - a.s - ds * t, off - a.off - dOff * t);
+}
+
+/**
+ * The way a girl drives from one place to another: by the gateways (fields.ts `route`), and round by the electric fence's gap wherever that would cross its
+ * wire (#1647): the points after `from`, `to` the last of them. Her outings, her parking and her runs ask here; following somebody asks `driveNext`, and the
+ * legs of a loop of her own `crossesWire`.
+ */
+export function driveRoute(world: { fields: { route(from: XZ, to: XZ): XZ[] }, layout?: FencedLayout }, from: XZ, to: XZ): XZ[] {
+  return roundByGap(world.layout, [from, ...world.fields.route(from, to).map((p) => ({ x: p.x, z: p.z }))]).slice(1);
+}
+
+/** The farm's layout, as far as its fence goes. */
+export type FencedLayout = { hill?: { fence?: FencePlan | null } | null } | null | undefined;
+
+/** `route` with every leg that meets the wire sent round by the gap, or as it is on a farm with no fence. */
+export function roundByGap(layout: FencedLayout, route: readonly XZ[]): XZ[] {
+  const fence = layout ? createElectricFence(layout) : null;
+  return fence ? fence.wayThrough(route) : [...route];
+}
+
+/** Whether driving straight from `a` to `b` would meet the wire. */
+export const crossesWire = (layout: FencedLayout, a: XZ, b: XZ): boolean => roundByGap(layout, [a, b]).length > 2;
+
+/**
+ * Where she heads for next on her way from `pos` to `to`: straight there, or with the wire in between the near side of its gap, then the far side once that is a
+ * clear run. In the gap itself she keeps on out of it before turning, as turning at the line would take her along the wire.
+ */
+export function driveNext(layout: FencedLayout, pos: XZ, to: XZ): XZ {
+  const fence = layout ? createElectricFence(layout) : null;
+  if (!fence) return to;
+  const [, near, far] = fence.wayThrough([pos, to]);
+  if (far) return crossesWire(layout, pos, far) ? near : far;
+  const at = fence.along(pos.x, pos.z);
+  if (Math.abs(at.off) >= SIDE_ROOM || Math.abs(at.s - fence.gap.at) > fence.gap.half) return to;
+  const middle = fence.pointAt(fence.gap.at);
+  const out = 4 * (fence.along(to.x, to.z).off < 0 ? -1 : 1);
+  return { x: middle.x - fence.dir.z * out, z: middle.z + fence.dir.x * out };
 }
 
 /** The energiser's tick. */

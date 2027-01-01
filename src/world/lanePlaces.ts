@@ -6,8 +6,9 @@
 // Nothing here draws a random number the builders didn't: the trees are dealt by `laneTrees` from the builder's own stream at the point it always dealt
 // them, and the builder draws each tree's model and turn after, as it always did.
 
-import { laneTrees, sidePoint, hedgeOffset, laneGates, GATE_HALF, type HedgeGap } from './laneHedges.ts';
-import { laneSigns, laneGrates, sAlong, footpathSide } from './laneSigns.ts';
+import { laneTrees, sidePoint, hedgeOffset, laneGates, laneGaps, GATE_HALF, type HedgeGap } from './laneHedges.ts';
+import { laneSigns, laneGrates, sAlong, footpathSide, type Taken } from './laneSigns.ts';
+import { CHEVRON_BOARD } from './warningFaces.ts';
 import type { Road } from './roads.ts';
 import type { Random } from '../core/saveData.ts';
 import type { KitThing } from './yardPlaces.ts';
@@ -52,9 +53,10 @@ export function skipDraws(random: Random, n: number): Random {
 
 /** m: the half width of a lane sign's post's collider, a fingerpost's and a gatepost's. */
 export const LANE_POSTS = { sign: 0.07, fingerpost: 0.1, gate: 0.12 };
-/** m: how far in from the hedge a sign stands, and how far out from the tarmac's edge the depth gauge and the fingerpost do. */
+/** m: how far in from the hedge a sign stands, and how far out from the tarmac's edge the depth gauge (in the stream, past the ford's kerb), a chevron board's middle and the fingerpost do. */
 export const LANE_SIGN_IN = 1.3;
 export const GAUGE_OUT = 0.9;
+export const CHEVRON_OUT = 0.35 + CHEVRON_BOARD.wide / 2;
 export const FINGERPOST_OUT = 0.8;
 /** m: a road drain's frame, 0.7 by 0.5 (kits/ground.ts `roadGrate`), and how far in from the tarmac's edge its middle lies. */
 export const DRAIN = { hx: 0.35, hz: 0.25, in: 0.3 };
@@ -66,10 +68,24 @@ export function laneGatePosts(road: Road, g: { s: number, side: number }): { pos
   return { posts: [-GATE_HALF + 0.1, GATE_HALF - 0.1].map(along), yaw: Math.atan2(mid.tx, mid.tz) };
 }
 
-/** Each sign along Back Lane but the fingerpost (`laneSigns`), where it stands: on the verge in from the hedge, or the gauge out from the tarmac. */
-export function laneSignSpots(road: Road): Array<{ kind: string, s: number, side: number, facing: number, x: number, z: number }> {
-  return laneSigns(road).filter((sg) => sg.kind !== 'fingerpost').map((sg) => {
-    const p = sidePoint(road, sg.s, sg.side, sg.kind === 'gauge' ? road.halfWidth + GAUGE_OUT : hedgeOffset(road, sg.s, sg.side) - LANE_SIGN_IN);
+/** What a warning on Back Lane's verge keeps clear of: the passing places as they swing out, the gateways and the ford, the drains, the fingerpost, and each of the Moor's grids, whose own signs across from the common stand `MOOR_SIGNS` m either side of it. */
+function signsKeepOff(road: Road): Taken[] {
+  const fp = road.footpath ? sAlong(road, road.footpath.at[0], road.footpath.at[1]) - 3 : null;
+  return [
+    ...road.bays.map((b) => ({ s: b.s, half: b.length / 2 + 1, side: b.side })),
+    ...laneGaps(road).filter((g) => g.kind !== 'common').map((g) => ({ s: g.s, half: g.half + 1.5, side: g.side })),
+    ...laneGaps(road).filter((g) => g.kind === 'common').flatMap((g) => [-1, 1].flatMap((end) => [0, ...MOOR_SIGNS].flatMap((d) => [-d, d].map((off) => ({ s: g.s + end * g.half + off, half: 5 }))))),
+    ...laneGrates(road).map((g) => ({ s: g.s, half: 1.5, side: g.side })),
+    ...(fp === null ? [] : [{ s: fp, half: 5, side: footpathSide(road) }]),
+  ];
+}
+const MOOR_SIGNS = [24, 40]; // moorPlaces.ts `GRID_SIGN.away`, which imports this file's neighbours
+
+/** Each sign along Back Lane but the fingerpost (`laneSigns`), where it stands: on the verge in from the hedge, or a chevron board or the gauge out from the tarmac. `heightAt` is the ground's. */
+export function laneSignSpots(road: Road, heightAt: (x: number, z: number) => number): Array<{ kind: string, s: number, side: number, facing: number, x: number, z: number }> {
+  return laneSigns(road, heightAt, signsKeepOff(road)).filter((sg) => sg.kind !== 'fingerpost').map((sg) => {
+    const out = sg.kind === 'gauge' ? GAUGE_OUT : sg.kind.startsWith('chevron') ? CHEVRON_OUT : null;
+    const p = sidePoint(road, sg.s, sg.side, out === null ? hedgeOffset(road, sg.s, sg.side) - LANE_SIGN_IN : road.halfWidth + out);
     return { ...sg, x: p.x, z: p.z };
   });
 }
@@ -91,13 +107,13 @@ export function laneDrains(road: Road): Array<{ s: number, x: number, z: number,
 }
 
 /** Back Lane's fittings as the list takes them: each gate's posts (its gateway's own), every sign's post, the fingerpost and the drains (flat). */
-export function backLaneThings(road: Road): KitThing[] {
+export function backLaneThings(road: Road, heightAt: (x: number, z: number) => number): KitThing[] {
   const out: KitThing[] = [];
   for (const g of laneGates(road)) {
     const { posts, yaw } = laneGatePosts(road, g);
     for (const p of posts) out.push(box('gate', `Back Lane's ${g.id} gatepost`, p.x, p.z, LANE_POSTS.gate, LANE_POSTS.gate, yaw, true, { gate: true }));
   }
-  for (const sg of laneSignSpots(road)) out.push(box('prop', `Back Lane's ${sg.kind} sign`, sg.x, sg.z, LANE_POSTS.sign, LANE_POSTS.sign, 0, true));
+  for (const sg of laneSignSpots(road, heightAt)) out.push(box('prop', `Back Lane's ${sg.kind} sign`, sg.x, sg.z, LANE_POSTS.sign, LANE_POSTS.sign, 0, true, sg.kind === 'gauge' ? { water: true } : {})); // the ford's gauge is meant to stand in it
   const fp = laneFingerpost(road);
   if (fp) out.push(box('prop', "Back Lane's fingerpost", fp.x, fp.z, LANE_POSTS.fingerpost, LANE_POSTS.fingerpost, 0, true));
   for (const d of laneDrains(road)) out.push(box('prop', "Back Lane's drain", d.x, d.z, DRAIN.hx, DRAIN.hz, d.yaw, false));
