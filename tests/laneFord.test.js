@@ -160,8 +160,9 @@ describe('SLOW as it is laid', () => {
         const right = (-t.tz * facing) * (x - t.x) + (t.tx * facing) * (z - t.z); // m to the reader's right
         expect(right).toBeCloseTo((uv.getX(i) - 0.5) * 2.2, 1);
         const over = pos.getY(i) - heights.heightAt(x, z) - road.lift;
-        expect(over).toBeGreaterThan(0.015);
-        expect(over).toBeLessThan(0.07);
+        const crown = road.camber * (1 - (hit.d / road.halfWidth) ** 2);
+        expect(over - crown).toBeGreaterThan(0.005); // over the road, and under a tyre's mud, laid 1.2 cm up
+        expect(over - crown).toBeLessThan(0.0115);
       }
       expect(m.geometry.getAttribute('normal').getY(0)).toBeGreaterThan(0.8); // face up
       expect(coatable({ kind: materialKind(m.material), transparent: m.material.transparent })).toBe(true); // and snow lies on it

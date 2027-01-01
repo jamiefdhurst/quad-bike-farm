@@ -178,26 +178,33 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
 
 /**
  * SLOW on the lane before its tight bends (`laneSlows`): the word laid on the road like its other paint, over the camber, 2.8 m long and foot first to who reads it.
- * The same worn word at each, in one material, cut out of its picture rather than seen through so that snow lies on it as it does on the road (snowCoat.ts `coatable`).
+ * The same worn word at each, in one material, cut out of its picture rather than seen through so that snow lies on it as it does on the road (snowCoat.ts `coatable`),
+ * and lower than a tyre's mud is laid (mudRuts.ts `LIFT`), so that goes over it too.
  */
 function buildSlows(road: Road, heights: BuildContext['heights'], groupAt: GroupAt): void {
   const random = streamFor('backLaneSlow');
   const map = canvasTexture(512, Math.round((512 * SLOW_MARK.long) / SLOW_MARK.wide), (ctx, w, h) => paintSlow(ctx, w, h, random));
   map.anisotropy = 8;
-  const paint = kit.signFace(map, { roughness: 0.9, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const rows = [0, 1, 2, SLOW_MARK.long]; // on the road's own metres, so it lies on the same flats
+  const paint = kit.signFace(map, { roughness: 0.9, alphaTest: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
+  const crown = { height: road.camber, half: road.halfWidth };
+  const [edge, flat] = [SLOW_MARK.wide / 2, road.halfWidth / 2];
+  const rows = [0, 1, 2, SLOW_MARK.long]; // on the road's own metres, and the same points across it, so it lies on the same flats
   for (const { s, facing } of laneSlows(road)) {
     const samples = rows.map((d) => {
       const p = sidePoint(road, s + facing * d, 1, 0);
       return { x: p.x, z: p.z, tx: p.tx * facing, tz: p.tz * facing };
     });
-    for (const m of roadStrip({ samples, heights }, -SLOW_MARK.wide / 2, SLOW_MARK.wide / 2, (road.lift ?? 0.07) + 0.02, paint, { cols: 5, crown: { height: road.camber, half: road.halfWidth } })) {
+    const strips = [[-edge, -flat, 2], [-flat, flat, 3], [flat, edge, 2]].flatMap(([a, b, cols]) => {
+      const [m] = roadStrip({ samples, heights }, a, b, (road.lift ?? 0.07) + 0.008, paint, { cols, crown, uvFrom: (a + edge) / SLOW_MARK.wide, uv: (b - a) / SLOW_MARK.wide });
       const uv = m.geometry.getAttribute('uv');
-      for (let i = 0; i < uv.count; i++) uv.setY(i, rows[Math.floor(i / 5)] / SLOW_MARK.long);
-      m.name = 'slowMark';
-      m.renderOrder = 1;
-      groupAt(s).add(m);
-    }
+      for (let k = 0; k < uv.count; k++) uv.setY(k, rows[Math.floor(k / cols)] / SLOW_MARK.long);
+      return [m];
+    });
+    const [m] = strips;
+    m.geometry = mergeGeometries(strips.map((q) => q.geometry), false);
+    m.name = 'slowMark';
+    m.renderOrder = 1;
+    groupAt(s).add(m);
   }
 }
 
