@@ -84,7 +84,8 @@ const BEFORE = {
   // colliders main's, and with those left out every other mesh is main's (the test below).
   // #1675 ran the river's water on from the stream, and #1680 built the reeds, rushes and sedge again and stood every plant on the slope: the hill's, the wood's (its pond's
   // reeds) and the pit's (its pond's plants) drawn re-recorded, here and in the tests below, their colliders main's. With those left out all three are main's (the last test).
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'e71232b9' },
+  // #564 grew its willows and pollards again: the hill's drawn re-recorded, here and in the tests below, its colliders main's, and with those left out every other mesh is main's (the last test).
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'HILL' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ec1a9af1' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
@@ -124,5 +125,9 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
     ['buildQuarry', ['pit-reeds', 'pit-rushes', 'pit-sedge'], 'fe7e8f95'],
   ])("%s: draws everything else as it was before the river's plants were built again and seated (#1675, #1680)", (name, without, drawnHash) => {
     expect(built(name, undefined, without).drawnHash).toBe(drawnHash);
+  });
+
+  it('buildHill: draws everything else as it was before the willows were grown again, and stands them in the same places (#564)', () => {
+    expect(built('buildHill', undefined, ['willows', 'pollards'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '666a13e1' });
   });
 });

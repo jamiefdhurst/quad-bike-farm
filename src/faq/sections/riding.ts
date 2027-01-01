@@ -196,7 +196,7 @@ export const RIDING = {
     },
     {
       q: 'Where is the river, and how do I cross it?',
-      a: `The river is in Brook Meadow, the big open pasture south of Hay Meadow: through the gateway on the stone track's way south, at the meadow's north-west corner. It runs east with the land, wide and in bends. Willows stand along both banks, the cattle's drinking places are poached bare, and a water gate shuts the water in wherever it crosses a boundary: a peeled pole slung between two capped posts, one in each bank, with sawn droppers hung from it on loops of wire, swung downstream by the current, each dipping into the water or clearing the bank. You can't ride through one. The gateway in from Hay Meadow has its five-bar gate hung open back along the way through, and it is as solid as its posts. Cross at the crossing, between the white posts: both banks are cut down to a muddy landing with gravel up it, and the water over the bed there is only a wade. The posts in the water are marked up their face from the river bed, with a bar every quarter of a metre and the depth beside it, so you can read how deep it is before you ride in. The river runs in pools and riffles, and the crossing is its first riffle: the pools between are deep enough to drown an engine.`,
+      a: `The river is in Brook Meadow, the big open pasture south of Hay Meadow: through the gateway on the stone track's way south, at the meadow's north-west corner. It runs east with the land, wide and in bends. Crack willows and a couple of pollards stand along both banks, the cattle's drinking places are poached bare, and a water gate shuts the water in wherever it crosses a boundary: a peeled pole slung between two capped posts, one in each bank, with sawn droppers hung from it on loops of wire, swung downstream by the current, each dipping into the water or clearing the bank. You can't ride through one. The gateway in from Hay Meadow has its five-bar gate hung open back along the way through, and it is as solid as its posts. Cross at the crossing, between the white posts: both banks are cut down to a muddy landing with gravel up it, and the water over the bed there is only a wade. The posts in the water are marked up their face from the river bed, with a bar every quarter of a metre and the depth beside it, so you can read how deep it is before you ride in. The river runs in pools and riffles, and the crossing is its first riffle: the pools between are deep enough to drown an engine.`,
       tip: 'The river is in Brook Meadow, through the gateway on the stone track\'s way south. Cross it between the white posts.',
     },
     {
@@ -212,6 +212,10 @@ export const RIDING = {
       q: 'What grows along the river?',
       a: `Three tall plants stand at the water. Common reed is the tallest, in drifts in the shallows: stiff stems with long streaked leaves and a purple-brown plume at the top. Soft rush is the dense, dark green tuft with little brown flower clusters a short way below its tips. Sedge is the yellow-green one, its leaves arching over like a fountain. Back from the edge the meadow has docks, with their rusty seed heads, and thistles. The same reeds stand round the ponds in the Wet Meadow, Hollow Wood and the Old Pit.`,
       tip: 'Reeds stand in the river\'s shallows, rushes and sedge at its wet edge.',
+    },
+    {
+      q: 'What are the trees along the river?',
+      a: `Crack willows, the willow that grows wild along a British river: a short thick trunk, heavy limbs and a loose silvery-green crown, named for the crack its twigs make when they snap. The biggest and oldest is beside the farm bridge. The two with a stout trunk, a knobbled head and a brush of straight shoots are willows too, pollards, cut back to the same height every few years so the cattle can't reach the new growth. In autumn their leaves go yellow.`,
     },
     {
       q: 'Why does the river go down in steps?',

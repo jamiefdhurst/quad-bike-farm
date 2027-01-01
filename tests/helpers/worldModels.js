@@ -124,6 +124,7 @@ export async function buildWorldModels() {
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
   shared('crossingPosts', 'riverCobbles'); // the crossing's depth posts and the river's cobbles (#1676, #1679)
+  shared('farCrackWillow', 'farPollard'); // the river's willows from far off (#564)
   const { buildRiverBars } = await import('../../src/world/riverBars.ts');
   add('world', 'riverBars', buildRiverBars, (b) => new THREE.Group().add(...b(c.heights.brook, (x, z) => c.heights.heightAt(x, z))));
   // The first of the new farm's water gates, held to the test on its own (#998): the riverside as a whole hides it.

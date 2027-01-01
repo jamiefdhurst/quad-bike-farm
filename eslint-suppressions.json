@@ -1210,7 +1210,7 @@
   },
   "src/world/riverProps.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 3
     }
   },
   "src/world/roadFurniture.ts": {

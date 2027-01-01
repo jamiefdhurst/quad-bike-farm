@@ -58,8 +58,11 @@ export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
   oak: px(512, 640), alder: px(640, 768),
 };
 
-/** The crack willow's two columns (#564), in the 256 px the landmark trees' leaves left: a spray of its narrow leaves, and its bark, which tiles by being laid there and back. */
-export const WILLOW_ATLAS = { leaves: px(768, 896), bark: px(896, 1024) } as const;
+/**
+ * The crack willow's two columns (#564), in the 256 px the landmark trees' leaves left: a spray of its narrow leaves, and a tile of its bark that meets itself
+ * on every side. 16 px are left empty beside the leaves, and the bark is painted 12 px past its tile, so neither runs into the other when drawn small.
+ */
+export const WILLOW_ATLAS = { leaves: px(768, 864), bark: px(892, 1012) } as const;
 
 /** How wide the Moor's page is in pixels: 256 until the weeds' sprigs (#1422), each column the same share of it as before, so no uv moved. */
 export const MOOR_PAGE_WIDTH = 1024;
@@ -1102,17 +1105,17 @@ function drawWillowColumns(
   tone: (r: number, gr: number, b: number, spread?: number) => string,
 ): void {
   const s = h / 256;
-  const inside = ([u0, u1]: readonly [number, number], draw: () => void): void => {
+  const inside = ([u0, u1]: readonly [number, number], margin: number, draw: () => void): void => {
     g.save();
     g.beginPath();
-    g.rect(u0 * w, 0, (u1 - u0) * w, h);
+    g.rect((u0 - margin / ATLAS_WIDTH) * w, 0, (u1 - u0 + (2 * margin) / ATLAS_WIDTH) * w, h);
     g.clip();
     g.translate(u0 * w, 0);
     g.scale(((u1 - u0) * w) / (128 * s), s); // painted as 128 by 256
     draw();
     g.restore();
   };
-  inside(WILLOW_ATLAS.leaves, () => {
+  inside(WILLOW_ATLAS.leaves, 0, () => {
     const leaf = (x: number, y: number, a: number, size: number): void => {
       const under = rnd() < 0.32;
       leafAt(x, y, (38 + rnd() * 14) * size, (3.4 + rnd() * 0.8) * size, a, under ? tone(184, 198, 166, 0.16) : tone(132, 156, 96, 0.34), under ? 'rgba(222,230,206,0.6)' : 'rgba(198,214,158,0.55)');
@@ -1120,13 +1123,13 @@ function drawWillowColumns(
     const shoot = (x0: number, y0: number, x1: number, y1: number, bow: number, n: number, size: number): void => {
       const at = (t: number): [number, number] => [x0 + (x1 - x0) * t + bow * Math.sin(Math.PI * t), y0 + (y1 - y0) * t];
       g.strokeStyle = '#7d7a45';
-      g.lineWidth = 1.7 * size;
-      g.beginPath();
-      for (let i = 0; i <= 8; i++) { const [x, y] = at(i / 8); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
-      g.stroke();
+      for (let i = 0; i < 8; i++) { // stout at its foot, so a spray seen small still reaches the twig it grows from
+        g.lineWidth = (4.4 - 2.9 * (i / 7)) * size;
+        g.beginPath(); g.moveTo(...at(i / 8)); g.lineTo(...at((i + 1.1) / 8)); g.stroke();
+      }
       const lie = Math.atan2(x1 - x0, y0 - y1);
       for (let i = 0; i < n; i++) {
-        const t = 0.1 + 0.88 * (i / (n - 1));
+        const t = 0.04 + 0.94 * (i / (n - 1));
         const [x, y] = at(t);
         leaf(x, y, lie + (i % 2 ? 1 : -1) * (0.26 + rnd() * 0.5) * (1 - 0.35 * t), size * (1 - 0.22 * t));
       }
@@ -1138,33 +1141,40 @@ function drawWillowColumns(
     shoot(68, 168, 98, 84, 3, 9, 0.9);
     shoot(69, 118, 44, 50, -2, 7, 0.8);
   });
-  inside(WILLOW_ATLAS.bark, () => {
+  inside(WILLOW_ATLAS.bark, 12, () => {
     g.fillStyle = '#50463a';
-    g.fillRect(0, 0, 128, 256);
+    g.fillRect(-16, 0, 160, 256);
+    // Everything is drawn again a tile to each side and above and below, so the tile meets itself.
+    const tiled = (draw: () => void): void => {
+      for (const dx of [-128, 0, 128]) for (const dy of [-256, 0, 256]) { g.save(); g.translate(dx, dy); draw(); g.restore(); }
+    };
     // Ridges: lighter plates of uneven width running up the trunk, each wandering its own way, breaking off and starting again, so the fissures between
-    // them open and close. Two waves of whole turns to the tile, out of step, so nothing in it reads as a pattern.
-    for (let i = 0; i < 17; i++) {
-      const x0 = (i + 0.2 + rnd() * 0.6) * (128 / 17);
+    // them open and close.
+    for (let i = 0; i < 15; i++) {
+      const x0 = (i + 0.2 + rnd() * 0.6) * (128 / 15);
       const [a, b] = [rnd() * 6.28, rnd() * 6.28];
-      const wide = 4.5 + rnd() * 4;
-      const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 2 + a) * 2.6 + Math.sin((y / 256) * Math.PI * 6 + b) * 1.5;
-      for (let y = -10; y < 256;) {
-        const run = 22 + rnd() * 46;
-        for (const [w, fill] of [[wide, tone(106, 97, 82, 0.3)], [wide * 0.4, 'rgba(146,137,120,0.4)']] as const) {
-          g.fillStyle = fill;
-          g.beginPath();
-          const n = 8;
-          const half = (k: number): number => (w / 2) * Math.min(1, 1.5 * Math.sin(Math.PI * (k / n)) + 0.12) * (0.85 + rnd() * 0.3);
-          for (let k = 0; k <= n; k++) { const yy = y + (run * k) / n; if (k) g.lineTo(mid(yy) + half(k), yy); else g.moveTo(mid(yy) + half(k), yy); }
-          for (let k = n; k >= 0; k--) { const yy = y + (run * k) / n; g.lineTo(mid(yy) - half(k), yy); }
-          g.fill();
+      const wide = 5 + rnd() * 4.5;
+      const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 2 + a) * 3 + Math.sin((y / 256) * Math.PI * 6 + b) * 1.6;
+      const first = rnd() * 60;
+      for (let y = first; y < first + 246;) {
+        const run = Math.min(24 + rnd() * 50, first + 262 - y);
+        for (const [share, fill] of [[1, tone(106, 97, 82, 0.3)], [0.4, 'rgba(146,137,120,0.4)']] as const) {
+          const edge = Array.from({ length: 9 }, (_, k): [number, number] => [y + (run * k) / 8, ((wide * share) / 2) * Math.min(1, 1.5 * Math.sin(Math.PI * (k / 8)) + 0.12) * (0.85 + rnd() * 0.3)]);
+          tiled(() => {
+            g.fillStyle = fill;
+            g.beginPath();
+            edge.forEach(([yy, half], k) => (k ? g.lineTo(mid(yy) + half, yy) : g.moveTo(mid(yy) + half, yy)));
+            for (const [yy, half] of [...edge].reverse()) g.lineTo(mid(yy) - half, yy);
+            g.fill();
+          });
         }
-        y += run * (0.82 + rnd() * 0.1);
+        y += run * 0.9;
       }
     }
     for (let i = 0; i < 260; i++) { // grain, and algae in the damp
-      g.fillStyle = i % 5 ? `rgba(${rnd() < 0.5 ? '30,26,20' : '168,158,138'},${0.12 + rnd() * 0.16})` : `rgba(104,122,66,${0.1 + rnd() * 0.16})`;
-      g.fillRect(rnd() * 128, rnd() * 256, 1 + rnd() * 2, 4 + rnd() * 14);
+      const fill = i % 5 ? `rgba(${rnd() < 0.5 ? '30,26,20' : '168,158,138'},${0.12 + rnd() * 0.16})` : `rgba(104,122,66,${0.1 + rnd() * 0.16})`;
+      const [x, y, wide, tall] = [rnd() * 128, rnd() * 256, 1 + rnd() * 2, 4 + rnd() * 14];
+      tiled(() => { g.fillStyle = fill; g.fillRect(x, y, wide, tall); });
     }
   });
 }

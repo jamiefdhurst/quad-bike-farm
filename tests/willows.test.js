@@ -104,8 +104,8 @@ describe('a willow\'s size and cost (#564)', () => {
     expect(top(pollardModel(willowStream('pollard')))).toBeLessThan(5.4);
   });
   it('is cut from the last 256 px of the plants\' atlas, clear of every column drawn before', () => {
-    expect(WILLOW_ATLAS.leaves.map((u) => u * ATLAS_WIDTH)).toEqual([768, 896]);
-    expect(WILLOW_ATLAS.bark.map((u) => u * ATLAS_WIDTH)).toEqual([896, 1024]);
+    expect(WILLOW_ATLAS.leaves.map((u) => u * ATLAS_WIDTH)).toEqual([768, 864]);
+    expect(WILLOW_ATLAS.bark.map((u) => u * ATLAS_WIDTH)).toEqual([892, 1012]);
     for (const [k, [, u1]] of Object.entries(ATLAS)) expect(u1, k).toBeLessThanOrEqual(WILLOW_ATLAS.leaves[0]);
     const uv = crackWillowModel(willowStream(0)).attributes.uv;
     for (let i = 0; i < uv.count; i++) expect(uv.getX(i)).toBeGreaterThanOrEqual(WILLOW_ATLAS.leaves[0]);
