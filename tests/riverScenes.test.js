@@ -80,7 +80,7 @@ describe('the river\'s scenes', () => {
 describe('the scene to ride down to the crossing with Amy (#1684)', () => {
   function standIn({ amyState = 'idle', rides = () => true, brookNow = brook } = {}) {
     const order = [];
-    const unit = (model) => ({ id: model, model, label: model, quad: { rider: null, driver: null, parkBrake: false } });
+    const unit = (model) => ({ id: model, model, label: model, quad: { rider: null, driver: null, parkBrake: false, manual: true, parkInNeutral: vi.fn() } });
     const units = ['hornet', 'farm300'].map(unit);
     const amy = {
       character: { id: 'amy' }, name: 'Amy', root: { position: { set: vi.fn() } }, fsm: { is: (...s) => s.includes(amyState) },
@@ -112,9 +112,17 @@ describe('the scene to ride down to the crossing with Amy (#1684)', () => {
     expect(z - c.z).toBeGreaterThan(DEFAULT_RIVER_WATCH_PARAMS.nearReach); // so you come within reach of it on the way down
     expect(order.slice(1)).toEqual(['start farm300', 'you get on the farm300', 'amy gets on']);
     expect(units[1].quad.parkBrake).toBe(true);
+    expect(units[1].quad.parkInNeutral).toHaveBeenCalledTimes(1); // left in first by the last ride, it stalled before she was on
     expect(amy.requestMount).toHaveBeenCalledWith(units[1].quad, { seat: 'pillion' });
     expect(g.riverRemarks.clearWarning).toHaveBeenCalledTimes(1);
     expect(out[0]).toMatch(/river\.warn/);
+  });
+
+  it('gets Amy down when she is still on the back from the last ride, so running it again in a few seconds works', () => {
+    const { g, amy, order, say } = standIn({ amyState: 'seated' });
+    expect(SETUPS.riverWarn(g, say)[0]).toMatch(/Amy not on foot yet .*run it again in a few seconds/);
+    expect(g.settleGirl).toHaveBeenCalledWith(amy);
+    expect(order).toEqual([]);
   });
 
   it('takes another quad when somebody is on the Farm 300, and says why when it can\'t be set up, moving nothing', () => {

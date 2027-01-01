@@ -571,12 +571,16 @@ export function riverWarn(g: SceneGame, say: Say): string[] {
   const [amy] = girlsOf(g, ['amy']);
   if (!amy) return ['this farm has no Amy to warn you'];
   const missing = stillDown(g, [amy]);
-  if (missing.length) return missing;
+  if (missing.length) {
+    g.settleGirl(amy); // still on the back from the last ride down, where she would wait minutes to be asked off
+    return missing;
+  }
   const free = (u: SceneUnit | undefined): u is SceneUnit => !!u && !u.engineOut && !u.quad.rider && !u.quad.driver && amy.canRidePillion(u.quad);
   const u = [g.units.find((x) => x.model === 'farm300'), ...g.girlUnits].find(free);
   if (!u) return ['no quad with room for Amy on the back is free just now: scene end, then try again'];
   g.settleGirl(amy);
   say(`tp ${u.id} ${at.x.toFixed(1)} ${at.z.toFixed(1)} 180`); // facing north, down to the water
+  if (u.quad.manual) u.quad.parkInNeutral(); // left in first by the last ride down, it may stall against the brake
   say(`start ${u.id}`);
   g.mount(u);
   const rider: unknown = u.quad.rider; // you, once you are on
