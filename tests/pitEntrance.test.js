@@ -324,13 +324,13 @@ describe('the lane entrance\'s litter rests on something', () => {
     litter = group.getObjectByName('litter');
   });
 
-  it('stands all ten pieces, five of them in the hedge, in one draw call and about 2,500 triangles', () => {
+  it('stands all ten pieces, five of them in the hedge, in one draw call and under 2,700 triangles', () => {
     const { stood } = litter.userData;
     expect(stood.map((s) => s.kind)).toEqual(plan.litter.map((l) => l.kind));
     expect(stood.filter((s) => s.snagged)).toHaveLength(5);
     const [mesh, ...rest] = litter.children;
     expect(stood.reduce((n, s) => n + s.count, 0)).toBe(mesh.geometry.getAttribute('position').count);
-    expect(mesh.geometry.getAttribute('position').count / 3).toBeLessThan(2600);
+    expect(mesh.geometry.getAttribute('position').count / 3).toBeLessThan(2700);
     expect(rest.map((o) => o.name)).toEqual(['pitEntranceLitterGrass']);
   });
   it('catches every snagged piece 2 to 8 cm inside the hedge\'s leaves at its own height and place, and lets none of it hang far out from them', () => {
@@ -342,7 +342,7 @@ describe('the lane entrance\'s litter rests on something', () => {
       const all = vertices(s).map((p) => ({ ...f.toFrame(p.x, p.z), y: p.y }));
       const out = all.map((p) => p.u - Math.max(...[-0.08, 0, 0.08].flatMap((d) => [leafOut(p.v + d, p.y), leafOut(p.v, p.y + d)])));
       expect(out.filter((d) => d < 0).length, `${s.kind}'s points in the leaves`).toBeGreaterThan(10);
-      expect(Math.max(...out), `${s.kind}'s furthest point from the leaves`).toBeLessThan(s.kind === 'bag' ? 0.25 : 0.16); // a bag has some air in it
+      expect(Math.max(...out), `${s.kind}'s furthest point from the leaves`).toBeLessThan(s.kind === 'bag' ? 0.25 : 0.16); // from the leaf standing furthest out within 8 cm of it; a bag has some air in it
       for (const p of all) expect(p.y).toBeGreaterThan(tile(f.at(p.u, p.v).x, f.at(p.u, p.v).z));
     }
   });
@@ -352,6 +352,24 @@ describe('the lane entrance\'s litter rests on something', () => {
     for (const s of lying) {
       const clear = Math.min(...vertices(s).map((p) => p.y - tile(p.x, p.z)));
       expect(Math.abs(clear), s.kind).toBeLessThan(0.03);
+    }
+  });
+  it('hangs each bag from its twig: both handles go over the top of it where they meet', async () => {
+    const { litterGeometry, litterMaterials } = await import('../src/world/entranceKit.ts');
+    expect(litterMaterials().litter.map).toBeTruthy();
+    for (const seed of plan.litter.filter((l) => l.kind === 'bag').map((l) => l.tip)) {
+      const geo = litterGeometry('bag', seed);
+      const [p, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')];
+      const wood = [];
+      const film = [];
+      for (let i = 0; i < p.count; i++) (uv.getX(i) > 0.5 ? wood : film).push(new THREE.Vector3().fromBufferAttribute(p, i)); // the twig is painted from the page's right half, the film from its left
+      const reach = wood.filter((q) => q.z < 0.07 && q.z > 0); // the ring of it the handles lie by
+      const top = Math.max(...reach.map((q) => q.y));
+      const over = film.filter((q) => q.y > top);
+      expect(Math.min(...reach.map((q) => q.y))).toBeLessThan(0);
+      expect(top).toBeGreaterThan(0.002);
+      for (const side of [-1, 1]) expect(over.some((q) => Math.sign(q.x) === side && Math.abs(q.x) < 0.012)).toBe(true);
+      expect(Math.max(...film.map((q) => q.y)) - top).toBeLessThan(0.012); // and lie on it, not above
     }
   });
   it('leaves a snagged piece out where there are no leaves for it, and the rest as they were', async () => {

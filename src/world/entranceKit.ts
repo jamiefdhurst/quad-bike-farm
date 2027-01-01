@@ -677,7 +677,7 @@ function drawLitter(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.fillStyle = '#5d6f3e';
     g.fillRect(0, ah * 0.7, aw, ah * 0.07);
     g.fillRect(0, ah * 0.8, aw, ah * 0.03);
-    for (const x of [aw * 0.25, aw * 0.75]) {
+    for (const x of [0, aw * 0.5, aw]) { // one uppermost as it lies, on the seam, and one under
       dot(g, x, ah * 0.42, 33, '#e4dbc2'); // a plain roundel
       g.fillStyle = '#5d6f3e';
       g.font = 'bold 14px Arial';
@@ -819,9 +819,9 @@ function bagGeometry(rnd: () => number, front: LeafFront): THREE.BufferGeometry[
     const a = Math.PI * t;
     const slack = Math.abs(Math.cos(a)) ** 1.6;
     const x = side * (0.003 + 0.037 * slack) + (s - 0.5) * (0.01 + 0.03 * slack) + side * 0.012 * Math.sin(a * 2) * (1 - t);
-    return { p: [x, -0.15 + (0.16 + side * 0.004) * Math.sin(a), 0.05 + side * 0.006 * Math.sin(a) + 0.01 * Math.cos(a) * (0.3 + Math.sin(a) * 1.6) + 0.006 * Math.sin(s * 9 + side) * slack], uv: litterUv('bag', 0.4 + s * 0.2, 0.02 + (1 - slack) * 0.16), shade: t < 0.5 ? 0.93 : 0.74 };
+    return { p: [x, -0.15 + (0.163 + side * 0.002) * Math.sin(a), 0.05 + side * 0.006 * Math.sin(a) + 0.01 * Math.cos(a) * (0.3 + Math.sin(a) * 1.6) + 0.006 * Math.sin(s * 9 + side) * slack], uv: litterUv('bag', 0.4 + s * 0.2, 0.02 + (1 - slack) * 0.16), shade: t < 0.5 ? 0.93 : 0.74 };
   });
-  const twig = turned([[-0.12, 0.009], [0.06, 0.007], [0.19, 0.002]], 3, (k, s) => litterUv('twig', k / 2, s), (x, y, z) => [z + x * 0.15, y + Math.max(0, x) * 0.35, x], () => 1);
+  const twig = turned([[-0.12, 0.009], [0.06, 0.007], [0.19, 0.002]], 3, (k, s) => litterUv('twig', k / 2, s), (x, y, z) => [z + x * 0.15, y + Math.max(0, x - 0.075) * 0.6, x], () => 1);
   return [sheet(1, 9, 13), sheet(-1, 7, 6), handle(-1), handle(1), twig];
 }
 
@@ -1048,7 +1048,7 @@ export const KIT: Kit = {
     {
       name: 'litterGeometry', about: 'One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles', takes: 'kind, seed, { flat: a can trodden, print: which of two packets, front: the leaves a bag lies over }',
       kinds: LITTER_KINDS,
-      sample: (kind) => {
+      sample: (kind?: string): THREE.Object3D => {
         const geo = litterGeometry(isLitterKind(kind) ? kind : 'can', 0.8);
         geo.computeBoundingBox();
         return sampleMesh(geo.translate(0, -(geo.boundingBox?.min.y ?? 0), 0), litterMaterials().litter);

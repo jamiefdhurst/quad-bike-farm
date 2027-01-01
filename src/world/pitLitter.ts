@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { litterGeometry, litterMaterials, isLitterKind, type LeafFront, type LitterKind } from './entranceKit.ts';
-import { weedModel, weedMaterial } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, tussockModel } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { matrixAt } from './tiledInstances.ts';
 import { Parts } from './parts.ts';
@@ -66,11 +66,10 @@ function frontOf(hedge: THREE.Object3D, plan: Pick<EntrancePlan, 'frame'>, v: nu
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** The grass round a lying piece: which way off it from the lane's side (radians), how big and how far off (m): five that grow into each other round it, and smaller ones thinning out past them. */
-const TUFTS = [
-  [0.9, 0.3, 0.13], [1.7, 0.5, 0.11], [2.5, 0.66, 0.1], [3.5, 0.58, 0.1], [4.4, 0.42, 0.12],
-  [0.3, 0.26, 0.36], [1.9, 0.4, 0.36], [2.9, 0.5, 0.42], [3.9, 0.36, 0.5], [5.2, 0.3, 0.44], [2.3, 0.3, 0.75], [3.3, 0.34, 0.85], [4.6, 0.24, 0.8],
-] as const;
+/** The grass round a lying piece: which way off it from the lane's side (radians), how big and how far off (m), thick behind it and at its ends, and low and thin before it. */
+const TUFTS = [[2.35, 0.8, 0.17], [3.7, 0.74, 0.18], [1.4, 0.5, 0.2], [4.8, 0.52, 0.2], [3.0, 0.62, 0.42]] as const;
+/** A tuft of the verge's long grass at its full size: the Moor's tussock, lower and coarser and with no straw in it. The weeds' grass is leaning cards, whose feet show as notches from above. */
+const LONG_GRASS = { height: 0.38, blades: 50, width: 0.019, straw: 0, base: true } as const;
 
 /** Moves `geo`, lying about its origin, to (x, z) with its lowest point just in the drawn ground under it, tilted as the ground is there and turned `yaw`. */
 function lay(geo: THREE.BufferGeometry, x: number, z: number, yaw: number, roll: number, ground: At): THREE.Vector3 {
@@ -145,7 +144,7 @@ export function standLitter(group: THREE.Group, plan: EntrancePlan, ground: At, 
         const a = lane + turn + (random() - 0.5) * 0.5;
         const off = far * (0.85 + random() * 0.3) + (l.kind === 'bottle' ? 0.05 : 0);
         const [x, z] = [l.x + Math.cos(a) * off, l.z + Math.sin(a) * off];
-        tufts.push(matrixAt(x, drawnGround(ground, x, z) - 0.05 * size, z, random() * Math.PI * 2, size * (0.85 + random() * 0.3)));
+        tufts.push(matrixAt(x, drawnGround(ground, x, z) - 0.08 * size, z, random() * Math.PI * 2, size * (0.85 + random() * 0.3)));
       }
     }
     if (!piece) continue;
@@ -156,5 +155,5 @@ export function standLitter(group: THREE.Group, plan: EntrancePlan, ground: At, 
   }
   group.add(...parts.build({ castShadow: true }).children);
   group.userData.stood = stood;
-  if (tufts.length) group.add(placeInNumbers({ geometry: weedModel('grass', streamFor('pitEntranceLitterTuft'), { light: true, top: 0.55 }), material: weedMaterial('grass') }, tufts, { name: 'pitEntranceLitterGrass', receiveShadow: false }));
+  if (tufts.length) group.add(placeInNumbers({ geometry: tussockModel(streamFor('pitEntranceLitterTuft'), LONG_GRASS), material: litFromAbove(plantMaterial()) }, tufts, { name: 'pitEntranceLitterGrass', receiveShadow: false }));
 }

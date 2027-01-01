@@ -271,7 +271,7 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
     { kind: 'bag', u: E.hedge.u + 1.2, v: -22.3, y: 1.2 },
     { kind: 'packet', u: E.hedge.u + 1.3, v: 21.5, y: 0.35 },
     { kind: 'bottle', u: 0.35, v: 6.4, y: 0 },
-    { kind: 'can', u: 0.3, v: -7.9, y: 0 },
+    { kind: 'can', u: 0.6, v: -7.8, y: 0 }, // out from under the nettles
     { kind: 'packet', u: 0.4, v: 4.3, y: 0 }, // clear of the strainer's strut
     { kind: 'can', u: reach - 1.2, v: half(reach - 1.2) + 1.1, y: 0 },
   ].map((l) => ({ ...l, ...f.at(l.u, l.v), yaw: random() * Math.PI * 2, tip: random() }));
