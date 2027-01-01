@@ -44,10 +44,11 @@ import { bucketRest, buildExcavator, excavatorMaterials } from './excavatorModel
 import { buildContainer, containerMaterials } from './containerModel.ts';
 import { buildCabin, cabinMaterials } from './siteCabinModel.ts';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.ts';
-import { plantPoint, inPlantsWay } from './plantSite.ts';
+import { plantPoint } from './plantSite.ts';
 import { buildSign, debrisMaterials, drumGeometry, tyreGeometry, DRUM, TYRE } from './quarryDebris.ts';
 import { addPallet } from './kits/timber.ts';
 import { pitSiteDeal, FENCE_SPAN_HALF, type PitSiteDeal } from './pitPlaces.ts';
+import { takeOldPlantDraws } from './pitOldDraws.ts';
 import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { streamFor } from './propStreams.ts';
@@ -141,92 +142,6 @@ function birchScrubModel(random: () => number): THREE.Group {
   group.name = 'birch';
   group.add(mesh);
   return group;
-}
-
-/**
- * The draws the pit's plants took from its stream before #1004 (when `quarryPlants` dealt 90 bushes, 6 trees, 64 boulders and 9 big ones from it,
- * and the scrub and boulders drew their turns and shapes from it after), taken again in the same order and number, so everything dealt after them
- * from the pit's stream (the fence, the container, the cabin, the drums and tyres, the dead trees, the signs, the pond and the boundary) stands
- * exactly where it did. The plants now come from a stream of their own, so changing them never moves the relics again.
- */
-function takeOldPlantDraws(quarry: Quarry, random: () => number): void {
-  const { rect, was: { pit } } = quarry; // the pit as it was first dealt, or moving a heap off the climb would move every relic
-  const patch = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.07 + z * 0.05 + 0.7) + 0.25 * Math.sin(z * 0.1 - x * 0.045 + 2.1);
-  let bushes = 0;
-  for (let tries = 0; bushes < 90 && tries < 20000; tries++) {
-    const a = random() * TAU;
-    let x;
-    let z;
-    if (random() < 0.65) {
-      const p = quarry.frameAt(a, quarry.rimAt(a) + 2 + random() * 9);
-      x = p.x;
-      z = p.z;
-    } else {
-      x = rect.minX + 3 + random() * (rect.maxX - rect.minX - 6);
-      z = rect.minZ + 3 + random() * (rect.maxZ - rect.minZ - 6);
-    }
-    if (random() > 0.25 + 0.75 * patch(x, z)) continue;
-    if (!quarry.plantOk(x, z)) continue;
-    random();
-    bushes++;
-  }
-  const trees: number[][] = [];
-  for (let tries = 0; trees.length < 6 && tries < 4000; tries++) {
-    const x = rect.minX + 6 + random() * (rect.maxX - rect.minX - 12);
-    const z = rect.minZ + 6 + random() * (rect.maxZ - rect.minZ - 12);
-    if (!quarry.plantOk(x, z, 7)) continue;
-    if (trees.some(([tx = NaN, tz = NaN]) => Math.hypot(tx - x, tz - z) < 12)) continue;
-    random();
-    trees.push([x, z]);
-  }
-  const [startX = NaN, startZ = NaN] = quarry.climb.points[0] ?? [];
-  let boulders = 0;
-  for (let tries = 0; boulders < 64 && tries < 5000; tries++) {
-    const a = random() * TAU;
-    const run = quarry.runAt(a);
-    const p = quarry.frameAt(a, quarry.floorEdge(a) + (random() - 0.35) * run * 0.7);
-    if (quarry.waterAt(p.x, p.z) > 0 || pit.heaps.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r)) continue;
-    if (quarry.roadNear(p.x, p.z).d < quarry.roadHalf + 1.2) continue;
-    if (inPlantsWay(pit, p.x, p.z, 0.6)) continue;
-    if (Math.hypot(p.x - startX, p.z - startZ) < 4) continue;
-    random();
-    random();
-    boulders++;
-  }
-  const big: number[][] = [];
-  for (let tries = 0; big.length < 9 && tries < 3000; tries++) {
-    const a = random() * TAU;
-    const p = quarry.frameAt(a, quarry.floorEdge(a) - 2 - random() * 12);
-    if (quarry.waterAt(p.x, p.z) > 0 || quarry.roadNear(p.x, p.z).d < 8) continue;
-    if (pit.heaps.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 1.5) || inPlantsWay(pit, p.x, p.z, 1.5)) continue;
-    if (Math.hypot(p.x - startX, p.z - startZ) < 9) continue;
-    if (big.some(([bx = NaN, bz = NaN]) => Math.hypot(bx - p.x, bz - p.z) < 6)) continue;
-    random();
-    big.push([p.x, p.z]);
-  }
-  // The scrub: each bush hawthorn (a turn) or gorse (a turn and two stretches), the gorse clump's seven lumps of 80 faces, and each tree's model and turn.
-  for (let i = 0; i < bushes; i++) {
-    if (random() < 0.5) random();
-    else for (let k = 0; k < 3; k++) random();
-  }
-  for (let k = 0; k < 7; k++) {
-    random();
-    if (k) random();
-    random();
-    for (let f = 0; f < 80 * 5; f++) random();
-  }
-  for (let i = 0; i < trees.length * 2; i++) random();
-  // The boulders: four draws each, a rock's shape for each of four lots, a turn for each big one and a shape for each of three lots.
-  const rockDraws = (): void => {
-    random();
-    for (let i = 0; i < 3 + Math.floor(random() * 3); i++) for (let k = 0; k < 3; k++) random();
-    random();
-    random();
-  };
-  for (let i = 0; i < boulders * 4; i++) random();
-  for (let i = 0; i < Math.min(4, boulders); i++) rockDraws();
-  for (let i = 0; i < big.length; i++) random();
-  for (let i = 0; i < Math.min(3, big.length); i++) rockDraws();
 }
 
 /**
