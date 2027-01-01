@@ -164,7 +164,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull, field, weathered |  | 1 | 2 | 1 | 12 |
-| `ribbedWall` | A portable cabin's ribbed steel wall, whole, rusting from its screws, its laps and its foot (`RIBBED_WALL` is its size) | random, base colour |  |  | 1 | 2 | 1 | 1 |
+| `ribbedWall` | A site cabin's ribbed steel wall, whole, rusting from its screws, its laps and its foot (`RIBBED_WALL` is its size) | random, base colour |  |  | 1 | 2 | 1 | 1 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 8 |
 | `dentIn` | A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps | geometry, angle, y, depth, reach |  |  | 1 | 1,728 | 1 | 2 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 18 |

@@ -192,7 +192,7 @@ export function galvanisedTexture(random: Random, kind: string): THREE.CanvasTex
 export const RIBBED_WALL = { wide: 3.6, high: 2.65, foot: 0.47 };
 
 /**
- * A portable office's ribbed steel wall left for years (#1594), `RIBBED_WALL` across: a rib every 15 cm, a lap between sheets with its row of screws, rust run
+ * A site cabin's ribbed steel wall left for years (#1594), `RIBBED_WALL` across: a rib every 15 cm, a lap between sheets with its row of screws, rust run
  * down from some of the screws and come up along the laps and the foot, and dirt washed down from the eaves. All of it drawn from `r`.
  */
 export function ribbedWall(r: Random, base = '#aba48a'): THREE.CanvasTexture {
@@ -583,7 +583,7 @@ export const KIT: Kit = {
       sample: (kind = 'spangle') => texturePanel(galvanisedTexture(sampleRandom(), kind), 2, 2),
     },
     {
-      name: 'ribbedWall', about: 'A portable cabin\'s ribbed steel wall, whole, rusting from its screws, its laps and its foot (`RIBBED_WALL` is its size)', takes: 'random, base colour',
+      name: 'ribbedWall', about: 'A site cabin\'s ribbed steel wall, whole, rusting from its screws, its laps and its foot (`RIBBED_WALL` is its size)', takes: 'random, base colour',
       sample: () => texturePanel(ribbedWall(sampleRandom()), RIBBED_WALL.wide, RIBBED_WALL.high),
     },
     {
