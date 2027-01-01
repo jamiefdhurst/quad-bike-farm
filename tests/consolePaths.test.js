@@ -18,7 +18,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 // farm300, tor, crag, vauclair ...), `tp` places and the things you carry that `tp` moves (oil-bottle, petrol-can ...) are read from gameHost.ts, and
 // a value is parsed but never set. A NO about a vehicle id may be the stand-in, not the line. Every item is on the stand-in farm (#2259): a real farm
 // makes each at load today, but one it only gets once bought would be ok here before the farm has it, as a job line is.
-const root = () => buildGameTree({ units: [], companions: [], weather: {} }, {});
+const root = () => buildGameTree({ units: [], companions: [], weather: {}, weatherHost: { setSnowCover: () => undefined } }, {});
 const asked = (process.env.CONSOLE_LINES ?? '').split('\n').filter((l) => l.trim());
 
 const placeNames = () => {
@@ -112,6 +112,12 @@ describe('console lines', () => {
     const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
     for (const line of ['weather', 'weather snow', 'weather rain']) expect(check(shell, line)).toBe(`ok   ${line}`);
     expect(check(shell, 'weather blizard')).toMatch(/^NO .*no weather "blizard". There is .*snow/);
+  });
+
+  it('sets how far the ground is under snow, which the game does through its weather host (#1570)', () => {
+    const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
+    for (const line of ['set weather.snowCover 0.5', 'weather.snowCover 0.5']) expect(check(shell, line)).toMatch(/^ok/);
+    expect(check(shell, 'set weather.snowCover lots')).toMatch(/^NO/);
   });
 
   it('starts a scene whose id has a capital, typed as it is or in lower case', () => {
