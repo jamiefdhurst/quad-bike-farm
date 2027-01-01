@@ -619,12 +619,13 @@ export function sawnTimber(w: number, h: number, d: number, tile = 0.5): THREE.B
 
 /**
  * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
- * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` has
+ * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant, each `step` further out than the last (0 where none crosses the next, so
+ * every one lies flat on the frame). `mats` has
  * `ply`, `plank` and `fixing` (relicKit.ts `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
  * geometry, x, y, z, rx, ry, rz] each), for `addBoards` to place.
  */
 export function boardedWindow(
-  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06 }: { kind?: string, out?: number } = {},
+  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06, step = 0.022 }: { kind?: string, out?: number, step?: number } = {},
 ): BoardedWindow {
   const list: Board[] = [];
   const add = (m: THREE.Material, g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): number => list.push([m, g, x, y, z, rx, ry, rz]);
@@ -644,9 +645,9 @@ export function boardedWindow(
     const y = -h / 2 + 0.08 + (i * (h - 0.16)) / (n - 1);
     const tilt = (random() - 0.5) * 0.14;
     const len = w + 0.22 + random() * 0.08;
-    const z = out + 0.011 + i * 0.022; // each over the last where they cross the jambs, so none shares a plane with another
+    const z = out + 0.011 + i * step; // each over the last where they cross the jambs, so none shares a plane with another
     const dx = (random() - 0.5) * 0.05;
-    add(mats.plank, worldBox(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
+    add(mats.plank, sawnTimber(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
     for (const sx of [-1, 1]) nails.push([dx + sx * (len / 2 - 0.05) * Math.cos(tilt), y + sx * (len / 2 - 0.05) * Math.sin(tilt), z + 0.007]);
   }
   return { list, screws: nails, normal: [0, 0, 1] };
