@@ -180,6 +180,8 @@ const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > 
 /** Heading (0 is +z, as the rest of the game) from (x, z) to (tx, tz). */
 export const headingTo = (x: number, z: number, tx: number, tz: number): number => Math.atan2(tx - x, tz - z);
 
+const STEER_OVER = 1.5; // m a waypoint vehicle goes in turning its front wheels
+
 /**
  * A vehicle following waypoints ({ x, z, speed?, stop? }). It steers at a turning circle of `radius`, slows for a sharp turn and for a
  * waypoint it must stop at, and brakes for anything in `blockers` ({ x, z }) in the way ahead of it. A blocker with `hold: true` (the drag race's ends, #616)
@@ -200,6 +202,7 @@ export class Drive {
   declare ignoring: number;
   declare blocked: boolean;
   declare held: boolean;
+  declare bend: number;
 
   constructor({ x, z, yaw = 0, speed = 0, cruise = 8, radius = 4, accel = 2.5, brake = 5 }: {
     x: number, z: number, yaw?: number, speed?: number, cruise?: number, radius?: number, accel?: number, brake?: number,
@@ -210,6 +213,7 @@ export class Drive {
     this.patience = 40; // s it waits for something to move before it edges past regardless
     this.ignoring = 0;
     this.blocked = false;
+    this.bend = 0; // how sharply it is turning, in radians a metre, more than 0 to its left: what its front wheels are steered by (#1743)
     this.held = false; // waiting at a `hold` blocker, which it does until that is taken away
   }
 
@@ -251,6 +255,7 @@ export class Drive {
       this.waited = 0;
     }
     let want = 0;
+    const was = this.yaw;
     if (wp) {
       const dist = Math.hypot(wp.x - this.x, wp.z - this.z);
       const turn = wrap(headingTo(this.x, this.z, wp.x, wp.z) - this.yaw);
@@ -269,8 +274,11 @@ export class Drive {
       }
     }
     this.speed = this.speed < want ? Math.min(want, this.speed + this.accel * dt) : Math.max(want, this.speed - this.brake * dt);
-    this.x += Math.sin(this.yaw) * this.speed * dt;
-    this.z += Math.cos(this.yaw) * this.speed * dt;
+    const gone = this.speed * dt;
+    this.x += Math.sin(this.yaw) * gone;
+    this.z += Math.cos(this.yaw) * gone;
+    // It turns to each waypoint in a frame or two, so the turn is eased over the distance it goes: stood still, its wheels stay as they were.
+    if (gone > 0) this.bend += (clamp(wrap(this.yaw - was) / gone, -1 / this.radius, 1 / this.radius) - this.bend) * Math.min(1, gone / STEER_OVER);
   }
 }
 

@@ -4,8 +4,9 @@
 // Nothing here is solid: the vehicles are scenery that brake for you.
 
 import * as THREE from 'three';
-import { buildVehicleBody, type BodyWheel, type ModelSpec, type Paint } from '../vehicle/vehicleBodies.ts';
+import { buildVehicleBody, maxSteerOf, wheelbaseOf, type BodyWheel, type ModelSpec, type Paint } from '../vehicle/vehicleBodies.ts';
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from '../world/traffic.ts';
+import { steerAngle } from '../world/backLaneTraffic.ts';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from '../world/kids.ts';
 import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit, isOutfit } from '../npc/outfit.ts';
@@ -22,13 +23,17 @@ import type { TrafficVehicle, TrafficParams } from '../world/traffic.ts';
 import type { KidRider } from '../world/kids.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+/** What steers a body: its two front wheels, how far apart its axles are (m) and how far the wheels turn (radians). Null for one whose wheel can't turn without its fork. */
+interface Steers { wheels: THREE.Object3D[]; wheelbase: number; most: number }
+
 /** A vehicle body the traffic sends out: its key in the pool, its model, its wheels and its driver's seat. */
 export interface TrafficBody {
   key: string; model: string; object: THREE.Object3D; spec: ModelSpec; wheels: BodyWheel[]; seat: THREE.Object3D; spun: number; lit: number; last: null;
+  steers?: Steers | null;
 }
 
-/** Where a body is put: the simulation's vehicle's place, heading and speed. */
-interface Placing { x: number; z: number; yaw: number; speed: number }
+/** Where a body is put: the simulation's vehicle's place, heading, speed and how sharply it is turning (`bend`, backLaneTraffic.ts). */
+interface Placing { x: number; z: number; yaw: number; speed: number; bend?: number }
 
 /** A visit as the view shows it: the traffic's own (traffic.ts `Visit`) or one of its own (the rolling road's tuner). */
 export interface ShownVisit {
@@ -73,6 +78,13 @@ function silhouette(): THREE.Group {
   head.position.y = 0.72;
   g.add(torso, head);
   return g;
+}
+
+/** What steers a body of `model` with these wheels (#1743). */
+function steersOf(model: string, spec: ModelSpec, wheels: readonly BodyWheel[]): Steers | null {
+  const front = wheels.flatMap((w) => (w.front && w.object ? [w.object] : []));
+  if (front.length < 2) return null;
+  return { wheels: front, wheelbase: wheelbaseOf(spec), most: maxSteerOf(model) };
 }
 
 const bodyKey = (model: string, colour: Paint, reg?: string | null): string => `${model}:${colour}:${reg ?? ''}`;
@@ -217,7 +229,7 @@ export class TrafficView {
     (bodyRoot ?? object).add(seat);
     if (driver) seat.add(silhouette());
     this.scene.add(object);
-    return { key, model, object, spec, wheels, seat, spun: 0, lit: -1, last: null };
+    return { key, model, object, spec, wheels, seat, spun: 0, lit: -1, last: null, steers: steersOf(model, spec, wheels) };
   }
 
   /** The copy of a body being made, as a body of its own: its wheels and seat are the copy's. */
@@ -226,7 +238,7 @@ export class TrafficView {
     const object = clone.copy;
     const seat = clone.of(master.seat);
     if (!object || !seat) throw new TypeError(`a copy of ${master.key} not finished`); // a finished copy has every node of its master; sending one out threw
-    return { key: master.key, model: master.model, object, spec: master.spec, wheels, seat, spun: 0, lit: -1, last: null };
+    return { key: master.key, model: master.model, object, spec: master.spec, wheels, seat, spun: 0, lit: -1, last: null, steers: steersOf(master.model, master.spec, wheels) };
   }
 
   /** A copy of `key`'s master made whole this frame, or null if it has none. One the stock is part way through is finished. */
@@ -389,6 +401,10 @@ export class TrafficView {
     body.object.rotation.set(-Math.atan2(front - back, 2.8), d.yaw, 0, 'YXZ');
     body.spun += d.speed * dt;
     for (const w of body.wheels) if (w.spin) w.spin.rotation.x = body.spun / (w.radius || 0.4);
+    if (body.steers && d.bend !== undefined) { // about the wheel's own upright, outside the node that spins, as the vehicles you drive do (quad.ts)
+      const angle = steerAngle(d.bend, body.steers.wheelbase, body.steers.most);
+      for (const w of body.steers.wheels) w.rotation.y = angle;
+    }
     const lit = darkness > 0.35 ? 1 : 0;
     if (lit !== body.lit) {
       body.lit = lit;
