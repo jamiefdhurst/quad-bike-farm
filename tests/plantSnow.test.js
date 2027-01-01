@@ -75,7 +75,7 @@ describe('the plant\'s snow shader', () => {
       });
     }
     vi.unstubAllGlobals();
-    for (const name of ['pit-reeds', 'pit-rushes', 'pit-sedge', 'pit-grass', 'pit-birch', 'pit-tussock', 'pit-thistle', 'reeds-tall', 'reeds-mid', 'reeds-rush', 'rushes', 'sedge', 'meadowTussocks', 'brookRushes', 'brookSedge']) {
+    for (const name of ['pit-reeds', 'pit-rushes', 'pit-sedge', 'pit-grass', 'pit-birch', 'pit-tussock', 'pit-thistle', 'reeds-tall', 'reeds-mid', 'reeds-rush', 'rushes', 'sedge', 'meadowTussocks', 'thistles', 'docks', 'brookRushes', 'brookSedge']) {
       expect(marked.get(name), name).toBe(true);
     }
     expect(marked.get('cowpats')).toBe(false);
