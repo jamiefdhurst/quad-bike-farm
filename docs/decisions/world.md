@@ -3422,3 +3422,4 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **The riffles' white water** is broken into drifts that are gone at the sides and the ends (`foamStrips`). One strip of even streaks read as a pasted patch of roof tiles.
 - **Gravel and ruts fade** by `gravelOpacity` and `rutOpacity` (`riverPlaces.ts`, pure), ragged and under 0.1 at every outer edge.
 - **The A-road's ends** are square to the far land's road and share its tarmac, and a painted mark over a rise is cut at each of the road's samples: laid straight, a dash went under a rise and left a stub. Flat ones are laid straight as before.
+- **The hill's drawn record** (`pitHillWoodStill.test.js`) was re-recorded for these pieces. With them left out, every other mesh hashes as main's.

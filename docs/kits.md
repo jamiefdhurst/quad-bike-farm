@@ -462,7 +462,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `reflectorPostTexture` | A roadside reflector post | random |  |  | 1 | 2 | 1 | 1 |
 | `shopGoodsMaterial` | What the shop sells outside, off one sheet, tinted by its vertices | the sheet |  |  | 1 | 2 | 1 | 2 |
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
-| `hazardTapeMaterial` | The red and white tape as one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
+| `hazardTapeMaterial` | The red and white tape as one shared material | nothing |  |  | 1 | 288 | 1 | 2 |
 | `depthScaleTexture` | A ford post's depth scale, 0.25 to 1.0 m, and the grime, flakes and algae on it, see-through over the post's own paint | random |  |  | 1 | 2 | 1 | 0 |
 | `depthScaleMaterial` | The depth scale and grime as one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
