@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Parts, placement } from './parts.ts';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
-import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank } from './kits/timber.ts';
+import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank, PALLET } from './kits/timber.ts';
 import { relicMaterials, addFoldingTable, addPlasticChair, addRustStreaks } from './relicKit.ts';
 import { buildAircon, AIRCON } from './siteCabinAircon.ts';
 import { addPadlock, addBolts } from './entranceKit.ts';
@@ -263,7 +263,7 @@ function buildSteps(p: Parts, m: CabinMaterials): void {
   for (const [y, z] of [[t1, z0 + 0.15], [t2, z0 + 0.75]] as const) p.add(m.bar, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 10), 1.408, y, z); // and a foot plate to each post
 }
 
-/** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet. */
+/** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet on the front one. */
 function buildClutter(p: Parts, m: CabinMaterials): void {
   const { length: L, width: W } = CABIN;
   const { bucket, chair, table } = CABIN_CLUTTER; // where the placement list has them
@@ -281,10 +281,11 @@ function buildClutter(p: Parts, m: CabinMaterials): void {
     const x = L / 2 + 0.001 + (headAt(i < 2 ? long : 1.9) - foot(long)) * Math.tan(lean) + (thick / 2 + over) / Math.cos(lean);
     p.add(m.wood, shiftGrain(plank(thick, long, wide, 0.9), i * 0.31, i * 0.43), x, foot(long), z, 0, 0, lean);
   });
-  // A pallet on the ground at the back.
+  // A pallet stood on its edge against the front wall under the window (#1594): left on the ground at the back, it lay under a leg of the plant's conveyor.
+  const back = 0.15;
   const pallet = new Parts();
   addPallet(pallet, m.wood, seeded(1595), m.relic.fixing, { sprung: false });
-  p.merge(pallet, placement(0.2, -0.01, -W / 2 - 0.56));
+  p.merge(pallet, new THREE.Matrix4().makeRotationX(Math.PI / 2 - back).setPosition(-0.3, (PALLET.width / 2) * Math.cos(back) - 0.01, W / 2 + 0.002 + (PALLET.width / 2) * Math.sin(back)));
 }
 
 /** Inside, what shows through the door and the windows: a desk and a chair, a kettle and a mug. */

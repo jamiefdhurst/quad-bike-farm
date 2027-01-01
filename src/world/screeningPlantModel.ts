@@ -53,7 +53,7 @@ export function plantMaterials(random: Random, wear: Random = random): PlantMate
   const m: PlantMaterials = {
     hardcore: lit({ map: hardcore, roughness: 1 }),
     rust: lit({ map: rust, color: 0xe6dcd2, roughness: 0.95 }),
-    rustDark: lit({ map: rust, color: 0xb4aaa2, roughness: 0.95 }),
+    rustDark: lit({ map: rust, color: 0xcfc4bb, roughness: 0.95 }),
     frame: lit({ map: pages.frame }),
     crusher: lit({ map: pages.machine }),
     canopy: lit({ map: pages.canopy }),

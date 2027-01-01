@@ -13,7 +13,7 @@ type Random = () => number;
 /** A point as [x, y, z]. */
 export type P3 = readonly number[];
 
-/** The plant's blue-grey frames: the conveyors' sides in their bolted lengths, the legs, and plates. About 430 px to the metre. */
+/** The plant's grey frames: the conveyors' sides in their bolted lengths, the legs, and plates. About 430 px to the metre. */
 export const FRAME: Page = {
   w: 1024, h: 1024, trim: [150, 940, 874, 84], trimM: 2,
   parts: {
@@ -22,7 +22,7 @@ export const FRAME: Page = {
   },
 };
 
-/** The ochre of the machines: the hopper's outside, the crusher's body and the screen's. About 300 px to the metre. */
+/** The faded blue of the machines: the hopper's outside, the crusher's body and the screen's. About 300 px to the metre. */
 export const MACHINE: Page = {
   w: 3072, h: 1536, trim: [0, 1368, 3072, 168], trimM: 5,
   parts: {
@@ -79,8 +79,8 @@ function dusted(r: Random, tex: THREE.CanvasTexture, [x0, y0, w, h]: Rect): THRE
 /** The three pages painted: the frames', the machines' (dust on the screen's lid) and the generator's canopy. */
 export function plantPages(r: Random): { frame: THREE.CanvasTexture; machine: THREE.CanvasTexture; canopy: THREE.CanvasTexture } {
   return {
-    frame: paintPage(r, FRAME, '#5f6b6d', 0.75),
-    machine: dusted(r, paintPage(r, MACHINE, '#8d6a44', 1), MACHINE.parts.lid),
+    frame: paintPage(r, FRAME, '#64686a', 0.7),
+    machine: dusted(r, paintPage(r, MACHINE, '#455b64', 1.1), MACHINE.parts.lid),
     canopy: dusted(r, paintPage(r, CANOPY, '#50644f', 0.55), CANOPY.parts.roof),
   };
 }
