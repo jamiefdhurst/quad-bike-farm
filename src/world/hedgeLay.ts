@@ -2,6 +2,7 @@
 // props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
 import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth, widestBlock } from './hedgeSolid.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
+import { streamFor } from './propStreams.ts';
 
 const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first block a metre short of it and a block's leaves up to about 1.3 m, its box 2 m
 const THIN_HALF = 0.12; // m either side of its line a box is solid where no block can stand between two gateways (#1476), as the cattle grid's wing is
@@ -204,10 +205,16 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
 }
 
 const LANE_CHUNK = 6; // m a lane hedge's collider is at longest
+const LANE_BOW = 0.2; // m the hedge's line may stand off its collider's middle before the collider is laid in shorter pieces (#1751)
+const LANE_STEP = [1.1, 0.5]; // m from one of a lane hedge's blocks to the next on a straight: the least, and how much more it may be
+const LANE_SLACK = 0.1; // m more than that two may be along a gentle bend before one more stands between them
 
 /**
  * One run of a road's hedge laid out as numbers (Back Lane's and the A-road's, `laneHedgeRuns` in laneHedges.js): its leafy blocks and its solid boxes,
  * the draws from `random` in the order backLaneProps.ts has always taken them, so the farm's list of placed things (farmPlacement.js, #1187) sees what is drawn.
+ * Its blocks are dealt along the road, and where its own line is the longer, swinging out round a passing place or round the outside of a bend, one more stands
+ * between any two that would be further apart along it than on a straight (#1751), from a stream of its own so every other stands where it was dealt. A road
+ * with no passing places (the A-road) has none such: its bends are too gentle to open its hedge.
  * Returns its blocks, its solid boxes (`s0` to `s1` m along) and `at(s, across)`, the point on the run's line.
  */
 export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: { from: number, to: number, side: number }, { T, H, heightAt, random, blockReach }: {
@@ -215,22 +222,28 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
 }): { blocks: HedgeBlock[], colliders: HedgeCollider[], at(s: number, across?: number): { x: number, z: number } } {
   const at = (s: number, across = 0): { x: number, z: number } => sidePoint(road, s, run.side, hedgeOffset(road, s, run.side) + across);
   const blocks: HedgeBlock[] = [];
-  for (let s = run.from; s <= run.to; s += 1.1 + random() * 0.5) {
-    const across = (random() - 0.5) * HEDGE_WOBBLE;
+  const [least, more] = LANE_STEP;
+  const block = (s: number, from: () => number): HedgeBlock => {
+    const across = (from() - 0.5) * HEDGE_WOBBLE;
     const { x, z } = at(s, across);
-    const width = blockWidth(T, random(), blockReach, across); // leaves stay within the solid part (hedgeSolid.js, #829)
-    const tall = 0.8 + random() * 0.45;
-    const spin = random() * Math.PI * 2;
+    const width = blockWidth(T, from(), blockReach, across); // leaves stay within the solid part (hedgeSolid.js, #829)
+    const tall = 0.8 + from() * 0.45;
+    const spin = from() * Math.PI * 2;
+    return { s, across, x, z, y: heightAt(x, z) - 0.2, width, tall, spin };
+  };
+  const between = streamFor('laneHedgeSwing:' + run.side + ':' + run.from.toFixed(1));
+  for (let s = run.from; s <= run.to; s += least + random() * more) {
+    const next = block(s, random);
     // A block's leaves stay inside the run, so none hangs into the gate, stile or ford at its end, past the collider (#1122). Its draws are taken all the same.
-    if (s - blockReach * width < run.from || s + blockReach * width > run.to) continue;
-    blocks.push({ s, across, x, z, y: heightAt(x, z) - 0.2, width, tall, spin });
+    if (s - blockReach * next.width < run.from || s + blockReach * next.width > run.to) continue;
+    const last = blocks[blocks.length - 1];
+    if (road.bays.length && last && s - last.s <= least + more && lineLength(at, last.s, s) > least + more + LANE_SLACK) blocks.push(block((last.s + s) / 2, between));
+    blocks.push(next);
   }
-  // Colliders: straight boxes of at most LANE_CHUNK m along the curve, each as high as the ground under it climbs, overlapping the next by 0.2 m
-  // either side so the hedge has no seam, but ending at the run's own ends, not 0.2 m into the gap beyond (#1187).
+  // Colliders: straight boxes of at most LANE_CHUNK m along the curve, shorter where it bends away from them (`pieces`), each as high as the ground under it
+  // climbs, overlapping the next by 0.2 m either side so the hedge has no seam, but ending at the run's own ends, not 0.2 m into the gap beyond (#1187).
   const colliders: HedgeCollider[] = [];
-  for (let s = run.from; s < run.to; s += LANE_CHUNK) {
-    const e = Math.min(run.to, s + LANE_CHUNK);
-    if (e - s < 0.5) continue;
+  for (const [s, e] of pieces(at, run)) {
     const s0 = Math.max(run.from, s - 0.2);
     const s1 = Math.min(run.to, e + 0.2);
     const a = at(s0);
@@ -242,6 +255,34 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
     colliders.push({ s0, s1, x: mid.x, z: mid.z, y: (lo + hi) / 2 + H / 2 - 0.3, hx: len / 2, hy: (hi - lo) / 2 + H / 2, hz: HEDGE_SOLID_HALF, turn: Math.atan2(-(b.z - a.z), b.x - a.x) });
   }
   return { blocks, colliders, at };
+}
+
+type OnLine = (s: number) => { x: number, z: number };
+
+/** m along a hedge's own line from `a` to `b` m along its road, by quarters. */
+function lineLength(at: OnLine, a: number, b: number): number {
+  const p = [0, 0.25, 0.5, 0.75, 1].map((t) => at(a + (b - a) * t));
+  return p.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - p[i].x, q.z - p[i].z), 0);
+}
+
+/** The stretches, [from, to] m along, a lane hedge's run is solid in: LANE_CHUNK m each, in two or three where its line bows more than LANE_BOW m off the straight between their ends. */
+function pieces(at: OnLine, run: { from: number, to: number }): Array<[number, number]> {
+  const bow = (a: number, b: number): number => {
+    const [p, q] = [at(a), at(b)];
+    const len = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+    return Math.max(...[1, 2, 3, 4, 5].map((i) => {
+      const m = at(a + ((b - a) * i) / 6);
+      return Math.abs((m.x - p.x) * (q.z - p.z) - (m.z - p.z) * (q.x - p.x)) / len;
+    }));
+  };
+  const out: Array<[number, number]> = [];
+  for (let s = run.from; s < run.to; s += LANE_CHUNK) {
+    const e = Math.min(run.to, s + LANE_CHUNK);
+    if (e - s < 0.5) continue;
+    const split = (n: number): Array<[number, number]> => Array.from({ length: n }, (_, i) => [s + ((e - s) * i) / n, s + ((e - s) * (i + 1)) / n]);
+    out.push(...(split(1).every(([a, b]) => bow(a, b) <= LANE_BOW) ? split(1) : split(2).every(([a, b]) => bow(a, b) <= LANE_BOW) ? split(2) : split(3)));
+  }
+  return out;
 }
 
 const BOARD_RUN = 0.6; // m a gate post's boards run into the hedge from its face (#1476)
