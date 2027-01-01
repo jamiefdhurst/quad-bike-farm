@@ -6,6 +6,7 @@
 import { stream } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
+import { createElectricFence, type FencePlan } from '../world/electricFence.ts';
 import { CONE_ASK_MESSAGE, knockRoute } from './coneCourse.ts';
 import { RECORD_KINDS, formatValue } from '../world/records.ts';
 import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.ts';
@@ -46,7 +47,7 @@ const labelOf = (kinds: Record<string, { label: string } | undefined>, kind: str
 interface TimedRunsGame {
   companions: RunGirl[];
   girlUnits: RunUnit[];
-  world: { layout: { hill: { lane: Spot, stream: { z: number } } }, fields: { route(from: Spot, to: Spot): Spot[] } };
+  world: { layout: { hill: { lane: Spot, stream: { z: number }, fence?: FencePlan | null } }, fields: { route(from: Spot, to: Spot): Spot[] } };
   records: { submit(kind: string, who: string, value: number, quadId: string | undefined): Result };
   challenges: { submit(kind: string, value: number): Result, lines(): { label: string, text: string }[] };
   challengeParams: typeof DEFAULT_CHALLENGE_PARAMS;
@@ -237,14 +238,18 @@ export class TimedRunsHost {
     const r = this.runner(e);
     if (!r) return g.hillClimb.stand();
     const hc = g.hillClimb;
-    // From the farm she goes down the lane and across the ford (world/fields.js gateways), then along the pasture's bottom to the cones.
-    const lane = g.world.layout.hill.lane;
+    // From the farm she goes by the gateways (world/fields.ts): in from Brook Meadow, or down the lane and across the ford, then along the pasture's
+    // bottom to the cones. Wherever her way meets the electric fence she goes round by its gap (#1647).
+    const { lane, stream: water } = g.world.layout.hill;
     const there: Spot[] = climbRoute(g.climbGates, hc.p);
     const via = g.world.fields.route(r.unit.quad.position, there[0]).slice(0, -1).map((p) => ({ x: p.x, z: p.z }));
-    if (via.length) via.push({ x: lane.x, z: g.world.layout.hill.stream.z + 9 });
+    const last = via[via.length - 1];
+    if (last && Math.abs(last.x - lane.x) < 6) via.push({ x: lane.x, z: water.z + 9 }); // in by the ford: straight on over it before she turns
+    const wire = createElectricFence(g.world.layout);
+    const way = wire ? wire.wayThrough([r.unit.quad.position, ...via, there[0]]).slice(1, -1).map((p) => ({ x: p.x, z: p.z })) : via;
     const confidence = r.c.driveConfidence ?? r.c.params.driveConfidence;
     r.c.voice.say('climbOff', { force: true });
-    g.sendToDrive(r.c, r.unit.quad, this.runPlan(hc, r.id, via, there, g.climbGates[0], hc.p.cruise + 3 * confidence));
+    g.sendToDrive(r.c, r.unit.quad, this.runPlan(hc, r.id, way, there, g.climbGates[0], hc.p.cruise + 3 * confidence));
   }
 
   /** You ask to be timed up the gravel pit's wall (Enter by the cones on its floor): the clock runs when you ride through them. */

@@ -139,10 +139,15 @@ describe('the climb', () => {
     const gap = f.pointAt(f.gap.at);
     expect(f.length).toBeGreaterThan(250); // about 300 m, from the stream to the south hedge
     expect(f.near(f.from[0], f.from[1] + 30, 0.5)).toBe(true); // the wire starts past the gap
-    // From the girls' waiting place (just through the ford) to the climb's first cones, straight across the fence: nothing in the way.
+    // From the girls' waiting place (just through the ford) to the climb's first cones, by the way a girl drives it (#1647): nothing in the way.
     const from = hill.waitSpot;
     const to = { x: gates[0].x, z: gates[0].z };
-    for (let t = 0; t <= 1; t += 0.01) expect(f.near(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t, 0.7), `${t}`).toBe(false);
+    const way = f.wayThrough([from, to]);
+    expect(way).toHaveLength(4); // a point each side of the gap, as straight across would meet the wire
+    for (const [i, b] of way.slice(1).entries()) {
+      const a = way[i];
+      for (let t = 0; t <= 1; t += 0.01) expect(f.near(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.7), `${i} ${t}`).toBe(false);
+    }
     expect(Math.min(from.x, to.x)).toBeLessThan(f.from[0]);
     expect(Math.max(from.x, to.x)).toBeGreaterThan(f.from[0]); // and it does cross the fence's line
     expect(gap.z - hill.farEdge(gap.x)).toBeLessThan(40); // at the foot

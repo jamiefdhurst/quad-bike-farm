@@ -57,7 +57,11 @@ export interface FenceLine {
   near(x: number, z: number, reach: number): boolean;
   onHalf(x: number, z: number, half: number, margin?: number): boolean;
   spans(): number[][];
+  wayThrough(route: readonly XZ[], clear?: number): XZ[];
 }
+
+/** m: what a route keeps between its line and the gap's posts: half a quad's width (0.6), the reach of the jolt (0.7) and a little for her steering. */
+const SIDE_ROOM = 1.5;
 
 export function createElectricFence<P extends FencePlan>(layout: { hill?: { fence?: P | null } | null }): (Omit<P, keyof FenceLine> & FenceLine) | null {
   const f = layout.hill?.fence;
@@ -110,6 +114,22 @@ export function createElectricFence<P extends FencePlan>(layout: { hill?: { fenc
     },
     /** The runs of wire either side of the gap, as [from, to] pairs in metres along the line. */
     spans: (): number[][] => [[0, gap.at - gap.half], [gap.at + gap.half, length]],
+    /**
+     * `route` with every leg that would cross the wire sent by the gap instead: a point `clear` m out from the gap's middle on each side, so a quad is
+     * square to it and between the posts as it goes through. Legs that miss the fence, or go through the gap `SIDE_ROOM` m clear of its posts, are as given.
+     */
+    wayThrough: (route: readonly XZ[], clear = 4): XZ[] => route.flatMap((p, i) => {
+      const before = route[i - 1];
+      if (!before) return [p];
+      const a = along(before.x, before.z);
+      const b = along(p.x, p.z);
+      if (a.off * b.off >= 0) return [p];
+      const s = a.s + ((b.s - a.s) * a.off) / (a.off - b.off); // where the leg crosses the fence's line
+      if (s < 0 || s > length || Math.abs(s - gap.at) <= gap.half - SIDE_ROOM) return [p];
+      const mid = pointAt(gap.at);
+      const out = (side: number): XZ => ({ x: mid.x - dir.z * clear * side, z: mid.z + dir.x * clear * side });
+      return [out(Math.sign(a.off)), out(Math.sign(b.off)), p];
+    }),
   };
 }
 
