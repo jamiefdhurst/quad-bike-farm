@@ -388,7 +388,7 @@ export function buildRoadMesh(
   const mouth = (bell && road.mouth) || null;
   const fromMouth = mouth && bellEnd === 'end' ? reversed(run) : run;
   const far = (mouth && road.farMouth) || null; // and a road with one at each end (Back Lane, #1756), from there to there
-  if (mouth) meshes.push(mouthedStrip({ samples: fromMouth, heights }, mouth, lift, body, crown, { far, skip: inGap }));
+  if (mouth) meshes.push(mouthedStrip({ samples: fromMouth, heights }, mouth, lift, body, crown, { far, skip: inGap, kerbed: true }));
   else meshes.push(...asOne(roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown, skip: inGap })));
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
@@ -629,22 +629,23 @@ function laid(g: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
 
 /**
  * A mouth's own tarmac, its rows (roadMouth.ts `mouthRows`) from under the main road's edge to `met`, the row of the plain strip it joins (five points, in the
- * mouth's order across). The texture runs on along it, `v(d)` at `d` m out, and across it the other way where the strip is read from its other end (`flip`).
+ * mouth's order across). Where it is `kerbed` the texture's crumbled, grassy edge is left out along the kerbs, whose foot is clean tarmac. The texture runs on along it, `v(d)` at `d` m out, and across it the other way where the strip is read from its other end (`flip`).
  */
-function mouthPiece(heights: RoadRun['heights'], mouth: RoadMouth, lift: number, crown: Crown | null, met: readonly number[][], v: { at(d: number): number, met: number, flip: boolean }): THREE.BufferGeometry {
+function mouthPiece(heights: RoadRun['heights'], mouth: RoadMouth, lift: number, crown: Crown | null, met: readonly number[][], v: { at(d: number): number, met: number, flip: boolean, kerbed: boolean }): THREE.BufferGeometry {
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
   const last = MOUTH_COLS - 1;
   const rows = mouthRows(mouth);
   const across = (t: number): number => (v.flip ? 1 - t : t);
-  rows.forEach((row) => {
+  rows.forEach((row, r) => {
+    const inner = v.kerbed ? 1 - 0.16 * Math.min(1, (rows.length - r) / 4) : 1;
     for (let c = 0; c <= last; c++) {
       const t = c / last;
       const o = (t - 0.5) * 2 * row.half[t < 0.5 ? 0 : 1];
       const { x, z } = mouthPoint(mouth, o, row.d);
       pos.push(x, heights.heightAt(x, z) + mouthLift(mouth, lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
-      uvs.push(across(t), v.at(row.d));
+      uvs.push(across(0.5 + (t - 0.5) * inner), v.at(row.d));
     }
   });
   for (let c = 0; c <= last; c++) {
@@ -673,7 +674,7 @@ function mouthPiece(heights: RoadRun['heights'], mouth: RoadMouth, lift: number,
  * (`far`, #1756) the strip stops as far short of that, and `skip` leaves samples out of it between (the ford's).
  */
 export function mouthedStrip(
-  { samples, heights }: RoadRun, mouth: RoadMouth, lift: number, material: THREE.Material, crown: Crown | null, { far = null, skip = null }: { far?: RoadMouth | null, skip?: Skip } = {},
+  { samples, heights }: RoadRun, mouth: RoadMouth, lift: number, material: THREE.Material, crown: Crown | null, { far = null, skip = null, kerbed = false }: { far?: RoadMouth | null, skip?: Skip, kerbed?: boolean } = {},
 ): THREE.Mesh {
   const clear = (m: RoadMouth) => (p: RunPoint): boolean => mouthDistance(m, p.x, p.z) >= mouthReach(m) + 0.4;
   const from = samples.findIndex(clear(mouth));
@@ -683,11 +684,11 @@ export function mouthedStrip(
   const own = strips[0].geometry.getAttribute('position');
   const points = (at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, first: number, step: number): number[][] => [0, 1, 2, 3, 4].map((k) => [at.getX(first + k * step), at.getY(first + k * step), at.getZ(first + k * step)]);
   const met = mouthDistance(mouth, samples[from].x, samples[from].z); // the texture runs on from the strip's own, by the metres between
-  const parts = [mouthPiece(heights, mouth, lift, crown, points(own, 0, 1), { at: (d) => (from + d - met) / 4, met: from / 4, flip: false }), ...strips.map((s) => s.geometry)];
+  const parts = [mouthPiece(heights, mouth, lift, crown, points(own, 0, 1), { at: (d) => (from + d - met) / 4, met: from / 4, flip: false, kerbed }), ...strips.map((s) => s.geometry)];
   if (far) {
     const end = strips[strips.length - 1].geometry.getAttribute('position');
     const farMet = mouthDistance(far, samples[to].x, samples[to].z);
-    parts.push(mouthPiece(heights, far, lift, crown, points(end, end.count - 1, -1), { at: (d) => (to + farMet - d) / 4, met: to / 4, flip: true }));
+    parts.push(mouthPiece(heights, far, lift, crown, points(end, end.count - 1, -1), { at: (d) => (to + farMet - d) / 4, met: to / 4, flip: true, kerbed }));
   }
   return laid(mergeGeometries(parts, false), material);
 }
