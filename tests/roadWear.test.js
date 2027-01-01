@@ -6,6 +6,7 @@ import { besideKerb } from '../src/world/roadMouth.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { buildBackLane, buildPublicLane } from '../src/world/props.ts';
+import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { ROAD_WEAR, wearOf } from '../src/world/roadWear.ts';
 import { roadPixels } from '../src/world/kits/roads.ts';
 import { drainHole } from '../src/world/kits/ground.ts';
@@ -139,13 +140,13 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
       const road = net.road(id);
       const { repairs } = wearOf(net, id, heights.heightAt);
       expect(repairs).toEqual(wearOf(net, id, heights.heightAt).repairs);
-      const inIt = repairs.filter((r) => r.kind !== 'edge');
+      const inIt = repairs.filter((r) => !['edge', 'turf'].includes(r.kind));
       expect(inIt.length / (road.length / 100), id).toBeGreaterThan(1.5);
       expect(inIt.length / (road.length / 100), id).toBeLessThan(9);
       for (const kind of ['trench', 'patch', 'crack']) expect(inIt.some((r) => r.kind === kind), `${id} ${kind}`).toBe(true);
     }
     const lane = net.road('backLane');
-    const mended = wearOf(net, 'backLane', heights.heightAt).repairs.filter((r) => r.kind !== 'edge').map((r) => (r.from + r.to) / 2);
+    const mended = wearOf(net, 'backLane', heights.heightAt).repairs.filter((r) => !['edge', 'turf'].includes(r.kind)).map((r) => (r.from + r.to) / 2);
     const turns = [...lane.bays, ...laneGates(lane)].map((t) => t.s);
     const near = (s) => turns.some((t) => Math.abs(t - s) < 21);
     let metres = 0;
@@ -164,10 +165,13 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
       const index = g.index.array;
       const way = net.pointsAlong(id, { step: 1 });
       const { repairs } = wearOf(net, id, heights.heightAt);
-      const mended = (x, z) => {
-        const q = way.reduce((b, n) => ((n.x - x) ** 2 + (n.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? n : b));
-        return repairs.some((r) => q.s > r.from - 1 && q.s < r.to + 1);
-      };
+      const metres = new Set(repairs.flatMap((r) => Array.from({ length: Math.ceil(r.to) - Math.floor(r.from) + 1 }, (_, i) => Math.floor(r.from) + i)));
+      const near = new Map();
+      for (const n of way) for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) {
+        const key = `${Math.floor((n.x + dx) / 4)},${Math.floor((n.z + dz) / 4)}`;
+        near.set(key, [...(near.get(key) ?? []), n]);
+      }
+      const mended = (x, z) => metres.has(Math.round((near.get(`${Math.floor(x / 4)},${Math.floor(z / 4)}`) ?? []).reduce((b, n) => ((n.x - x) ** 2 + (n.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? n : b), { x: 1e9, z: 1e9, s: -9 }).s));
       let laid = 0;
       for (let t = 0; t < index.length; t += 3) {
         const v = [index[t], index[t + 1], index[t + 2]];
@@ -180,10 +184,31 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
         if (!under) continue; // cut out with a drain's hole, or on the line between two
         laid++;
         expect(y - under[1]).toBeGreaterThan(0.0025);
-        expect(y - under[1]).toBeLessThan(0.0055);
+        expect(y - under[1], `${id} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThan(0.0055);
       }
       expect(laid, id).toBeGreaterThan(500);
     }
+  }, 60000);
+
+  it('leaves no piece of a repair out, and lays none twice', () => {
+    vi.stubGlobal('document', { createElement: canvas });
+    for (const id of ROADS) {
+      const wear = wearOf(net, id, heights.heightAt);
+      const points = net.pointsAlong(id, { step: 1 });
+      const area = (repairs) => {
+        const [m] = buildRoadMesh({ scene: new THREE.Scene(), road: { ...net.road(id), strip: null, markings: {} }, points, heights, texture: null, wear: { ...wear, repairs } });
+        const p = m.geometry.getAttribute('position');
+        const i = m.geometry.index.array;
+        let sum = 0;
+        for (let t = 0; t < i.length; t += 3) sum += Math.abs((p.getX(i[t + 1]) - p.getX(i[t])) * (p.getZ(i[t + 2]) - p.getZ(i[t])) - (p.getX(i[t + 2]) - p.getX(i[t])) * (p.getZ(i[t + 1]) - p.getZ(i[t]))) / 2;
+        return sum;
+      };
+      const asked = wear.repairs.reduce((sum, r) => sum + r.cells.reduce((t, { at }) => t + Math.abs(at.reduce((k, [s, o], i) => k + s * at[(i + 1) % at.length][1] - at[(i + 1) % at.length][0] * o, 0)) / 2, 0), 0);
+      const laid = area(wear.repairs) - area([]);
+      expect(laid / asked, id).toBeGreaterThan(0.96);
+      expect(laid / asked, id).toBeLessThan(1.04);
+    }
+    vi.unstubAllGlobals();
   }, 60000);
 
   it('never mends under or over a line, a drain, SLOW, a grid, the ford, a gateway\'s mud, a passing place or a mouth, or off the tarmac', () => {
@@ -228,6 +253,38 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
       expect(all / n, `${id}'s mean tone`).toBeGreaterThan(0.85);
       expect(all / n, `${id}'s mean tone`).toBeLessThan(1.15);
     }
+  });
+
+  it('wears a bend and a climb harder than the straight and level: grittier edges, darker tracks, and more of the edge eaten', () => {
+    const road = net.road('backLane');
+    const P = net.pointsAlong('backLane', { step: 1 });
+    const { tone, repairs } = wearOf(net, 'backLane', heights.heightAt);
+    const hard = [];
+    const easy = [];
+    for (let s = 30; s < P.length - 30; s++) {
+      if (road.bays.some((b) => Math.abs(b.s - s) < 25) || laneGates(road).some((g) => Math.abs(g.s - s) < 25)) continue; // wheels turn there too
+      const [a, b] = [P[s - 4], P[s + 4]];
+      const bend = Math.abs(Math.asin(a.tz * b.tx - a.tx * b.tz)) / 8;
+      const climb = Math.abs(heights.heightAt(b.x, b.z) - heights.heightAt(a.x, a.z)) / 8;
+      if (bend > 0.03 || climb > 0.08) hard.push(s);
+      else if (bend < 0.008 && climb < 0.02) easy.push(s);
+    }
+    expect(Math.min(hard.length, easy.length)).toBeGreaterThan(60);
+    const mean = (list, f) => list.reduce((t, s) => t + f(s), 0) / list.length;
+    const warmth = (s) => [-1, 1].reduce((t, k) => { const c = tone(s, k * road.halfWidth * 0.999); return t + c[0] / c[2] / 2; }, 0);
+    const track = (s) => [-1, 1].reduce((t, k) => t + tone(s, k * 0.8)[1] / tone(s, 0)[1] / 2, 0); // beside the crown there, so the length's own shade is left out
+    expect(mean(hard, warmth)).toBeGreaterThan(mean(easy, warmth) + 0.03);
+    expect(mean(hard, track)).toBeLessThan(mean(easy, track) - 0.02);
+    const eaten = repairs.filter((r) => r.kind === 'edge');
+    const bitten = (s) => eaten.filter((r) => s > r.from && s < r.to).length;
+    expect(mean(hard, bitten)).toBeGreaterThan(mean(easy, bitten));
+  });
+
+  it('has turf grown in along Back Lane\'s edges and the lane\'s, so neither is a ruled line, and none on the A-road', () => {
+    const tongues = (id) => wearOf(net, id, heights.heightAt).repairs.filter((r) => r.kind === 'turf').length / (2 * net.road(id).length);
+    expect(tongues('backLane')).toBeGreaterThan(0.35);
+    expect(tongues('lane')).toBeGreaterThan(0.25);
+    expect(tongues('aRoad')).toBe(0);
   });
 
   it('cuts every drain\'s hole through Back Lane, its repairs and all', () => {

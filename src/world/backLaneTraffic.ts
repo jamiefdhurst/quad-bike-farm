@@ -178,8 +178,9 @@ export class LaneDrive {
     return best;
   }
 
-  /** Whether it may pull into `bay`: no other has taken it, and it is short of the vehicle ahead, so it would not have to go through that one to reach it. */
+  /** Whether it may pull into `bay`: it can stop in it, no other has taken it, and it is short of the vehicle ahead, so it would not have to go through that one to reach it. */
   canUse(bay: Bay): boolean {
+    if (this.speed ** 2 / 10 > (bay.s - this.s) * this.dir) return false; // braking at 5 m/s2, as `update` does, it would run on past the bay's middle
     if (this.all.some((o) => o !== this && o.bay === bay && !o.arrived)) return false;
     const lead = this.leader();
     return !lead || (lead.s - bay.s) * this.dir > this.p.followGap;

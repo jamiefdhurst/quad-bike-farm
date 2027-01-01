@@ -21,7 +21,7 @@ export interface Kept { from: number; to: number; a: number; b: number }
 /** A flat piece of a repair: three or four corners [m along, m across], each with its shade. `fresh` if it is newer stone, whose texture is its own. */
 export interface RepairCell { at: Array<[number, number]>; shade: Shade[]; fresh: boolean }
 
-export type RepairKind = 'trench' | 'crossing' | 'patch' | 'crack' | 'edge';
+export type RepairKind = 'trench' | 'crossing' | 'patch' | 'crack' | 'edge' | 'turf';
 
 /** One repair: what it is, its cells, and the rectangle it lies in. */
 export interface Repair extends Kept { kind: RepairKind; cells: RepairCell[] }
@@ -29,20 +29,23 @@ export interface Repair extends Kept { kind: RepairKind; cells: RepairCell[] }
 /** What a road is made of along its length: see `wearOf`. */
 export interface RoadWear { cols: number; repairs: Repair[]; tone(s: number, across: number): Shade }
 
-/** How each road wears: repairs and worn edges to every 100 m, the share of each kind, how strong its tracks are, and the points across its mesh (roadMesh.ts). */
-interface WearKind { cols: number; repairs: number; edges: number; kinds: Partial<Record<RepairKind, number>>; tracks: readonly number[]; track: number; edgeDeep: number; seam: number }
+/** How each road wears: repairs and worn edges to every 100 m, the share of each metre of its edges with turf grown in over it, the share of each kind, how strong its tracks are, and the points across its mesh (roadMesh.ts). */
+interface WearKind { cols: number; repairs: number; edges: number; kinds: Partial<Record<RepairKind, number>>; tracks: readonly number[]; track: number; edgeDeep: number; seam: number; turf: number }
 
 export const ROAD_WEAR: Record<string, WearKind> = {
   // A single track nobody has laid afresh in years: patched, cracked and eaten at its edges. Its one pair of wheel tracks is half way out.
-  backLane: { cols: 5, repairs: 5, edges: 6, kinds: { patch: 4, crack: 3, crossing: 2, trench: 1.5 }, tracks: [0.8], track: 0.25, edgeDeep: 0.34, seam: 0.05 },
-  lane: { cols: 5, repairs: 3.4, edges: 3, kinds: { patch: 2, crack: 3, crossing: 1.5, trench: 2 }, tracks: [1.3], track: 0.19, edgeDeep: 0.24, seam: 0.05 },
+  backLane: { cols: 5, repairs: 5, edges: 6, kinds: { patch: 4, crack: 3, crossing: 2, trench: 1.5 }, tracks: [0.8], track: 0.25, edgeDeep: 0.34, seam: 0.05, turf: 0.65 },
+  lane: { cols: 5, repairs: 3.4, edges: 3, kinds: { patch: 2, crack: 3, crossing: 1.5, trench: 2 }, tracks: [1.3], track: 0.19, edgeDeep: 0.24, seam: 0.05, turf: 0.4 },
   // Two lanes, each with a pair of tracks, and kept up: long trenches and sealed cracks rather than potholes, and next to nothing off its edges.
-  aRoad: { cols: 9, repairs: 3, edges: 0, kinds: { crack: 4, trench: 2.5, crossing: 1.5, patch: 1 }, tracks: [0.95, 2.7], track: 0.17, edgeDeep: 0, seam: 0.06 },
+  aRoad: { cols: 7, repairs: 3, edges: 0, kinds: { crack: 4, trench: 2.5, crossing: 1.5, patch: 1 }, tracks: [0.95, 2.7], track: 0.17, edgeDeep: 0, seam: 0.06, turf: 0 },
 };
 
 /** Bitumen, and the soil and dead grass washed in over an eaten edge, over the tarmac's own tone. */
 const TAR: Shade = [0.36, 0.36, 0.37];
 const SOIL: Shade = [1.7, 1.5, 1.02];
+/** The verge's turf where it has grown in over the tarmac's edge, and its thin inner edge. */
+const TURF: Shade = [2.2, 3.1, 1];
+const THATCH: Shade = [1.6, 1.75, 0.95];
 const PLAIN: Shade = [1, 1, 1];
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -115,7 +118,7 @@ function patch(random: Random, seam: number): { long: number, wide: number, cell
   const [hl, hw] = [0.28 + random() * 0.5, 0.24 + random() * 0.3];
   const square = 2.4 + random() * 3;
   const turn = (random() - 0.5) * 0.5;
-  const n = 14;
+  const n = 16;
   const bumps = [random() * 6, random() * 6];
   const ring = (k: number): Array<[number, number]> => Array.from({ length: n }, (_, i) => {
     const t = (i / n) * Math.PI * 2;
@@ -164,7 +167,7 @@ function crack(random: Random, wide: number): { long: number, wide: number, cell
 /** An edge eaten away: ragged bites in from the tarmac's edge (0 across, in to less), soil and grit washed into them, fading out into the sound tarmac. */
 function eaten(random: Random, deep: number): { long: number, wide: number, cells: RepairCell[] } {
   const long = 1.6 + random() * 5.5;
-  const rows = rowsOf(long, 0.4);
+  const rows = rowsOf(long, 0.55);
   const swell = random() * 6;
   const cells: RepairCell[] = [];
   let last: { u: number, inner: number, soil: Shade } | null = null;
@@ -176,7 +179,7 @@ function eaten(random: Random, deep: number): { long: number, wide: number, cell
     if (last) {
       const [a, b] = [last, p];
       cells.push(
-        { at: [[a.u, 0], [b.u, 0], [b.u, -b.inner * 0.62], [a.u, -a.inner * 0.62]], shade: [a.soil, b.soil, times(b.soil, 0.86), times(a.soil, 0.86)], fresh: false },
+        { at: [[a.u, 0], [b.u, 0], [b.u, -b.inner * 0.62], [a.u, -a.inner * 0.62]], shade: [TURF, TURF, times(b.soil, 0.86), times(a.soil, 0.86)], fresh: false },
         { at: [[a.u, -a.inner * 0.62], [b.u, -b.inner * 0.62], [b.u, -b.inner], [a.u, -a.inner]], shade: [times(a.soil, 0.86), times(b.soil, 0.86), PLAIN, PLAIN], fresh: false },
       );
     }
@@ -190,6 +193,27 @@ function eaten(random: Random, deep: number): { long: number, wide: number, cell
 const APART = 2; // m along the road between one repair in it and the next, so they don't lie in pairs
 const CLEAR = 0.15; // m between one repair and the next, or anything kept clear of
 const overlaps = (a: Kept, b: Kept, by = CLEAR): boolean => a.from < b.to + by && a.to > b.from - by && a.a < b.b + by && a.b > b.a - by;
+
+/**
+ * The verge's turf grown in over both edges of the tarmac, so the edge is no ruled line: a ragged tongue of it in `share` of the metres, none longer than the metre of the
+ * road's mesh it is on (so it is cut into few pieces), and none over `laid` or anything kept.
+ */
+export function dealTurf(random: Random, share: number, { halfWidth, length, kept }: Pick<RepairDeal, 'halfWidth' | 'length' | 'kept'>, laid: readonly Kept[]): Repair[] {
+  const out: Repair[] = [];
+  const all = [...kept, ...laid];
+  for (const side of [-1, 1]) for (let m = 1; m + 2 < length; m++) {
+    const [there, a, b, lean, skew, deep, more] = Array.from({ length: 7 }, () => random());
+    if (there > share) continue;
+    const [u, v] = [m + 0.02 + a * 0.2, m + 0.98 - b * 0.25];
+    const inner = 0.035 + deep * deep * 0.13;
+    const near = { from: u, to: v, a: side > 0 ? halfWidth - 0.17 : -halfWidth, b: side > 0 ? halfWidth : 0.17 - halfWidth };
+    if (all.some((k) => overlaps(near, k, 0.02))) continue;
+    const at = ([s, o]: [number, number]): [number, number] => [s, side * o];
+    const [p, q]: Array<[number, number]> = [[u + (v - u) * (0.1 + lean * 0.3), halfWidth - inner], [v - (v - u) * (0.1 + skew * 0.3), halfWidth - inner * (0.7 + 0.3 * more)]];
+    out.push({ ...near, kind: 'turf', cells: [{ at: [at([u, halfWidth]), at([v, halfWidth]), at(q), at(p)], shade: [TURF, TURF, THATCH, THATCH], fresh: false }] });
+  }
+  return out;
+}
 
 /** One kind, by its share of them. */
 function pick(random: Random, kinds: Partial<Record<RepairKind, number>>): RepairKind {
@@ -245,7 +269,7 @@ export function keptClear(net: Pick<RoadNetwork, 'roads'>, road: Road, layBy: La
   const out: Kept[] = [];
   for (const end of [0, road.length]) out.push({ from: end - 14, to: end + 14, ...whole });
   for (const m of junctionMouths(net, road)) out.push({ from: m.from - 2, to: m.to + 2, ...whole });
-  for (const r of net.roads) for (const f of r.draw === 'ground' && r.junctions.some((j) => j.onto === road.id) ? r.fillets : []) out.push({ from: alongOf(road, f.x, f.z) - 7, to: alongOf(road, f.x, f.z) + 7, ...whole });
+  for (const r of net.roads) for (const f of r.draw === 'ground' && r.junctions.some((j) => j.onto === road.id) ? r.fillets : []) out.push({ from: alongOf(road, f.x, f.z) - f.r - 2, to: alongOf(road, f.x, f.z) + f.r + 2, ...whole }); // as far as its corners' curves go: the edge is patched across them
   if (road.markings.centre === 'dashed') out.push({ from: 0, to: road.length, a: -0.1, b: 0.1 }); // its line, and the cat's eyes down it
   if (road.markings.edge) for (const side of [-1, 1]) out.push({ from: 0, to: road.length, ...offsetOf(side, half - 0.34, half + 0.1) });
   if (layBy) out.push({ from: layBy.s - layBy.length / 2 - 1, to: layBy.s + layBy.length / 2 + 1, ...offsetOf(layBy.side, half - 0.4, half + layBy.width) });
@@ -335,7 +359,9 @@ export function wearOf(net: Pick<RoadNetwork, 'roads' | 'road' | 'pointsAlong'>,
     return f ? mix(line(P[i].s), line(P[i + 1].s), f) : line(P[i].s); // as the mesh shows it between its points, so what laps it is the same
   };
   const worn = (s: number): number => Math.max(row(s).bend, row(s).climb);
-  return { cols: kind.cols, tone, repairs: dealRepairs(streamFor(`roadRepairs:${id}`), kind, { halfWidth: half, length: road.length, kept: keptClear(net, road, layBy), turns, worn }) };
+  const deal = { halfWidth: half, length: road.length, kept: keptClear(net, road, layBy), turns, worn };
+  const repairs = dealRepairs(streamFor(`roadRepairs:${id}`), kind, deal);
+  return { cols: kind.cols, tone, repairs: [...repairs, ...dealTurf(streamFor(`roadTurf:${id}`), kind.turf, deal, repairs)] };
 }
 
 /** Where other roads open onto it, m along it: [from, to] of each mouth. */
@@ -343,7 +369,8 @@ function keptMouths(net: Pick<RoadNetwork, 'roads'>, road: Road): Array<[number,
   const meshed = junctionMouths(net, road).map((m): [number, number] => [m.from, m.to]);
   const painted = net.roads.filter((r) => r.draw === 'ground' && r.junctions.some((j) => j.onto === road.id) && !mouthsOf(r).length && r.fillets.length).map((r): [number, number] => {
     const ss = r.fillets.map((f) => alongOf(road, f.x, f.z));
-    return [Math.min(...ss) - 3, Math.max(...ss) + 3];
+    const r0 = Math.max(...r.fillets.map((f) => f.r));
+    return [Math.min(...ss) - r0, Math.max(...ss) + r0];
   });
   return [...meshed, ...painted];
 }
