@@ -38,6 +38,7 @@ const NOT_MODELS = {
   'world/siteCabinAircon.ts: buildAircon': 'the Old Pit cabin\'s air-conditioning unit, made inside buildCabin ("siteCabin") (#1593)',
   'world/barnWide.ts: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
   'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.ts boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
+  'world/riverBanks.ts: buildRiverBanks': 'earth and turf laid over the river\'s steep banks as a strip, as the brook\'s edge is; no model of its own (its look is tests/riverBanks.test.js and the shots) (#563)',
   'world/brookEdge.ts: buildBrookEdge': 'wet mud laid over the ground at the brook\'s edge as a strip, like the road; no model of its own (its look is tests/riverPlaces.test.js and the shots) (#1535)',
   'world/roadMesh.ts: buildRoadMesh': 'a road laid over the ground as a strip, the lane and the village street; no model of its own (its look is tests/roadMesh.test.js)',
   'world/props.ts: buildPublicLane': 'the lane, the A-road and the street\'s end laid over the ground by buildRoadMesh; no model of its own (its look is tests/roadWear.test.js and the shots) (#1758)',

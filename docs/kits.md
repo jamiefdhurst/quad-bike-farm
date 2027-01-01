@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 9 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`, `crackWillowModel`, `pollardModel`.
 
-72 kit modules, 371 pieces.
+72 kit modules, 372 pieces.
 
 ## Kits by thing
 
@@ -150,8 +150,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `cattleGridPieces` | A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH | size, random |  |  | 9 | 2,412 | 1 | 1 |
 | `pitMaterial` | A cattle grid pit's leaves, coloured in their vertices | nothing |  |  | 1 | 288 | 1 | 1 |
 | `buildDrainGrate` | A road drain let into the road: iron bars in a frame, in a ring of newer tarmac over its well, with silt, leaves, a twig and grit | { id, surface, ground, verge, down } |  |  | 5 | 1,950 | 3 | 2 |
-| `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, the tracks alone, or wet mud | kind | ramp, bank, ruts, wet |  | 1 | 2 | 1 | 0 |
+| `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, the tracks alone, or wet mud | kind | ramp, bank, ruts, wet, cut |  | 1 | 2 | 1 | 0 |
 | `wetEarthMaterial` | Wet mud for the water's edge, darkened and faded into the ground by its vertices, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
+| `cutBankMaterial` | A river's cut bank, wet at the foot with the turf hanging over it, cut out along its lip, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
 | `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse's lawns are it | across, tile, size |  |  | 1 | 288 | 1 | 2 |
 | `yellowMarkingMaterial` | The yellow of a road's markings, one shared material (the bus stops' boxes) | nothing |  |  | 1 | 288 | 1 | 2 |
@@ -370,8 +371,8 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `waterMaterial` | Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it | { map, shaded, still } |  |  | 1 | 288 | 1 | 2 |
-| `foamMaterial` | The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen | map |  |  | 1 | 288 | 1 | 1 |
+| `waterMaterial` | Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it | { map, shaded, still } |  |  | 1 | 24 | 1 | 3 |
+| `foamMaterial` | The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen | map |  |  | 1 | 24 | 1 | 1 |
 
 ### Worn steel
 

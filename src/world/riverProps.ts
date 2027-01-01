@@ -18,6 +18,7 @@ import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
+import { buildRiverBanks } from './riverBanks.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { snowPlant } from './snowCoat.ts';
 import { AUTUMN_TINTS, WINTER_TINTS } from './autumn.ts';
@@ -263,6 +264,8 @@ function buildRiversideCover(
   });
   if (heights.brook) for (const bar of buildRiverBars(heights.brook, (x, z) => heights.heightAt(x, z))) scene.add(drawDistance.add(bar, 'roughDistance'));
   if (heights.brook?.bridge) scene.add(drawDistance.add(buildBrookEdge(heights.brook, (x, z) => heights.heightAt(x, z), layout.publicLane.x), 'roughDistance')); // the water's edge by the lane's bridge (#1535)
+  const river = heights.brook;
+  if (river?.banks) scene.add(drawDistance.add(buildRiverBanks(river, ground, (x) => heights.heightAt(x, river.zAt(x)) + river.waterDepthAt(x)), 'roughDistance')); // its cut banks (#563)
   // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {
     const { points, gaps } = places.fence;

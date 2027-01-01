@@ -9,6 +9,7 @@ import { streamFor } from '../src/world/propStreams.ts';
 import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
 import { buildARoadProps } from '../src/world/aRoadProps.ts';
 import { buildMoorProps } from '../src/world/moorProps.ts';
+import { WATER_ORDER } from '../src/world/kits/water.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
@@ -286,6 +287,14 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
     const now = built(name);
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+
+  it("fills the Moor's spring with the farm's one water, in the water's own place among what is see-through (#563)", () => {
+    const pools = [];
+    built('buildMoorProps', (scene) => scene.traverse((o) => { if (o.isMesh && o.geometry.getAttribute('water')) pools.push(o); }));
+    expect(pools).toHaveLength(1);
+    expect(pools[0].renderOrder).toBe(WATER_ORDER.water);
+    expect(pools[0].material.customProgramCacheKey()).toBe('water');
   });
 });
 
