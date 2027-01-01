@@ -15,17 +15,16 @@ import { weedModel, weedModels, weedMaterial } from './kits/nature.ts';
 import { skipDraws } from './propStreams.ts';
 import { instanceModel, modelBounds, enableShadows } from './assets.ts';
 import { matrixAt, buildPond } from './hillProps.ts';
-import { barkTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { quarryPlants } from './quarry.ts';
 import { Parts } from './parts.ts';
 import { rustTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
-import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.ts';
-import { farKitTree, farTree, farSprayTree } from './treeFar.ts';
-import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, sprayTexture, plantMaterial as leafCardMaterial } from './woodPlants.ts';
+import { hawthornShapeAt, pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
+import { HAWTHORN_SHAPES, hawthornModel, ashStandardModel, farCrownTree, deadTreeGeometry } from './landmarkProps.ts';
+import { farTree, farSprayTree, growCards } from './treeFar.ts';
+import { gorseTexture, gorseBushGeometry, brambleSprayTexture, brambleBushGeometry, hawthornTexture, plantMaterial as leafCardMaterial } from './woodPlants.ts';
 import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -53,7 +52,7 @@ import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
 import type { BuildContext } from './buildContext.ts';
@@ -97,7 +96,7 @@ export function buildQuarry(c: BuildContext): THREE.Group {
   // yard or the village pays nothing for it.
   const site = new THREE.Group();
   site.name = 'quarrySite';
-  const kit = pitKit();
+  const kit = pitKit(c.autumn ? 'autumn' : c.winter ? 'winter' : null);
   buildScrub(c, quarry, plants, site, kit);
   buildBoulders(c, quarry, plants, site);
   const relics = buildSite(c, quarry, site);
@@ -112,24 +111,41 @@ export function buildQuarry(c: BuildContext): THREE.Group {
   return site;
 }
 
-/** The pit's own plant models and materials (#1004), made once a build from their own stream: the field's hawthorn, gorse, bramble and birch. */
-function pitKit(): {
-  hawthorn: THREE.Group, ash: THREE.Group, gorse: { geo: THREE.BufferGeometry, mat: THREE.Material }, bramble: { geo: THREE.BufferGeometry, mat: THREE.Material }, birch: THREE.Group,
+/** What the hawthorns' leaves are multiplied by as they turn, yellow-brown in autumn and dulled in winter as the farm's hedges are (autumn.ts). */
+const HAWTHORN_TINTS = { autumn: [1.7, 1.05, 0.45], winter: [0.7, 0.62, 0.45] } as const;
+
+/**
+ * The pit's own plant models and materials (#1004), made once a build: the field's hawthorns in each of their shapes and its ash standard (#1569), and the gorse,
+ * bramble and birch, each from a stream of its own, so one built again leaves the rest as they were. `season` turns the hawthorns' leaves, and hangs haws on them in autumn.
+ */
+export function pitKit(season: 'autumn' | 'winter' | null = null): {
+  hawthorns: THREE.Group[], ash: THREE.Group, gorse: { geo: THREE.BufferGeometry, mat: THREE.Material }, bramble: { geo: THREE.BufferGeometry, mat: THREE.Material }, birch: THREE.Group,
 } {
-  const random = streamFor('pitKit');
-  const sprays = leafCardMaterial(sprayTexture(random));
+  const thorn = streamFor('pitHawthorns');
+  // Lit from either side by its crown's own shape, as every plant here is: a card's back was lit as if it faced the ground, and came out black.
+  const twigs = litFromAbove(leafCardMaterial(hawthornTexture(streamFor('pitHawthornTwigs'), { haws: season === 'autumn' })));
   return {
-    hawthorn: hawthornModel(random, sprays, { height: 5 }),
-    ash: ashStandardModel(random, barkTexture(random, 'ash'), sprays),
-    gorse: { geo: gorseBushGeometry(random), mat: leafCardMaterial(gorseTexture(random)) },
-    bramble: { geo: brambleGeometry(random), mat: snowPlant(leafCardMaterial(brambleLeafTexture(random))) },
-    birch: birchScrubModel(random),
+    hawthorns: HAWTHORN_SHAPES.map((_, shape) => hawthornModel(thorn, twigs, { shape, leaf: season ? HAWTHORN_TINTS[season] : undefined })),
+    ash: ashStandardModel(streamFor('pitAsh')),
+    gorse: { geo: gorseBushGeometry(streamFor('pitGorse')), mat: snowPlant(litFromAbove(leafCardMaterial(gorseTexture(streamFor('pitGorseSprays'))))) },
+    bramble: { geo: brambleBushGeometry(streamFor('pitBramble')), mat: snowPlant(litFromAbove(leafCardMaterial(brambleSprayTexture(streamFor('pitBrambleSprays'))))) },
+    birch: birchScrubModel(streamFor('pitBirch')),
   };
 }
 
-/** A birch of the scrub (#1004): the plant kit's young birch (kits/nature.ts `birchModel`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
+/** How tall the scrub's birch is grown before it is brought to a metre: about what the field's are, so its stem is as thick as theirs should be. */
+const BIRCH_GROWN = 3.6;
+/** The triangles of that birch's stem: five stretches of seven sides. */
+const BIRCH_STEM_TRIANGLES = 70;
+
+/** A birch of the scrub (#1004): the plant kit's birch (kits/nature.ts `birchModel`), the slender `mature` one whose twigs hang (#1569), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random: () => number): THREE.Group {
-  const mesh = new THREE.Mesh(birchModel(random, { height: 1, branches: 5 }), plantMaterial());
+  const geo = birchModel(random, { height: BIRCH_GROWN, mature: true });
+  // Its leaves were sized for a wood's birch of twelve metres and hung as scraps on one of three, so each spray is grown about its middle; and its stem, the
+  // first triangles of it, is kept whole far off (kits/nature.ts `farTreeModel`).
+  growCards(geo, Number(geo.userData.solid), Number(geo.userData.spray), 1.75);
+  geo.userData.trunk = BIRCH_STEM_TRIANGLES;
+  const mesh = new THREE.Mesh(geo.scale(1 / BIRCH_GROWN, 1 / BIRCH_GROWN, 1 / BIRCH_GROWN), snowPlant(litFromAbove(plantMaterial())));
   mesh.name = 'birchScrub';
   const group = new THREE.Group();
   group.name = 'birch';
@@ -291,11 +307,12 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
   const { models, heights, physics, RAPIER, anchors } = c;
   const random = streamFor('pitScrub');
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
-  const lists: Record<'hawthorn' | 'gorse' | 'bramble' | 'birch', THREE.Matrix4[]> = { hawthorn: [], gorse: [], bramble: [], birch: [] };
+  const lists: Record<'gorse' | 'bramble' | 'birch', THREE.Matrix4[]> = { gorse: [], bramble: [], birch: [] };
+  const thorns = kit.hawthorns.map((): THREE.Matrix4[] => []);
   for (const [x, z, s, kind] of plants.bushes) {
     const yaw = random() * TAU;
     const v = random();
-    if (kind === 'hawthorn') lists.hawthorn.push(matrixAt(x, ground(x, z) - 0.15, z, yaw, (0.5 + s * 0.35) * (0.9 + v * 0.2)));
+    if (kind === 'hawthorn') thorns[hawthornShapeAt(x, z, thorns.length)]?.push(matrixAt(x, ground(x, z) - 0.15, z, yaw, (0.5 + s * 0.35) * (0.9 + v * 0.2)));
     else if (kind === 'gorse') {
       const g = 0.75 + s * 0.35; // 1 to 1.5 m across
       lists.gorse.push(matrixAt(x, ground(x, z) - 0.06, z, yaw, g * (0.9 + v * 0.3), g * (0.85 + random() * 0.3), g * (0.9 + random() * 0.3)));
@@ -329,7 +346,7 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
     if (!(far instanceof THREE.Object3D)) throw new TypeError('A far model that is not a model');
     return far;
   };
-  const sets: Array<[THREE.Object3D, THREE.Object3D, THREE.Matrix4[], boolean]> = [[kit.hawthorn, farOf(kit.hawthorn, farSprayTree), lists.hawthorn, true], [kit.birch, farOf(kit.birch, farKitTree), lists.birch, false]];
+  const sets: Array<[THREE.Object3D, THREE.Object3D, THREE.Matrix4[], boolean]> = [...kit.hawthorns.map((h, i): [THREE.Object3D, THREE.Object3D, THREE.Matrix4[], boolean] => [h, farOf(h, farSprayTree), thorns[i] ?? [], true]), [kit.birch, farOf(kit.birch, farCrownTree), lists.birch, false]];
   if (models.treeA?.scene && plants.trees.length) {
     const nearA = models.treeA.scene;
     const farA = farOf(nearA, farTree);
@@ -549,11 +566,11 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
     }
   }
 
-  // Dead trees leaning at the rim (#1004: rebuilt from the tree kit, landmarkProps.ts `deadTreeGeometry`): a bleached trunk forking into bare limbs,
-  // some snapped, a flared foot with roots, a fallen limb by it. Where each stands, how it leans, how tall and its turn are drawn as they were.
+  // Dead trees leaning at the rim (#1004, built again in #1569: landmarkProps.ts `deadTreeGeometry`): a bleached trunk losing its bark, three tiers of
+  // bare limbs, ivy at its foot and a fallen limb by it, each from a stream of their own. Where each stands, how it leans, how tall and its turn are drawn as they were.
   {
-    const shape = streamFor('pitDeadTrees');
-    const bark = new THREE.MeshStandardMaterial({ map: barkTexture(shape, 'elm'), color: 0xcfc8bc, roughness: 1 });
+    const shape = streamFor('pitDeadTreeShapes');
+    const bark = litFromAbove(plantMaterial()); // the plants' atlas, wood, bark and ivy together
     const spots = deal.deadTrees;
     const trees = new Parts();
     for (const p of spots) {
@@ -775,12 +792,12 @@ function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnT
   const { layout, fields, heights, physics, RAPIER, anchors, scatter, models } = c;
   if (!scatter) return [];
   const line = pitTreeLine(quarry, layout.boundaries, fields.kinds);
-  const haw: THREE.Matrix4[] = [];
+  const haws = kit.hawthorns.map((): THREE.Matrix4[] => []);
   const ash: THREE.Matrix4[] = [];
   const oaks: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   for (const t of line) {
     const y = heights.heightAt(t.x, t.z);
-    if (t.kind === 'hawthorn') haw.push(matrixAt(t.x, y - 0.15, t.z, t.yaw, t.s));
+    if (t.kind === 'hawthorn') haws[hawthornShapeAt(t.x, t.z, haws.length)]?.push(matrixAt(t.x, y - 0.15, t.z, t.yaw, t.s));
     else if (t.kind === 'ash') ash.push(matrixAt(t.x, y - 0.1, t.z, t.yaw, t.s));
     else oaks[0].push(matrixAt(t.x, y - 0.15, t.z, t.yaw, t.s * 1.1)); // one oak model, so the line's tiles hold one more batch, not two, from across the farm
     if (t.kind === 'hawthorn') continue;
@@ -788,8 +805,8 @@ function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnT
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5, r).setTranslation(t.x, y + 2.5, t.z));
     anchors.push({ x: t.x, y, z: t.z, r });
   }
-  scatter.add(kit.hawthorn, haw, { far: farSprayTree });
-  scatter.add(kit.ash, ash, { far: farTree });
+  haws.forEach((list, i) => { const h = kit.hawthorns[i]; if (h) scatter.add(h, list, { far: farSprayTree }); });
+  scatter.add(kit.ash, ash, { far: farCrownTree });
   scatter.oaks(models, oaks);
   return line;
 }
