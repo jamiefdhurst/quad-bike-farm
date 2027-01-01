@@ -371,7 +371,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `waterMaterial` | Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it | { map, shaded, still } |  |  | 1 | 288 | 1 | 2 |
-| `foamMaterial` | White water over a riffle, from a picture of its flecks: more of it shows the lower it is seen | map |  |  | 1 | 288 | 1 | 1 |
+| `foamMaterial` | The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen | map |  |  | 1 | 288 | 1 | 1 |
 
 ### Worn steel
 

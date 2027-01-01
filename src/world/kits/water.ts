@@ -144,7 +144,7 @@ export function waterMaterial({ map = null, shaded = false, still = false }: { m
 }
 
 /**
- * The white water over a riffle, drawn on the water from `map`'s flecks. From far off or low down its flecks run together into a thin haze the sky in the water
+ * The broken water over a riffle, drawn on the water from `map`'s flecks. From far off or low down its flecks run together into a thin haze the sky in the water
  * drowned, where real broken water shows its crests, so the lower it is seen the more of it shows (#563).
  */
 export function foamMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
@@ -182,6 +182,6 @@ export const KIT: Kit = {
   },
   pieces: [
     { name: 'waterMaterial', about: 'Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it', takes: '{ map, shaded, still }', sample: () => materialBall(waterMaterial({ still: true })) },
-    { name: 'foamMaterial', about: 'White water over a riffle, from a picture of its flecks: more of it shows the lower it is seen', takes: 'map', sample: () => materialBall(foamMaterial(rippleTexture())) },
+    { name: 'foamMaterial', about: 'The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen', takes: 'map', sample: () => materialBall(foamMaterial(rippleTexture())) },
   ],
 };
