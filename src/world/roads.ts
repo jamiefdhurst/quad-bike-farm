@@ -83,7 +83,7 @@ export interface RoadDef {
   lineWidth?: number; // m across that line
   eyes?: number; // m between the cat's eyes down the middle (the A-road)
   lift?: number;
-  bellmouth?: { width: number; length: number; radius?: number } | null;
+  bellmouth?: { width: number; length: number; radius?: number; fit?: number } | null;
   hairpins?: number[][];
   ford?: { at: number[]; reach: number } | null;
   texture?: { patches?: number; bands?: number; crumble?: number } | null; // how its own tarmac is drawn (roadMesh.ts `roadTexture`)
@@ -107,6 +107,7 @@ export interface Road extends Omit<RoadDef, 'pavement' | 'pads' | 'fillets' | 'm
   segs: RoadSeg[];
   bays: PassingBay[];
   mouth?: RoadMouth | null; // where it stops at the edge of the road it meets, for a bellmouth with a radius
+  farMouth?: RoadMouth | null; // and the same at its other end, for a road that joins another at both (Back Lane, #1756)
   gateAt: Array<{ s: number; side: number }>;
   bounds: Bounds;
   mark: Int32Array;
@@ -546,10 +547,9 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     return r;
   };
 
-  /** A road's mouth onto the one it meets, for a bellmouth with a `radius` (roadMouth.ts); null for any other. */
-  function mouthOnto(r: Road): RoadMouth | null {
+  /** A road's mouth onto the one it meets at junction `j`, for a bellmouth with a `radius` (roadMouth.ts); null for any other. */
+  function mouthOnto(r: Road, j: RoadJunction | undefined): RoadMouth | null {
     const radius = r.bellmouth?.radius;
-    const j = r.junctions[0];
     if (!radius || !j) return null;
     const main = got(j.onto);
     const end = r.samples[j.end === 'start' ? 0 : r.samples.length - 1];
@@ -559,7 +559,8 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     const mid = pointAt(main, s);
     const short = ((end.x - mid.x) * mid.tz - (end.z - mid.z) * mid.tx) / (end.tx * mid.tz - end.tz * mid.tx);
     const at = { x: end.x - end.tx * short, z: end.z - end.tz * short };
-    return mouthOf(at, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, edge: main.lift ?? 0.07, halfWidth: r.halfWidth, radius });
+    const fit = r.bellmouth?.fit ?? 7; // m each way that the curve of the main road's edge is taken from
+    return mouthOf(at, pointAt(main, s - fit), pointAt(main, s + fit), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, edge: main.lift ?? 0.07, halfWidth: r.halfWidth, radius });
   }
 
   /** Single-track passing places: [{ s, x, z, tx, tz, side, length, bay }], alternating sides and clear of the ends and junctions. */
@@ -581,14 +582,16 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     const places = passingPlaces(r);
     for (const p of places) r.bays.push(p);
     indexAids(r);
-    r.mouth = mouthOnto(r);
+    r.mouth = mouthOnto(r, r.junctions[0]);
+    r.farMouth = mouthOnto(r, r.junctions[1]);
   }
 
   /** 0..1 how much of (x, z) is hard standing from road `r`, of any surface: carriageway, pavements, pads and passing bays, with a soft edge. */
   function coverOf(r: Road, x: number, z: number): number {
     const b = r.bounds;
     // A mouth's rounded corners are its tarmac too (#1531), and reach past the road's own bounds.
-    let t = r.mouth ? 1 - smoothstep(-EDGE, EDGE, mouthOver(r.mouth, x, z)) : 0;
+    let t = 0;
+    for (const m of mouthsOf(r)) t = Math.max(t, 1 - smoothstep(-EDGE, EDGE, mouthOver(m, x, z)));
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return t;
     const hard = r.mouth && besideKerb(r.mouth, x, z) ? r.halfWidth : r.hard; // no pavement there yet, only the kerb and the verge behind it (#2299)
     const n = nearestOn(r, x, z, null, hard + EDGE);
@@ -883,7 +886,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     for (const r of roads) {
       if (r.draw !== 'mesh') continue;
       const bell = r.bellmouth;
-      const mouth = r.mouth ?? null;
+      const mouth = mouthNear(r, x, z);
       const wide = r.halfWidth + reach + Math.max(r.passing ? r.passing.bay : 0, bell ? bell.width : 0, mouth ? mouth.radius : 0);
       const b = r.bounds;
       if (x < b.minX - wide || x > b.maxX + wide || z < b.minZ - wide || z > b.maxZ + wide) continue;
@@ -926,9 +929,9 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       if (r.surface !== surface) continue;
       const g = r.grid;
       const reach = r.hard + EDGE + (r.passing ? r.passing.bay : 0);
-      if (r.mouth) {
-        const w = r.mouth.half + r.mouth.halfWidth + 2 * r.mouth.radius;
-        out.push({ minX: r.mouth.x - w, maxX: r.mouth.x + w, minZ: r.mouth.z - w, maxZ: r.mouth.z + w });
+      for (const m of mouthsOf(r)) {
+        const w = m.half + m.halfWidth + 2 * m.radius;
+        out.push({ minX: m.x - w, maxX: m.x + w, minZ: m.z - w, maxZ: m.z + w });
       }
       for (let cz = 0; cz < g.nz; cz++) {
         for (let cx = 0; cx < g.nx; cx++) {
@@ -961,6 +964,22 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
   }
 
   return { roads, road, onRoad, tarmacAt, hardBoxes, stoneAt, grassTrackAt, trackAt, surfaceAt, nearest, onCarriageway, pointsAlong, lanePath, passingPlaces: (id: string): PassingBay[] => got(id).bays, levelAt, ditchAt, cuttings, boundsOf, drawnLiftAt, drawnBoxes, placeOn: (id: string, x: number, z: number, reach = Infinity): RoadHit | null => { const r = byId.get(id); return r ? nearestOn(r, x, z, null, reach) : null; }, pointAt: (id: string, s: number): RoadPoint => pointAt(got(id), s) };
+}
+
+/** A road's mouths, where it stops at the edge of another: none, one, or one at each end. */
+export function mouthsOf(r: Pick<Road, 'mouth' | 'farMouth'>): RoadMouth[] {
+  const out: RoadMouth[] = [];
+  if (r.mouth) out.push(r.mouth);
+  if (r.farMouth) out.push(r.farMouth);
+  return out;
+}
+
+const MOUTH_NEAR = 30; // m from a mouth that a road with two is laid by it: past there the edge it stops at says nothing of the road
+
+/** The mouth that says how (x, z) lies on a road: its one, or of two the nearer, where either is near. */
+function mouthNear(r: Pick<Road, 'mouth' | 'farMouth'>, x: number, z: number): RoadMouth | null {
+  if (!r.farMouth) return r.mouth ?? null;
+  return mouthsOf(r).find((m) => Math.hypot(x - m.x, z - m.z) < MOUTH_NEAR) ?? null;
 }
 
 /**

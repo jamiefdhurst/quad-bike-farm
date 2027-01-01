@@ -146,10 +146,10 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `gravelEnd` | The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge (shown here) | { from, to, step, clear, chips, at, sunk, heightAt }, random |  |  | 1 | 1,200 | 1 | 1 |
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `slurrySpillTexture` | Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out | random |  |  | 1 | 2 | 1 | 1 |
-| `gratePieces` | A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x | kind | road, gully, trap |  | 11 | 132 | 1 | 3 |
+| `gratePieces` | A drain grate as pieces by role (frame, sump and bars, or kerb, sump and bars), lying flat with its slots across +x | kind | road, gully, trap |  | 96 | 1,914 | 1 | 3 |
 | `cattleGridPieces` | A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH | size, random |  |  | 9 | 2,412 | 1 | 1 |
 | `pitMaterial` | A cattle grid pit's leaves, coloured in their vertices | nothing |  |  | 1 | 288 | 1 | 1 |
-| `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 2 |
+| `buildDrainGrate` | A road drain let into the road: iron bars in a frame, in a ring of newer tarmac over its well, with silt, leaves, a twig and grit | { id, surface, ground, verge, down } |  |  | 5 | 1,950 | 3 | 2 |
 | `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, the tracks alone, or wet mud | kind | ramp, bank, ruts, wet |  | 1 | 2 | 1 | 0 |
 | `wetEarthMaterial` | Wet mud for the water's edge, darkened and faded into the ground by its vertices, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
@@ -192,25 +192,25 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 5 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 2 |
-| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 15 |
+| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 16 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 13 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 4 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 3 |
-| `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 7 |
+| `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 8 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a cotton grass head (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 8 | 1 | 1 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 5 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 6 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings | random, { folded } | lumpy, folded |  | 1 | 72 | 1 | 2 |
-| `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 6 |
+| `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 7 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |
-| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 6 |
-| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 4 |
+| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 7 |
+| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 3 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 3 |
 | `hedgeAshModel` | An ash standing in a hedge, about 15 m: a short trunk and a full domed crown of the lone ash's leaves | random, { height } |  | farTreeModel | 1 | 4,380 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
@@ -236,7 +236,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 74 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 76 |
 
 ### Stone
 
@@ -282,10 +282,10 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `plyTexture` | A whole sheet of weathered ply, one tile the sheet | random |  |  | 1 | 2 | 1 | 1 |
 | `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 3 |
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
-| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 3 |
+| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 4 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
 | `sawnTimber` | A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest | w, h, d, tile |  |  | 1 | 12 | 1 | 4 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 16 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 17 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `paintedDoorMaterial` | A working barn door's boards, faded green flaking to the wood and muddy at the foot, a leaf a page, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
@@ -380,7 +380,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 24 |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 5 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 27 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 28 |
 
 ### Link chain
 
@@ -423,7 +423,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 54 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 56 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 55 |
 

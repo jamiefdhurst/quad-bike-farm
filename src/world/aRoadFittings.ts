@@ -1,7 +1,7 @@
 // Where things stand along the A-road and at the lane's junctions (#687). Pure: no Three.js. The A-road runs south on the map, so its side 1 is east and
 // side -1 west (laneHedges.js `sidePoint`); a minor road meets it end to side at `mouth`, and everything here is placed from that, in game metres.
 
-import { pointAt, type RoadSample } from './roads.ts';
+import { mouthsOf, pointAt, type RoadSample } from './roads.ts';
 import { sAlong, outsideOf } from './laneSigns.ts';
 import { laneHedgeRuns } from './laneHedges.ts';
 import { advanceFace, flagFace, type Side, type SignFace } from './directionFaces.ts';
@@ -26,6 +26,7 @@ export interface FittingRoad {
   halfWidth: number;
   bellmouth?: Bell | null;
   mouth?: RoadMouth | null;
+  farMouth?: RoadMouth | null;
   number?: string; // what its signs call it (the A-road's)
   samples: RoadSample[];
   junctions?: Array<{ end: string; onto: string }> | null; // its own ends that meet another road (roads.js `RoadJunction`)
@@ -184,12 +185,14 @@ export function directionSignsOf(net: FittingNet, layout: Parameters<typeof aRoa
 /** Where the A-road's edge is patched across each side road's mouth (`buildRoadMesh`'s `mouths`): metres along it, to just past where the corners' kerbs come down to it, and the side it is on (1 for roadStrip's positive offsets). */
 export function junctionMouths(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'length'>): Array<{ from: number, to: number, side: number }> {
   return net.roads.flatMap((r) => {
-    const m = r.mouth;
-    if (!m || !r.junctions?.some((j) => j.onto === a.id)) return [];
-    const s = sAlong(a, m.x, m.z);
-    const p = pointAt(a, s);
-    const half = m.halfWidth + m.radius + 0.8; // past where each corner's kerb comes down to it, and the sliver of verge there
-    return [{ from: s - half, to: s + half, side: Math.sign(m.nx * -p.tz + m.nz * p.tx) }];
+    if (!r.junctions?.some((j) => j.onto === a.id)) return [];
+    return mouthsOf(r).map((m) => {
+      const on = sAlong(a, m.x, m.z);
+      const p = pointAt(a, on);
+      const s = on + m.lean * m.half * Math.sign(m.tx * p.tx + m.tz * p.tz); // where its middle crosses the edge, which is further along where the two aren't square
+      const half = m.halfWidth + m.radius + 0.8; // past where each corner's kerb comes down to it, and the sliver of verge there
+      return { from: s - half, to: s + half, side: Math.sign(m.nx * -p.tz + m.nz * p.tx) };
+    });
   });
 }
 

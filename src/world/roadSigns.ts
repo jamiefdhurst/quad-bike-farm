@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { giveWayLetters, GIVE_WAY_SIGN } from './giveWayFace.ts';
+import { GIVE_WAY_AHEAD, paintGiveWayAhead } from './giveWayAheadFace.ts';
 import type { ForecourtFace } from './garageCorner.ts';
 import { letterWords, NO_FOOTWAY_HIGH, NO_FOOTWAY_SIGN, plateLetters, TRIANGLE_FOOT, walkerOutlines, whiteTriangle } from './footwaySignFace.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
@@ -246,37 +247,6 @@ export function buildDepthGauge(random: Random, bed = 0.1): THREE.Group {
   block.name = 'gaugeFoot';
   block.position.y = -bed - 0.11; // its top 4 cm out of the bed
   g.add(block);
-  return g;
-}
-
-/**
- * A fingerpost: a white-painted timber post with a ball finial and one arm pointing along +x, "Public footpath" and the place on it. The arm is cut to a point
- * at its end and has a rim, and it is fixed to the post with a strap.
- */
-export function buildFingerpost(random: Random, lines: readonly string[] = ['Public footpath', 'Upper Thornby 1']): THREE.Group {
-  const g = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0xece9de, roughness: 0.9 });
-  const post = new THREE.Mesh(worldBox(0.13, 2.2, 0.13, 1), paint);
-  post.position.y = 0.9;
-  g.add(post);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), paint);
-  ball.position.y = 2.08;
-  g.add(ball);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.2, 0.035), new THREE.MeshStandardMaterial({ map: fingerpostTexture(lines), roughness: 0.8 }));
-  arm.position.set(0.42, 1.75, 0.09);
-  g.add(arm);
-  const point = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.12, 4), paint);
-  point.rotation.z = -Math.PI / 2;
-  point.rotation.x = Math.PI / 4;
-  point.scale.set(1, 1, 0.25);
-  point.position.set(0.88, 1.75, 0.09);
-  g.add(point);
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.03), steel);
-  strap.position.set(0.0, 1.75, 0.085);
-  g.add(strap);
-  const foot = new THREE.Mesh(worldBox(0.3, 0.1, 0.3, 1), new THREE.MeshStandardMaterial({ color: 0x9b9a94, roughness: 1 }));
-  foot.position.y = -0.1;
-  g.add(foot);
   return g;
 }
 
@@ -531,6 +501,30 @@ export function buildWarningSign(kind: WarningKind): THREE.Group {
   const face = warningPrints.get(kind) ?? signFace(warningTexture(kind));
   warningPrints.set(kind, face);
   return triangleSign(face, WARNING_TRIANGLE, warningPlate(kind), 1.4);
+}
+
+/** The give-way sign ahead of a line (giveWayAheadFace.ts), printed once for every one. */
+let giveWayAheadPrint: THREE.MeshStandardMaterial | null = null;
+export const giveWayAheadTexture = (): THREE.CanvasTexture => canvasTexture(1024, Math.round((1024 * GIVE_WAY_AHEAD.high) / GIVE_WAY_AHEAD.side), paintGiveWayAhead);
+
+/** "Give way, 100 yds" (#1756): the triangle point down over its plate, both cut from sheet and clipped to one post, whose top is behind the triangle's wide end. */
+export function buildGiveWayAheadSign(): THREE.Group {
+  giveWayAheadPrint ??= signFace(giveWayAheadTexture());
+  const { side, round, plate, foot: up, high } = GIVE_WAY_AHEAD;
+  const foot = 1.4;
+  const g = new THREE.Group();
+  const triangle = warningTriangleBoard(giveWayAheadPrint, side, round);
+  // Turned over about its middle, with its picture the upper part of the sign's the right way up.
+  triangle.geometry.rotateZ(Math.PI).translate(0, high - up, 0);
+  const uv = triangle.geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), (up + (1 - uv.getY(i)) * (high - up)) / high);
+  triangle.position.set(0, foot + up, BOARD_BACK);
+  const board = printedBoard(plateShape(plate.wide, plate.high, plate.round), giveWayAheadPrint, (x, y) => [(x + side / 2) / side, y / high]);
+  board.name = 'signPlate';
+  board.position.set(0, foot, BOARD_BACK);
+  g.add(...signPostParts(foot + high - 0.06), triangle, board);
+  for (const [y, long] of [[0.07, 0.56], [plate.high - 0.07, 0.56], [up + 0.25, 0.2], [high - 0.14, 0.44]]) g.add(...channelAndClip(foot + y, long));
+  return g;
 }
 
 /** The cattle grid warning (#1472): the triangle alone. The Moor's grids' and the drive's. */

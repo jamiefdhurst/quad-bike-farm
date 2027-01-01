@@ -50,7 +50,10 @@ import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFi
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
 import { fordBed, laneSlows } from './laneSigns.ts';
-import { buildRoadMesh, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { buildRoadMesh, cutHoles, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { laneDrains } from './lanePlaces.ts';
+import { drainHole } from './kits/ground.ts';
+import { fieldGatepost, laneGateMaterials } from './laneGateProps.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
@@ -435,6 +438,7 @@ function buildMoorGate({ layout, fields, ...c }: PropsContext): Gate {
   return buildSteelGate({ ...c, layout, id: 'moor', x: m.x, z: m.z, w: m.width, swing: -1, gap: fields.gates.moor, turn: m.yaw });
 }
 
+let oldTimber: THREE.Material | null = null; // one for every post of theirs
 const PAIR_GAP = 0.02; // m between the two leaves' closing ends, shut (#1492)
 
 /**
@@ -451,7 +455,6 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     steel?: THREE.Material, tie?: { stake: THREE.Material, twine: THREE.Material } | null, restsOpen?: boolean, reach?: { x: number, z: number } | null,
     wide?: number, hangs?: readonly number[], out?: number,
   }): Gate {
-  const timber = new THREE.MeshStandardMaterial({ color: 0x5e4c38, roughness: 0.95 });
   const g = new THREE.Group();
   g.name = `gate:${id}`;
   g.position.set(x, y, z);
@@ -459,7 +462,8 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
 
   if (posts) {
     for (const sx of [-1, 1]) {
-      const post = gatePost('square', { post: timber }, { w: 0.3, h: 2.1 });
+      const post = new THREE.Mesh(fieldGatepost(), (oldTimber ??= laneGateMaterials().timber)); // as big as its collider, 1.8 m out of the ground and 0.3 m in it
+      post.name = 'gatepost';
       post.position.x = sx * (w / 2 + 0.15);
       g.add(post);
     }
@@ -628,7 +632,8 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
   grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
   grass.colorSpace = THREE.SRGBColorSpace;
   const bare = laneSlows(road).map(({ s, facing }) => ({ from: Math.min(s, s + 3 * facing) - 1, to: Math.max(s, s + 3 * facing) + 1 })); // scraped off where SLOW is painted
-  buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
+  const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
+  cutHoles(carriageway.geometry, laneDrains(road).map((d) => ({ x: d.x, z: d.z, yaw: d.yaw, ...drainHole(-d.side) })));
 }
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */

@@ -1,4 +1,4 @@
-// The small furniture of a road's edge (#687), a kit for any road like roadSigns.ts: a council grit bin and a heap of grit, a postbox on its post, a bin stand
+// The small furniture of a road's edge (#687), a kit for any road like roadSigns.ts: a heap of grit, a postbox on its post, a bin stand
 // with the Street furniture kit's wheelie bins, and a bus stop flag with its timetable case. Each `build...` makes one thing standing at the origin facing +z, ready to be placed and turned.
 
 import * as THREE from 'three';
@@ -15,68 +15,6 @@ import { addRustStreaks, streakMaterial } from './relicKit.ts';
 import { streamFor } from './propStreams.ts';
 import { postboxTexture, POSTBOX_LAMP } from './villageTextures.ts';
 import type { Random } from '../core/saveData.ts';
-
-const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
-
-function text(ctx: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, size: number, colour: string, gap = 1.15): void {
-  ctx.fillStyle = colour;
-  ctx.font = `bold ${size}px Arial, Helvetica, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * gap));
-}
-
-/** Weathered coloured plastic, `size` square: the base colour with fine speckle, a few scuffs and a dirty foot. */
-export function plasticTexture(base = '#e2b820', dirt = true): THREE.CanvasTexture {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 380; i++) {
-      ctx.fillStyle = i % 3 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.1)';
-      ctx.fillRect((i * 37) % w, (i * 53) % h, 1 + (i % 3), 1);
-    }
-    if (dirt) {
-      const g = ctx.createLinearGradient(0, h * 0.7, 0, h);
-      g.addColorStop(0, 'rgba(60,50,30,0)');
-      g.addColorStop(1, 'rgba(60,50,30,0.5)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, h * 0.7, w, h * 0.3);
-    }
-  });
-}
-
-/**
- * A council grit bin: a yellow lidded plastic bin 0.95 m wide, 0.65 m tall and 0.6 m deep, with a moulded foot, a rim, two ribs down each end, a hinged lid with
- * a grip, a "GRIT" plate on its front (+z) and a hasp. It stands on the ground at the origin.
- */
-export function buildGritBin(): THREE.Group {
-  const g = new THREE.Group();
-  const plastic = new THREE.MeshStandardMaterial({ map: plasticTexture('#dfb421'), roughness: 0.7 });
-  const dark = new THREE.MeshStandardMaterial({ map: plasticTexture('#c49a16'), roughness: 0.75 });
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
-  };
-  add(worldBox(1.0, 0.08, 0.64, 0.4), dark, 0, 0.04, 0); // the moulded foot
-  add(worldBox(0.95, 0.5, 0.6, 0.4), plastic, 0, 0.32, 0); // the body
-  add(worldBox(0.99, 0.05, 0.64, 0.4), dark, 0, 0.585, 0); // the rim under the lid
-  const lid = add(worldBox(0.99, 0.07, 0.66, 0.4), plastic, 0, 0.64, 0.01); // the hinged lid, a touch proud at the front
-  lid.rotation.x = -0.02;
-  add(worldBox(0.3, 0.03, 0.1, 0.2), dark, 0, 0.69, 0.25); // its grip
-  for (const sx of [-1, 1]) for (const z of [-0.15, 0.15]) add(worldBox(0.025, 0.42, 0.06, 0.2), dark, sx * 0.485, 0.32, z); // ribs down each end
-  const plate = canvasTexture(128, 64, (ctx, w, h) => {
-    ctx.fillStyle = '#17491f';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#f2efe2';
-    ctx.fillRect(4, 4, w - 8, h - 8);
-    text(ctx, ['GRIT'], w / 2, h / 2, 34, '#17491f');
-  });
-  add(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshStandardMaterial({ map: plate, roughness: 0.6 }), 0, 0.34, 0.3025);
-  add(new THREE.BoxGeometry(0.06, 0.1, 0.02), steel, 0, 0.6, 0.325); // the hasp
-  return g;
-}
 
 /** A heap of road grit the council tipped by a junction: three overlapping lumps of grey and brown stone chips, 1.6 m across and 0.6 m high, and a spill of chips. */
 export function buildGritHeap(): THREE.Group {

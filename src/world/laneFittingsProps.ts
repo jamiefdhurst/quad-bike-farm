@@ -13,6 +13,8 @@ import type { Gate, GateParams } from './gates.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import * as furniture from './roadFurniture.ts';
+import { buildGritBin } from './gritBin.ts';
+import { groundAbout } from './pitLitter.ts';
 import { groundDisc } from './landmarkProps.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { streamFor } from './propStreams.ts';
@@ -77,7 +79,7 @@ export function buildLaneFittings(c: BuildContext & { gateParams?: GateParams })
   const lane = roadNetwork(layout).road('lane');
   if (!lane) throw new TypeError('The lane\'s fittings need the lane');
   for (const b of bendBins(lane, F.gritBins.map((p) => [p.x, p.z]))) {
-    at(furniture.buildGritBin(), b.x, b.z, b.yaw, 0);
+    at(buildGritBin({ ground: groundAbout(heights.heightAt, b) }), b.x, b.z, b.yaw, 0);
     fixedBox(b.x, heights.heightAt(b.x, b.z) + 0.35, b.z, 0.5, 0.35, 0.32, b.yaw);
   }
 

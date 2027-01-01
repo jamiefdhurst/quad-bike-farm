@@ -13,6 +13,14 @@ export const placement = (x: number, y: number, z: number, ry = 0, rz = 0): THRE
 /** A point as [x, y, z]. */
 export type Point3 = readonly number[];
 
+/** `geo`'s every vertex in one colour, for a material that takes them. */
+export function tinted(geo: THREE.BufferGeometry, r: number, g = r, b = g): THREE.BufferGeometry {
+  const n = geo.getAttribute('position').count;
+  const colour = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) colour.set([r, g, b], i * 3);
+  return geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+}
+
 export class Parts {
   declare byMaterial: Map<THREE.Material, THREE.BufferGeometry[]>;
 

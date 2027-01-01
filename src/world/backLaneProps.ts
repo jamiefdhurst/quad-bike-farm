@@ -18,16 +18,18 @@ import { buildGatewayMud, buildLaneGate, gatewayMudMaterial, laneGateMaterials, 
 import { gatewayWorn } from './laneGateways.ts';
 import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
-import { crownAt, roadStrip, type RoadRun } from './roadMesh.ts';
+import { crownAt, roadStrip, topOf, type RoadRun } from './roadMesh.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { mergeInto } from './villageProps.ts';
 import { streamFor } from './propStreams.ts';
-import { drawnGround } from './pitLitter.ts';
+import { drawnGround, groundAbout } from './pitLitter.ts';
+import { buildFingerpost } from './footpathPost.ts';
 import { paintSlow, SLOW_MARK } from './warningFaces.ts';
 import { buildVerge } from './laneVerge.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { buildDrainGrate } from './kits/ground.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import type { HedgeRun } from './laneHedges.ts';
 import type { FarPiece } from './hedgeFar.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -61,7 +63,8 @@ function buildGate(road: Road, g: { id: string, s: number, side: number }, c: Bu
 /** What each kind of sign is made with: a builder, and how high it stands off the verge's ground. */
 const SIGN_MAKERS: Partial<Record<string, () => THREE.Object3D>> = {
   singleTrack: () => kit.buildSingleTrackSign(),
-  nationalLimit: () => kit.buildNationalLimitSign(),
+  giveWay: () => kit.buildGiveWaySign(),
+  giveWayAhead: () => kit.buildGiveWayAheadSign(),
   passingPlace: () => kit.buildPassingPlaceSign(),
   bendLeft: () => kit.buildWarningSign('bendLeft'),
   bendRight: () => kit.buildWarningSign('bendRight'),
@@ -73,8 +76,22 @@ const SIGN_MAKERS: Partial<Record<string, () => THREE.Object3D>> = {
   chevronRight: () => kit.buildChevronBoard(1),
 };
 
+/**
+ * How a drain lies in the road (#1759): `surface`, the height of the carriageway's own triangles about it over its middle's, `y`, in the drain's frame, and which way
+ * along that frame the road falls.
+ */
+export function drainLie(road: Road, run: RoadRun, d: { s: number, x: number, z: number, yaw: number }): { surface: (x: number, z: number) => number, y: number, down: number } {
+  const near = run.samples.reduce((best, p, i) => (Math.hypot(p.x - d.x, p.z - d.z) < Math.hypot(run.samples[best].x - d.x, run.samples[best].z - d.z) ? i : best), 0);
+  const [strip] = roadStrip(run, -road.halfWidth, road.halfWidth, road.lift ?? 0.07, paletteMaterial('concrete'), { from: near - 3, to: near + 3, crown: { height: road.camber, half: road.halfWidth } });
+  const top = topOf(strip.geometry);
+  const y = top(d.x, d.z);
+  const [sin, cos] = [Math.sin(d.yaw), Math.cos(d.yaw)];
+  const surface = (x: number, z: number): number => top(d.x + x * cos + z * sin, d.z - x * sin + z * cos) - y;
+  return { surface, y, down: surface(0.9, 0) < surface(-0.9, 0) ? 1 : -1 };
+}
+
 /** Puts every sign, the gauge, the fingerpost and any stile where laneSigns.js says, each into the group `groupAt(s)` gives for its place along the road. */
-function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
+function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt, run: RoadRun): void {
   const { heights, fixedBox, random } = c;
   const proto: Partial<Record<string, THREE.Object3D>> = {};
   const place = (obj: THREE.Object3D, s: number, side: number, offset: number, yaw: number) => {
@@ -115,17 +132,18 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     stretch.add(all);
   }
   buildSlows(road, heights, groupAt);
-  const grate = buildDrainGrate();
   for (const d of laneDrains(road)) {
-    const m = grate.clone();
-    m.position.set(d.x, heights.heightAt(d.x, d.z) + 0.062, d.z);
+    const { surface, y, down } = drainLie(road, run, d);
+    const m = buildDrainGrate({ id: `backLane:${Math.round(d.s)}`, surface, ground: groundAbout(heights.heightAt, d, heights.heightAt(d.x, d.z) - y), verge: -d.side, down });
+    m.position.set(d.x, y, d.z);
     m.rotation.y = d.yaw;
     groupAt(d.s).add(m);
   }
   const fp = laneFingerpost(road);
   if (fp && road.footpath) {
     const dir = { x: road.footpath.to[0] - road.footpath.at[0], z: road.footpath.to[1] - road.footpath.at[1] };
-    stand(kit.buildFingerpost(random), fp, fp.s - 3, Math.atan2(-dir.z, dir.x));
+    const yaw = Math.atan2(-dir.z, dir.x);
+    stand(buildFingerpost({ ground: groundAbout(heights.heightAt, { ...fp, yaw }) }), fp, fp.s - 3, yaw);
     fixedBox(fp.x, heights.heightAt(fp.x, fp.z) + 1, fp.z, LANE_POSTS.fingerpost, 1.1, LANE_POSTS.fingerpost);
   }
   // The stile, shut to anything on wheels by one box, its steps inside it: across the hedge's whole gap where hedge runs up to it, else its own posts and
@@ -354,7 +372,7 @@ export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], he
   const points = net.pointsAlong('backLane', { step: 1 });
   const [gateMats, mud] = [laneGateMaterials(), gatewayMudMaterial(road)];
   for (const g of laneGates(road)) buildGate(road, g, c, stretches.at(g.s), { samples: points, heights: c.heights }, gateMats, mud);
-  buildFurniture(road, c, stretches.at);
+  buildFurniture(road, c, stretches.at, { samples: points, heights: c.heights });
   buildFord(road, c, stretches.at, points);
   laneTreesAt(c, laneTreeSpots(road, random, laneGaps(road))); // where they stand: lanePlaces.ts, which the farm's list of placed things reads (#1228)
   // The verge: bare at the gates, any stile and the ford, where it is trampled or washed.

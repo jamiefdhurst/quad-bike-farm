@@ -7,10 +7,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { addPieces, chamferedPostGeometry, gateCatchPieces, gateHookPieces, gateLeafPieces, twineTie, type GatePiece } from './kits/gates.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { linkChainGeometry } from './kits/linkChain.ts';
-import { chippingGeometry, fieldStoneMaterial, stoneModel, weedMaterial, weedModel } from './kits/nature.ts';
+import { chippingGeometry, fieldStoneMaterial, rockGeometry, weedMaterial, weedModel } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { shadedTimberMaterial } from './kits/timber.ts';
-import { Parts } from './parts.ts';
+import { Parts, tinted } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { LANE_POSTS } from './lanePlaces.ts';
 import { GATE_HALF, type Road } from './roads.ts';
@@ -42,40 +42,38 @@ export const laneGateMaterials = (): LaneGateMaterials => ({
 /** A gate to build: which one, the side of the road it is on (the way its leaf opens) and the ground as drawn at a point of its own frame, in metres over its origin. */
 export interface LaneGateSpec { id: string; side: number; ground(x: number, z: number): number }
 
-/** `geo`'s every vertex in one colour, for a material that takes them. */
-function tinted(geo: THREE.BufferGeometry, r: number, g = r, b = g): THREE.BufferGeometry {
-  const n = geo.getAttribute('position').count;
-  const colour = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) colour.set([r, g, b], i * 3);
-  return geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
-}
-
 /** How far up a post each length of it stands, m from the ground (short at the foot, where it goes from wet to dry), and its height out of it. */
 const POST_LENGTHS = [-0.5, 0, 0.12, 0.35, 0.8];
 const POST_TALL = 1.6;
 
-/**
- * A squared gatepost, its edges chamfered and its top cut to four slopes to shed the wet. Its vertices carry its wear: black with damp at the ground, green above that, and
- * grey up to a bleached top.
- */
-function postGeometry(): THREE.BufferGeometry {
-  const w = 2 * LANE_POSTS.gate;
-  const lengths = POST_LENGTHS.map((y, i) => {
-    const geo = chamferedPostGeometry(w, (POST_LENGTHS[i + 1] ?? POST_TALL) - y, 0.022, 1);
+/** A squared post: its width, its height out of the ground, its cap's, how far up each length of it starts, and its shade at a height, in linear colour over the timber's. */
+export interface WeatheredPost { wide: number; tall: number; cap: number; lengths: readonly number[]; shade(y: number): readonly number[] }
+
+/** A squared post, its edges chamfered and its top cut to four slopes to shed the wet. Its vertices carry its wear, by how high up it they are. */
+export function weatheredPost({ wide: w, tall, cap, lengths: starts, shade }: WeatheredPost): THREE.BufferGeometry {
+  const lengths = starts.map((y, i) => {
+    const geo = chamferedPostGeometry(w, (starts[i + 1] ?? tall) - y, 0.022 * Math.min(1, w / 0.2), 1);
     const uv = geo.getAttribute('uv');
     for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) + y);
     return geo.translate(0, y, 0);
   });
-  const top = new THREE.ConeGeometry(w * 0.7, 0.07, 4, 1).toNonIndexed().rotateY(Math.PI / 4).translate(0, POST_TALL + 0.033, 0); // its foot a little inside the post's edges
+  const top = new THREE.ConeGeometry(w * 0.7, cap, 4, 1).toNonIndexed().rotateY(Math.PI / 4).translate(0, tall + cap / 2 - 0.002, 0); // its foot a little inside the post's edges
   const geo = mergeGeometries([...lengths.map((g) => (g.index ? g.toNonIndexed() : g)), top]);
   const at = geo.getAttribute('position');
   const colour = new Float32Array(at.count * 3);
-  for (let i = 0; i < at.count; i++) {
-    const y = at.getY(i);
-    colour.set(y < 0.06 ? [0.26, 0.25, 0.19] : y < 0.2 ? [0.36, 0.42, 0.27] : y < 0.5 ? [0.5, 0.58, 0.39] : y < 1 ? [0.7, 0.72, 0.62] : [0.86, 0.85, 0.82], i * 3);
-  }
+  for (let i = 0; i < at.count; i++) colour.set(shade(at.getY(i)), i * 3);
   return geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
 }
+
+/** A gatepost's shade: black with damp at the ground, green above that, and grey up to a bleached top. */
+const postShade = (y: number): readonly number[] => (y < 0.06 ? [0.26, 0.25, 0.19] : y < 0.2 ? [0.36, 0.42, 0.27] : y < 0.5 ? [0.5, 0.58, 0.39] : y < 1 ? [0.7, 0.72, 0.62] : [0.86, 0.85, 0.82]);
+const postGeometry = (): THREE.BufferGeometry => weatheredPost({
+  wide: 2 * LANE_POSTS.gate, tall: POST_TALL, cap: 0.07, lengths: POST_LENGTHS,
+  shade: postShade,
+});
+
+/** The big post a pair of steel leaves hangs on (props.ts): 0.3 m square, standing 1.8 m out of the ground and 0.3 m into it. */
+export const fieldGatepost = (): THREE.BufferGeometry => weatheredPost({ wide: 0.3, tall: 1.75, cap: 0.052, lengths: [-0.3, ...POST_LENGTHS.slice(1)], shade: postShade });
 
 /** The leaf's boards, each cut from its own part of the timber and weathered its own shade. */
 function weathered(pieces: GatePiece[], random: Random): GatePiece[] {
@@ -100,6 +98,28 @@ function stick(a: THREE.Vector3, dir: THREE.Vector3, long: number, r: number): T
   for (let i = 0; i < colour.count; i++) if (normal.getY(i) > 0.9) colour.setXYZ(i, 1.5, 1.3, 0.95);
   const way = dir.clone().normalize();
   return geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way)).translate(...a.clone().addScaledVector(way, long / 2).toArray());
+}
+
+/**
+ * The field stone a gate is wedged with, `up` m of it out of the ground at its origin: a rough slab out of a wall, each gate's its own, sunk a third in the mud and
+ * plastered with it at the foot.
+ */
+function wedgeStone(id: string, up: number): THREE.BufferGeometry {
+  const random = streamFor(`laneGateWedge:${id}`);
+  const geo = rockGeometry(random, 1, 'slab').rotateY(random() < 0.5 ? 0 : Math.PI).center().toNonIndexed(); // broken faces, not worn round
+  geo.computeBoundingBox();
+  const size = (geo.boundingBox ?? new THREE.Box3()).getSize(new THREE.Vector3());
+  const sunk = up * (0.45 + random() * 0.2);
+  const long = 0.48 + random() * 0.14;
+  const deep = 0.32 + random() * 0.06;
+  geo.scale(long / size.x, (up + sunk) / size.y, deep / size.z).rotateY((random() - 0.5) * 0.3).rotateX((random() - 0.5) * 0.16).translate(0, (up - sunk) / 2, 0).computeVertexNormals();
+  const at = geo.getAttribute('position');
+  const colour = geo.getAttribute('color');
+  for (let i = 0; i < at.count; i++) {
+    const mud = Math.min(1, Math.max(0, 1.1 - at.getY(i) / (up * 0.55))); // all mud where it goes in, none by half way up
+    colour.setXYZ(i, colour.getX(i) * (0.8 - 0.38 * mud), colour.getY(i) * (0.78 - 0.44 * mud), colour.getZ(i) * (0.73 - 0.47 * mud));
+  }
+  return geo;
 }
 
 /**
@@ -182,7 +202,8 @@ export function buildLaneGate({ id, side, ground }: LaneGateSpec, mats: LaneGate
   const [tx, tz] = at(reach - 0.12);
   const [wx, wz] = [tx, tz + 0.08];
   const big = (hung - sag * reach - ground(wx, wz) + 0.13) / 1.6; // half its height: a third of it in the ground, and its top well over the foot of the leaf
-  stones.push(tinted(stoneModel().scale(0.15 + big * 0.9, big / 0.55, 0.12 + big * 0.7).rotateY(random() * TAU).translate(wx, ground(wx, wz) + big * 0.6, wz), 0.72, 0.69, 0.62));
+  random(); // the turn of the smooth one that was here, still dealt so the rest stay where they were
+  stones.push(wedgeStone(id, 1.5 * big).rotateY(Math.PI / 2 - open).translate(wx, ground(wx, wz), wz));
   for (let i = 0; i < 170; i++) {
     const out = -2.4 + random() * 7;
     const z = (random() + random() - 1) * (POST_AT - 0.35 + (out < 0 ? 0.5 : 0));

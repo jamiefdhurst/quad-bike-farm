@@ -660,7 +660,8 @@
    },
    "markings": {
     "centre": "none",
-    "giveWay": true
+    "giveWay": true,
+    "giveWayAt": 0.1
    },
    "verge": 2.6,
    "hedged": true,
@@ -794,6 +795,12 @@
      -580,
      395
     ]
+   },
+   "bellmouth": {
+    "width": 1.5,
+    "length": 8,
+    "radius": 3.5,
+    "fit": 3.5
    }
   },
   {
