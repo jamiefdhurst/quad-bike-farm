@@ -42,6 +42,7 @@ export const AUTUMN_TINTS = {
   oakLeaves: [2.9, 1.15, 0.3],
   ashLeaves: [1.9, 1.45, 0.55],
   alderLeaves: [1.2, 1.05, 0.35],
+  willowLeaves: [2.1, 1.5, 0.42], // the river's crack willows (#564), a clear yellow, on the leaves alone as they are built (riverProps.ts)
 };
 
 /** The leaves in winter: dull, dark and thin-looking (a multiplier on the green leaf texture, below 1: the trees are not bare, just done). */
@@ -53,6 +54,7 @@ export const WINTER_TINTS = {
   oakLeaves: [0.78, 0.62, 0.42],
   ashLeaves: [0.72, 0.62, 0.44],
   alderLeaves: [0.7, 0.66, 0.5],
+  willowLeaves: [0.76, 0.68, 0.5],
 };
 
 /** The colours of leaves in the air and on the ground: [r, g, b] 0..1. */

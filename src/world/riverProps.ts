@@ -1,11 +1,11 @@
 // What stands in the riverside meadow (world/river.ts): the depth posts that mark the crossing (riverCrossing.ts), the water gates where the river crosses a
-// boundary, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
+// boundary, reeds along both banks, crack willows and pollards (kits/willow.ts) and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
 // thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.ts).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
+import { MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { createRiver } from './river.ts';
 import { addPieces, gatePostPieces } from './kits/gates.ts';
@@ -19,6 +19,8 @@ import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { snowPlant } from './snowCoat.ts';
+import { AUTUMN_TINTS, WINTER_TINTS } from './autumn.ts';
+import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream, WILLOW_SHAPES } from './kits/willow.ts';
 import { seatOnSlope } from './plantSeat.ts';
 import { drawnGround } from './riverWater.ts';
 import { buildCrossingPosts, footSilt, CROSSING_POST, type CrossingPost } from './riverCrossing.ts';
@@ -50,44 +52,9 @@ const paint = <G extends THREE.BufferGeometry>(geo: G, hex: THREE.ColorRepresent
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return geo;
 };
-const part = (geo: THREE.BufferGeometry, x: number, y: number, z: number, hex: THREE.ColorRepresentation): THREE.BufferGeometry => paint(geo.translate(x, y, z), hex);
 
-/** A weeping willow: a leaning trunk, a ragged pale crown and a skirt of long thin curtains hanging from it almost to the ground. */
-export function willowGeometry(random: Random, { trunk = true }: { trunk?: boolean } = {}): THREE.BufferGeometry {
-  const parts = [];
-  if (trunk) parts.push(part(new THREE.CylinderGeometry(0.16, 0.36, 3, 7).rotateZ(0.08), 0, 1.5, 0, '#5b4b3a'));
-  for (const [x, y, z, r] of [[0, 3.6, 0, 1.2], [0.9, 3.3, 0.3, 0.9], [-0.8, 3.2, -0.4, 1], [0.1, 3.4, -1, 0.8]]) {
-    const lump = new THREE.IcosahedronGeometry(r, 1);
-    lump.scale(1.2, 0.65, 1.2);
-    parts.push(part(lump, x, y, z, '#86a14e'));
-  }
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2 + random() * 0.1;
-    const r = 1.1 + random() * 1.1;
-    const len = 2 + random() * 1.4;
-    const g = new THREE.BoxGeometry(0.14, len, 0.03);
-    g.rotateX(0.08 + random() * 0.12);
-    g.rotateY(-a);
-    g.translate(Math.cos(a) * r, 3.35 - len / 2, Math.sin(a) * r);
-    parts.push(paint(g, ['#9db65c', '#8aa84d', '#a9bf66'][Math.floor(random() * 3)]));
-  }
-  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
-}
-
-/** A pollarded willow: a short thick trunk with a knobbled head and a brush of straight shoots, the way the banks' willows are cut every few years. */
-export function pollardGeometry(random: Random): THREE.BufferGeometry {
-  const parts = [part(new THREE.CylinderGeometry(0.3, 0.42, 1.9, 8).rotateZ(0.05), 0, 0.95, 0, '#5b4b3a'), part(new THREE.IcosahedronGeometry(0.5, 1).scale(1.1, 0.8, 1.1), 0, 1.95, 0, '#4b3f31')];
-  for (let i = 0; i < 26; i++) {
-    const a = random() * Math.PI * 2;
-    const len = 1.1 + random() * 0.9;
-    const g = new THREE.CylinderGeometry(0.015, 0.04, len, 4);
-    g.rotateZ(0.15 + random() * 0.5);
-    g.rotateY(-a);
-    g.translate(Math.cos(a) * 0.3, 2 + len / 2 * 0.9, Math.sin(a) * 0.3);
-    parts.push(paint(g, ['#8f9a52', '#7a8a45', '#a08a4a'][Math.floor(random() * 3)]));
-  }
-  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
-}
+/** What the old willow and pollard drew from the riverside's stream before the willow kit grew them (#564): still taken, so everything dealt after them stands where it did. */
+export const OLD_WILLOW_DRAWS = { willow: 64 * 5, pollard: 26 * 4 } as const;
 
 /**
  * A reed or rush clump: a fan of thin blades `height` m tall that bow over, some with a brown seed head, a few dead bent stalks in straw colour
@@ -468,26 +435,29 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   }
   if (places && plants) buildRiversideCover(c, places, plants, posts, ground);
 
-  // Willows in groups along both banks, a pollard among every few, and a big old crack willow beside the farm bridge's place; they lean in the wind.
-  const willow = willowGeometry(random);
-  const pollard = pollardGeometry(random);
+  // Crack willows in groups along both banks, a pollard among every few, and a big old one beside the farm bridge's place; they lean in the wind.
+  skipDraws(random, OLD_WILLOW_DRAWS.willow + OLD_WILLOW_DRAWS.pollard);
   const trees = river.willows().map((w, i) => ({ ...w, pollard: i % 5 === 4, s: 1.1 + random() * 0.5 }));
   const crack = layout.hill.riverside.crackWillow;
   if (crack) trees.push({ x: crack[0], z: crack[1], pollard: false, s: CRACK_WILLOW_SCALE }); // as the placement list has it (riverPlaces.ts)
-  const sets: { willow: THREE.Matrix4[], pollard: THREE.Matrix4[] } = { willow: [], pollard: [] };
+  const shapes: THREE.Matrix4[][] = Array.from({ length: WILLOW_SHAPES }, () => []);
+  const pollards: THREE.Matrix4[] = [];
+  let dealt = 0;
   for (const w of trees) {
     const y = heights.heightAt(w.x, w.z);
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2 * w.s, WILLOW_TRUNK * w.s).setTranslation(w.x, y + 2 * w.s, w.z));
     anchors.push({ x: w.x, y, z: w.z, r: 0.3 * w.s });
-    sets[w.pollard ? 'pollard' : 'willow'].push(matrixAt(w.x, y - 0.2, w.z, random() * 6.28, w.pollard ? 1 : w.s));
+    (w.pollard ? pollards : shapes[dealt++ % WILLOW_SHAPES]).push(matrixAt(w.x, y - 0.2, w.z, random() * 6.28, w.pollard ? 1 : w.s));
   }
-  const crown = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  for (const [name, geo] of [['willows', willow], ['pollards', pollard]] as const) {
-    const matrices = sets[name === 'willows' ? 'willow' : 'pollard'];
-    if (!matrices.length) continue;
-    scene.add(tiledInstances(geo, crown, matrices, { tileSize: MODEL_TILE, name }));
-  }
-  swayMaterials(new THREE.Mesh(new THREE.BufferGeometry(), crown), 'tree', 6); // the willows and pollards share one material, patched once
+  const [r = 1, g = 1, b = 1] = c.autumn ? AUTUMN_TINTS.willowLeaves : c.winter ? WINTER_TINTS.willowLeaves : [];
+  const leaf = [r, g, b] as const;
+  const material = willowMaterial();
+  const stand = (geometry: THREE.BufferGeometry, matrices: THREE.Matrix4[], name: string): void => {
+    if (matrices.length) scene.add(placeInNumbers({ geometry, material }, matrices, { name, tileSize: MODEL_TILE, castShadow: true, far: { geometry: farWillowModel(geometry), material } }));
+  };
+  shapes.forEach((matrices, i) => stand(crackWillowModel(willowStream(i), { leaf }), matrices, 'willows'));
+  stand(pollardModel(willowStream('pollard'), { leaf }), pollards, 'pollards');
+  swayMaterials(new THREE.Mesh(new THREE.BufferGeometry(), material), 'tree', 8); // over the height the landmark trees lean by; one material, patched once
   const oaks: THREE.Matrix4[][] = [[], []];
   const meadowTrees: readonly (readonly number[])[] = layout.hill.riverside.trees ?? [];
   for (const [x = NaN, z = NaN] of meadowTrees) {
