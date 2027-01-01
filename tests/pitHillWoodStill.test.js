@@ -75,7 +75,8 @@ const BEFORE = {
   // #1535 built that fence again as a stock fence, its spans 3 m or less (97 colliders, from 87): both re-recorded, and with it left out all the rest
   // hashes as main's. Then the drifts of rushes and sedge on the brook's banks past the village and
   // the wet mud at its edge by the lane's bridge: drawn re-recorded again, for them and nothing else.
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'ff86dd98' },
+  // #1647 narrowed the electric fence's gap: its drawn re-recorded, its colliders main's, and with the fence left out every other mesh is as it was (the test below).
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '21cb1f7e' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
@@ -93,6 +94,10 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   it("keeps every collider the pit had before the plant's conveyors were solid, in their order (#1594)", () => {
     const { colliders, colliderHash } = built('buildQuarry', (b) => b[5] === 0.52); // the conveyors' boxes are the only ones that wide
     expect({ colliders, colliderHash }).toEqual({ colliders: 301, colliderHash: '59ade0b0' });
+  });
+
+  it("draws everything else on the hill as it was before the electric fence's gap was narrowed (#1647)", () => {
+    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '554838f8' });
   });
 
   it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {

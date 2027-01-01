@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
-import { LAYOUT } from '../src/world/layout.ts';
+import { LAYOUT, fromPlan } from '../src/world/layout.ts';
+import { createFields } from '../src/world/fields.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { farmPlacements, overlapDepth } from '../src/world/farmPlacement.ts';
+import { climbGates, climbMarker } from '../src/world/climbCourse.ts';
+import { TimedRunsHost } from '../src/npc/timedRunsHost.ts';
+import { DEFAULT_CLIMB_PARAMS } from '../src/npc/hillClimb.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';
 import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.ts';
@@ -123,6 +131,94 @@ describe('the electric fence', () => {
 
   it('has a range for every tunable', () => {
     expect(Object.keys(FENCE_PARAM_RANGES).sort()).toEqual(Object.keys(P).sort());
+  });
+});
+
+describe('the gap in the hill pasture\'s fence (#1647)', () => {
+  const f = createElectricFence(LAYOUT);
+  const track = roadNetwork(LAYOUT).road('boundaryTrack');
+  const fields = createFields(LAYOUT);
+  const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+
+  /** Where the boundary track's line crosses the fence's, metres along the fence. */
+  const crossings = () => {
+    const on = [];
+    for (const [i, q] of track.samples.entries()) {
+      const p = track.samples[i - 1];
+      if (!p) continue;
+      const [a, b] = [f.along(p.x, p.z), f.along(q.x, q.z)];
+      if (a.off * b.off > 0 || Math.abs(a.off - b.off) > 5) continue;
+      const s = a.s + ((b.s - a.s) * a.off) / (a.off - b.off);
+      if (s > 0 && s < f.length) on.push(s);
+    }
+    return on;
+  };
+
+  it('is 8 m wide and centred on the boundary track, with the track\'s whole 3 m strip inside it', () => {
+    const [s, ...others] = crossings();
+    expect(others).toEqual([]);
+    expect(f.gap.half * 2).toBe(8);
+    expect(Math.abs(s - f.gap.at)).toBeLessThan(1);
+    expect(track.halfWidth * 2).toBe(3);
+    expect(Math.abs(s - f.gap.at) + track.halfWidth).toBeLessThan(f.gap.half);
+  });
+
+  it('has nothing standing in its opening, nor in the track\'s way through it', () => {
+    const things = farmPlacements(LAYOUT, { fields });
+    // The opening: from post to post, by 6 m of the track either side of the wire.
+    const corner = (s, off) => { const p = f.pointAt(s); return [p.x - f.dir.z * off, p.z + f.dir.x * off]; };
+    const [a, b] = [f.gap.at - f.gap.half, f.gap.at + f.gap.half];
+    const opening = [corner(a, -6), corner(b, -6), corner(b, 6), corner(a, 6)];
+    const near = things.filter((t) => overlapDepth(t.corners, opening) > 1e-6).map((t) => t.name);
+    expect(near.filter((n) => !/^the electric fence on the hill$|^a stake at the electric fence's gap$/.test(n))).toEqual([]);
+    expect(near.filter((n) => n.startsWith('a stake'))).toHaveLength(2);
+    for (const g of climbGates(LAYOUT.hill.climb)) for (const side of [-1, 1]) {
+      const c = climbMarker(g, side);
+      expect(Math.hypot(c.x - f.pointAt(f.gap.at).x, c.z - f.pointAt(f.gap.at).z)).toBeGreaterThan(20);
+    }
+  });
+
+  it('leaves a run of wire from the stream to its first post that stands on dry ground and follows it', () => {
+    const [[a, b]] = f.spans();
+    expect([a, b]).toEqual([0, 10]);
+    const up = (s) => { const p = f.pointAt(s); return heights.heightAt(p.x, p.z); };
+    for (let s = a; s <= b; s += 0.25) {
+      const p = f.pointAt(s);
+      expect(fields.hill.waterAt(p.x, p.z), `${s}`).toBe(0);
+      expect(Math.abs(up(s + 0.5) - up(s)) / 0.5, `${s}`).toBeLessThan(0.5); // no step or bank under it
+    }
+  });
+
+  it('is where a girl riding to the climb goes through, wherever she sets out from, clear of its posts', () => {
+    const gates = climbGates(LAYOUT.hill.climb);
+    for (const at of [[330, 300], [100, 480], [199.6, 470], [500, 600], [150, 600], [150, 780], [300, 640]]) {
+      const [x, z] = fromPlan(at);
+      const quad = { position: { x, z } };
+      const sent = [];
+      // What the host asks for before it starts, all but what this run reads left empty.
+      const idle = Object.fromEntries(['records', 'challenges', 'challengeParams', 'coldRun', 'ranToday', 'lineUpBays', 'jobBoardView', 'pitClimb', 'coneCourse', 'coneField', 'coneGates', 'coneKnocking', 'drag', 'fallingOut', 'daylight', 'ownership', 'asking', 'hud', 'achievements', 'askGirls', 'askedGirls', 'askedOptions'].map((k) => [k, {}]));
+      const host = new TimedRunsHost({
+        ...idle,
+        companions: [{ character: { id: 'jess' }, params: { driveConfidence: 0.5 }, voice: { say: () => {} } }], girlUnits: [{ id: 'q', quad }], climbGates: gates,
+        hillClimb: { p: DEFAULT_CLIMB_PARAMS }, race: { p: { keepRidingChance: 0 } }, world: { layout: LAYOUT, fields }, sendToDrive: (c, q, plan) => sent.push(plan),
+      }, 1);
+      host.startHillClimb({ girl: 'jess', pick: 'q' });
+      const route = [quad.position, ...sent[0].race.route];
+      for (const [i, q] of route.slice(1).entries()) {
+        const p = route[i];
+        const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 0.2);
+        for (let k = 0; k <= n; k++) expect(f.near(p.x + ((q.x - p.x) * k) / n, p.z + ((q.z - p.z) * k) / n, 1.3), `from ${at}, leg ${i}`).toBe(false); // half a quad and the jolt's reach
+      }
+    }
+  });
+
+  it('leaves alone a way that misses the wire or goes well inside the gap', () => {
+    const at = (s, off) => { const p = f.pointAt(s); return { x: p.x - f.dir.z * off, z: p.z + f.dir.x * off }; };
+    for (const way of [[at(50, 5), at(200, 20)], [at(f.gap.at - 2, -30), at(f.gap.at + 2, 30)], [at(f.length + 5, -4), at(f.length + 5, 4)]]) expect(f.wayThrough(way)).toEqual(way);
+    const round = f.wayThrough([at(100, -5), at(100, 5)]);
+    expect(round).toHaveLength(4);
+    expect(round.slice(1, 3).map((p) => f.along(p.x, p.z).s)).toEqual([f.gap.at, f.gap.at].map((s) => expect.closeTo(s, 6)));
+    expect(round.map((p) => Math.sign(f.along(p.x, p.z).off))).toEqual([-1, -1, 1, 1]);
   });
 });
 
