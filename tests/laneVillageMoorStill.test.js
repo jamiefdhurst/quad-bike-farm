@@ -180,7 +180,7 @@ const BEFORE = {
   // all else that is solid is main's (the test below, by its passing places). No chance drawn is another's.
   // #1749, #1748 and #1747 graded the ground through its five gates, ran the hedge into their posts and built the gates again: re-recorded. Box by box against main, all 925 are where they
   // were and as wide; only the height of the ten gateposts and of the twelve lengths of hedge beside them went with the ground. No chance drawn is another's.
-  buildBackLaneProps: { colliders: 925, colliderHash: '83ac1f47', drawnHash: 'a0df45d8' },
+  buildBackLaneProps: { colliders: 925, colliderHash: '83ac1f47', drawnHash: '514a6708' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -583,7 +583,7 @@ describe("the small farm's yard things (#1514)", () => {
 // #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
 // #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
 // #1749, #1748 and #1747 graded, closed and rebuilt its gateways: re-recorded the same way.
-const WITH_STILE = { colliders: 926, colliderHash: '9d2d721c', drawnHash: '50ca146b' };
+const WITH_STILE = { colliders: 926, colliderHash: '9d2d721c', drawnHash: '6999c39b' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 

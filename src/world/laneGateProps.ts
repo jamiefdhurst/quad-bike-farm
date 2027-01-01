@@ -180,15 +180,15 @@ export function buildLaneGate({ id, side, ground }: LaneGateSpec, mats: LaneGate
   // The stone that holds it open, against the latch end's foot on the side it would swing to, and the loose ones trodden about the gateway.
   const stones: THREE.BufferGeometry[] = [];
   const [tx, tz] = at(reach - 0.12);
-  const [wx, wz] = [tx - Math.cos(open) * -0.04, tz + 0.11];
-  stones.push(stoneModel().scale(0.17, 0.19, 0.15).rotateY(random() * TAU).translate(wx, ground(wx, wz) + 0.05, wz));
+  const [wx, wz] = [tx, tz + 0.08];
+  stones.push(tinted(stoneModel().scale(0.25, 0.24, 0.2).rotateY(random() * TAU).translate(wx, ground(wx, wz) + 0.05, wz), 0.72, 0.69, 0.62));
   for (let i = 0; i < 170; i++) {
     const out = -2.4 + random() * 7;
     const z = (random() + random() - 1) * (POST_AT - 0.35 + (out < 0 ? 0.5 : 0));
     const size = 0.014 + random() ** 2.5 * 0.05;
-    const shade = 0.62 + random() * 0.38;
+    const shade = 0.42 + random() * 0.36; // trodden in, so mud-stained
     const chip = chippingGeometry().scale(size, size * 0.6, size * (0.6 + random() * 0.4)).rotateY(random() * TAU).translate(side * out, ground(side * out, z) + size * 0.18, z);
-    stones.push(tinted(chip, shade, shade * 0.95, shade * 0.86));
+    stones.push(tinted(chip, shade, shade * 0.92, shade * 0.8));
   }
   put(new THREE.Mesh(mergeGeometries(stones.map((g) => (g.index ? g.toNonIndexed() : g))), mats.stone), 'gateStones');
 

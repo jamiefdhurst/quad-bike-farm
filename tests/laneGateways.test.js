@@ -135,6 +135,31 @@ describe('what is drawn at each gate (#1749, #1747)', () => {
     }
   });
 
+  it('makes the five of the same few materials, a handful of meshes each, with twine round three of the latch posts', () => {
+    const count = (name) => groups.flatMap((g) => g.getObjectsByProperty('name', name));
+    for (const name of ['gatepost', 'gateLeaf', 'gateCatch', 'gateStones', 'gateNettles', 'gateMud']) expect(count(name).length, name).toBe(5);
+    expect(count('gateTwine').length).toBe(3);
+    const meshes = [];
+    for (const name of ['gatepost', 'gateLeaf', 'gateCatch', 'gateStones', 'gateNettles', 'gateMud', 'gateTwine']) for (const o of count(name)) o.traverse((m) => { if (m.isMesh) meshes.push(m); });
+    expect(meshes.length).toBeLessThanOrEqual(5 * 7 + 3);
+    expect(new Set(meshes.map((m) => m.material)).size).toBe(6); // timber, iron, stone, nettle, twine and the mud
+  });
+
+  it('prints the wheels\' mud on the tarmac outside each gate, thinning away both ways along the lane', async () => {
+    const { paintGatewayMud, GATE_MUD } = await import('../src/world/laneGateProps.ts');
+    const { stream } = await import('../src/core/random.ts');
+    const at = [];
+    let y = 0;
+    const ctx = new Proxy({}, { get: (_, k) => (k === 'translate' ? (_x, to) => { y = to; } : k === 'stroke' ? () => at.push(y / 100) : () => undefined), set: () => true });
+    const h = GATE_MUD.long * 100;
+    paintGatewayMud(ctx, 370, h, 3.7, stream(1, 'laneGateMud'));
+    const from = at.map((v) => Math.abs(v - GATE_MUD.long / 2));
+    const between = (a, b) => from.filter((d) => d >= a && d < b).length;
+    expect(between(1, 4)).toBeGreaterThan(2 * between(4, 7));
+    expect(between(4, 7)).toBeGreaterThan(between(7, 10));
+    expect(at.some((v) => v < 5) && at.some((v) => v > 15), 'both ways').toBe(true);
+  });
+
   it('grows no verge plant on the worn ground of a gateway, and still grows them beside it', async () => {
     const { gatewayWorn } = await import('../src/world/laneGateways.ts');
     const worn = gatewayWorn(road);
