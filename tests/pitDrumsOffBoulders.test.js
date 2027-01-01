@@ -7,12 +7,12 @@ import { takeOldPlantDraws } from '../src/world/pitOldDraws.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 
 // The Old Pit's drums and tyres are dealt by the pond without knowing of its big boulders, and on some farms one stood in the other (#1593). One that
-// does steps off it, and onto nothing else.
+// does steps off it, and onto nothing else. The pallet with them does as well since #1594.
 
 const layouts = [['the layout', LAYOUT], ...Array.from({ length: 80 }, (_, i) => [`farm ${i + 1}`, dealtLayout(LAYOUT, (i + 1) * 7919)])];
 const at = (t) => `${t.name} at ${t.x.toFixed(2)}, ${t.z.toFixed(2)}`;
 
-describe("the pit's drums and tyres and its boulders (#1593)", () => {
+describe("the pit's drums, tyres and pallet and its boulders (#1593, #1594)", () => {
   const farms = layouts.map(([name, layout]) => {
     const quarry = createQuarry(layout);
     const random = streamFor('buildQuarry');
@@ -20,7 +20,7 @@ describe("the pit's drums and tyres and its boulders (#1593)", () => {
     const deal = pitSiteDeal(quarry, (x, z) => quarry.groundAt(x, z, 0, 0), random, skippedMakers(random));
     const corners = (t) => (t.round ? circleCorners(t.x, t.z, t.hx) : boxCorners(t.x, t.z, t.hx, t.hz, t.turn));
     const things = pitSiteThings(deal, null).filter((t) => t.kind !== 'fence').map((t) => ({ ...t, corners: corners(t) }));
-    return { name, quarry, things, pile: things.filter((t) => /drum|tyre/.test(t.name)), big: quarryPlants(quarry).big.map(([x, z, s]) => circleCorners(x, z, s * 0.96)) };
+    return { name, quarry, things, pile: things.filter((t) => /drum|tyre|pallet/.test(t.name)), big: quarryPlants(quarry).big.map(([x, z, s]) => circleCorners(x, z, s * 0.96)) };
   });
 
   it('are clear of each other on the layout and eighty farms', () => {

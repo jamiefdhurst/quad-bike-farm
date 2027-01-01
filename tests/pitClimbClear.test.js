@@ -119,7 +119,7 @@ describe("the way of the pit's climb is clear", () => {
 
   it('puts nothing it moves on anything else, in the pond or on a road', () => {
     const at = (t) => `${t.name} ${t.x.toFixed(3)} ${t.z.toFixed(3)}`;
-    const together = /pad.*(cabin|excavator)|excavator.*(pad|excavator)|cabin.*pad|trestle.*trestle|pad.*trestle|trestle.*pad/; // parts of the plant's own works
+    const together = /pad.*(cabin|excavator)|excavator.*(pad|excavator)|cabin.*pad|trestle.*trestle|pad.*trestle|trestle.*pad|pad.*long conveyor|long conveyor.*(pad|trestle)|trestle.*long conveyor/; // parts of the plant's own works
     let moved = 0;
     for (const { name, quarry, now, before } of farms) {
       const stood = new Set(before.solid.map(at));
@@ -130,7 +130,8 @@ describe("the way of the pit's climb is clear", () => {
         for (const [x, z] of [[t.x, t.z], ...t.corners]) {
           expect(quarry.waterAt(x, z), `${name}: ${at(t)} in the pond`).toBe(0);
           expect(quarry.roadNear(x, z).d, `${name}: ${at(t)} on a road`).toBeGreaterThan(quarry.roadHalf);
-          if (!/trestle/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
+          // (The long conveyor, in the list since #1594, hangs over the skirt of the heap it ends above, as its trestles stand in it.)
+          if (!/trestle|long conveyor/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
         }
       }
       const { heaps } = quarry.pit;

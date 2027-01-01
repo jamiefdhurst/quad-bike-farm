@@ -340,6 +340,9 @@ describe('the pit in the scene (#1004)', () => {
   // Twice: on the headless stand-in stream, and on the pit's own stream as the game builds it (props.js `streamFor('buildQuarry')`).
   // Both sums re-recorded when the pit's climb was cleared (after #1591), the counts the same: the plant, the cabin and the excavator stand 2 to 2.7 m from where they
   // did and the rolled tyre half a metre, out of the climb's way; tests/pitHillWoodStill.test.js has the piece by piece comparison with main.
+  // #1594 made the plant's conveyors solid: their boxes, the only ones 0.52 m in half their width, are counted apart, and the rest sum as they did.
+  const CONVEYOR_BOXES = 24;
+  const ofConveyor = (b) => b[5] === 0.52;
   const RELIC_BOXES = { count: 279, sum: 20998.26 };
   const RELIC_BOXES_GAME = { count: 281, sum: 21825.97 };
 
@@ -353,7 +356,9 @@ describe('the pit in the scene (#1004)', () => {
       const boxes = [];
       c.fixedBox = (...a) => boxes.push(a.map((v) => +v.toFixed(4)));
       buildQuarry(c);
-      const sub = boxes.slice(quarryPlants(c.fields.quarry).big.length);
+      const all = boxes.slice(quarryPlants(c.fields.quarry).big.length);
+      expect(all.filter(ofConveyor).length).toBe(CONVEYOR_BOXES);
+      const sub = all.filter((b) => !ofConveyor(b));
       const sum = sub.reduce((t, b, i) => t + b.reduce((u, v, k) => u + v * (1 + ((i * 7 + k) % 13)), 0), 0);
       expect(sub.length).toBe(want.count);
       expect(sum).toBeCloseTo(want.sum, 1);

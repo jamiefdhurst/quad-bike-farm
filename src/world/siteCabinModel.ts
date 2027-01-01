@@ -4,10 +4,11 @@
 // Built in a local frame with its length along x, the door side towards +z, standing on y = 0.
 
 import * as THREE from 'three';
+import { concreteTexture } from './kits/concrete.ts';
 import { Parts, placement } from './parts.ts';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
-import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
-import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank } from './kits/timber.ts';
+import { galvanisedTexture, paintedSteelTexture, ribbedWall, RIBBED_WALL } from './kits/metal.ts';
+import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank, PALLET } from './kits/timber.ts';
 import { relicMaterials, addFoldingTable, addPlasticChair, addRustStreaks } from './relicKit.ts';
 import { buildAircon, AIRCON } from './siteCabinAircon.ts';
 import { addPadlock, addBolts } from './entranceKit.ts';
@@ -24,13 +25,15 @@ export { CABIN }; // its size, and where its clutter is left, are pure, so the p
 /** The cabin's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
 export function cabinMaterials(random: Random, wear: Random = random): CabinMaterials {
   const lit = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
+  cladding(random, '#aba48a', { wear, chalk: 0.3, rust: 0.6, grime: 1 }).dispose(); // its old wall, for the numbers it draws: the pit's next things are dealt from after them
+  const wall = ribbedWall(seeded(15951)); // a whole wall of it, where the old tile was 0.6 m across and as high as the wall (#1594)
   const m = {
-    clad: lit({ map: cladding(random, '#aba48a', { wear, chalk: 0.3, rust: 0.6, grime: 1 }), roughness: 0.85, metalness: 0.1 }), // the cream gone dingy, green down from the roof
+    clad: lit({ map: wall, roughness: 0.85, metalness: 0.1 }), // the cream gone dingy, green down from the roof
     trim: lit({ map: paintedSteelTexture(random, '#5d6a5e', 0.8, { wear, chalk: 0.4, grime: 0.6 }), roughness: 0.75, metalness: 0.2 }),
     rust: lit({ map: rustTexture(random, '#6b4a38'), roughness: 0.9 }),
     dark: lit({ color: 0x242422, roughness: 0.9 }),
     bar: lit({ map: galvanisedTexture(random, 'plain'), roughness: 0.5, metalness: 0.6 }),
-    concrete: lit({ color: 0x8c8b84, roughness: 1 }),
+    concrete: lit({ map: concreteTexture(seeded(15952), 'poured'), roughness: 1 }),
     wood: lit({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 }),
     plastic: lit({ color: 0xd2d2cc, roughness: 0.6 }),
     bucket: lit({ color: 0x4f6c84, roughness: 0.8 }), // the blue faded
@@ -186,7 +189,7 @@ function buildDoor(m: CabinMaterials): Parts {
 function buildShell(p: Parts, m: CabinMaterials): void {
   const { length: L, width: W, floor: FY, top } = CABIN;
   // Blocks, skids and the base frame.
-  for (const x of [-1.4, 1.4]) for (const z of [-0.95, 0.95]) p.box(m.concrete, 0.45, 0.4, 0.22, x, 0.05, z, 0, 0.5);
+  for (const x of [-1.4, 1.4]) for (const z of [-0.95, 0.95]) p.box(m.concrete, 0.45, 0.4, 0.22, x, 0.05, z, 0, 1.4);
   for (const z of [-0.95, 0.95]) p.box(m.rust, L + 0.2, 0.12, 0.12, 0, 0.31, z, 0, 1);
   p.box(m.trim, L, 0.1, W, 0, FY - 0.05, 0, 0, 1);
   p.box(m.concrete, L - 0.2, 0.03, W - 0.2, 0, FY + 0.015, 0);
@@ -195,12 +198,12 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   const D = DOORWAY;
   const front = [[D.x0, D.x1, D.y0, D.y1], [-1.45, -0.35, 1.35, 2.2]];
   const back = [[-0.5, 0.6, 1.35, 2.2]];
-  cutWall(L, FY, top, front, (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, b - a, yb - ya, 0.07, (a + b) / 2, (ya + yb) / 2, W / 2 - 0.035, 0.6, top));
-  cutWall(L, FY, top, back, (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, b - a, yb - ya, 0.07, (a + b) / 2, (ya + yb) / 2, -W / 2 + 0.035, 0.6, top));
+  cutWall(L, FY, top, front, (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, b - a, yb - ya, 0.07, (a + b) / 2, (ya + yb) / 2, W / 2 - 0.035, RIBBED_WALL.wide, RIBBED_WALL.high));
+  cutWall(L, FY, top, back, (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, b - a, yb - ya, 0.07, (a + b) / 2, (ya + yb) / 2, -W / 2 + 0.035, RIBBED_WALL.wide, RIBBED_WALL.high));
   // The end walls, between them: the right one with a window, the left solid.
   const endLen = W - 0.14;
-  cutWall(endLen, FY, top, [[-0.5, 0.3, 1.35, 2.2]], (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, 0.07, yb - ya, b - a, L / 2 - 0.035, (ya + yb) / 2, (a + b) / 2, 0.6, top, true));
-  p.wall(m.clad, 0.07, top - FY, endLen, -L / 2 + 0.035, (FY + top) / 2, 0, 0.6, top, true);
+  cutWall(endLen, FY, top, [[-0.5, 0.3, 1.35, 2.2]], (a: number, b: number, ya: number, yb: number) => p.wall(m.clad, 0.07, yb - ya, b - a, L / 2 - 0.035, (ya + yb) / 2, (a + b) / 2, RIBBED_WALL.wide, RIBBED_WALL.high, true));
+  p.wall(m.clad, 0.07, top - FY, endLen, -L / 2 + 0.035, (FY + top) / 2, 0, RIBBED_WALL.wide, RIBBED_WALL.high, true);
   // Corner posts a centimetre proud, and the roof: a slab with fascias, overhanging all round.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.box(m.trim, 0.1, top - FY, 0.1, sx * (L / 2 - 0.04), (FY + top) / 2, sz * (W / 2 - 0.04), 0, 0.6, top - FY);
   p.box(m.rust, L + 0.24, 0.06, W + 0.24, 0, top + 0.03, 0, 0, 1.2);
@@ -243,7 +246,6 @@ function buildShell(p: Parts, m: CabinMaterials): void {
   const stopZ = W / 2 - 0.0265 - 0.0225 - 0.002; // its face 2 mm behind the leaf's back
   for (const x of [D.x0 + 0.005, D.x1 - 0.005]) p.box(m.trim, 0.052, tall + 0.02, 0.036, x, mid, stopZ - 0.018, 0, 0.6, tall);
   for (const y of [D.y0 + 0.009, D.y1 - 0.005]) p.box(m.trim, 0.92, 0.052, 0.026, 1.0, y, stopZ - 0.017, 0, 0.6);
-  p.add(m.sign, new THREE.PlaneGeometry(0.5, 0.3125), 0.05, 1.75, W / 2 + 0.0075);
 }
 
 /** The steel steps up to the door, with a rail on one side. */
@@ -263,7 +265,7 @@ function buildSteps(p: Parts, m: CabinMaterials): void {
   for (const [y, z] of [[t1, z0 + 0.15], [t2, z0 + 0.75]] as const) p.add(m.bar, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 10), 1.408, y, z); // and a foot plate to each post
 }
 
-/** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet. */
+/** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet on the front one. */
 function buildClutter(p: Parts, m: CabinMaterials): void {
   const { length: L, width: W } = CABIN;
   const { bucket, chair, table } = CABIN_CLUTTER; // where the placement list has them
@@ -281,10 +283,11 @@ function buildClutter(p: Parts, m: CabinMaterials): void {
     const x = L / 2 + 0.001 + (headAt(i < 2 ? long : 1.9) - foot(long)) * Math.tan(lean) + (thick / 2 + over) / Math.cos(lean);
     p.add(m.wood, shiftGrain(plank(thick, long, wide, 0.9), i * 0.31, i * 0.43), x, foot(long), z, 0, 0, lean);
   });
-  // A pallet on the ground at the back.
+  // A pallet stood on its edge against the front wall under the window (#1594): left on the ground at the back, it lay under a leg of the plant's conveyor.
+  const back = 0.15;
   const pallet = new Parts();
   addPallet(pallet, m.wood, seeded(1595), m.relic.fixing, { sprung: false });
-  p.merge(pallet, placement(0.2, -0.01, -W / 2 - 0.56));
+  p.merge(pallet, new THREE.Matrix4().makeRotationX(Math.PI / 2 - back).setPosition(-0.3, (PALLET.width / 2) * Math.cos(back) - 0.01, W / 2 + 0.002 + (PALLET.width / 2) * Math.sin(back)));
 }
 
 /** Inside, what shows through the door and the windows: a desk and a chair, a kettle and a mug. */

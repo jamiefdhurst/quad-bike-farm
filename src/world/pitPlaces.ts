@@ -3,7 +3,7 @@
 // making each one's materials (which draw from the same stream) where `makers` says; the placement list (farmPlacement.ts) deals the same with those
 // draws taken by `skippedMakers`, so it has the very things the builder stands (tests/pitListDealt.test.js).
 
-import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
+import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, conveyorBoxes, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
 import { KEPT, meets, stepClear, type Footprint } from './pitWay.ts';
 import { CONTAINER_SIZE, HARDSTANDING, framePoint, excavatorGrowth, drumWeeds, containerDressing } from './pitGrowth.ts';
 import { relicScrub, scrubOk } from './pitScrub.ts';
@@ -299,12 +299,12 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
     const all: Array<{ x: number; z: number; r: number }> = Object.values(pile).flat();
     const stones = quarryPlants(quarry);
     const stone = ([x = NaN, z = NaN, size = NaN]: number[]): Footprint => ({ x, z, r: size });
-    const [big, stepped] = [stones.big.map(stone), stones.stepped.map(stone)]; // nothing moved goes onto a boulder, nor stays where one was stepped to
+    const big = stones.big.map(stone); // nothing moved goes onto a boulder, nor stays where one was stepped to
     const standing = new Map(all.map((s) => [s, s]));
-    // The drums and tyres are dealt without knowing of the boulders, so one that lands in a big one steps off it too (#1593); the pallet only off one moved there.
-    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0, off = big): S[] => list.map((s) => {
+    // The drums and tyres are dealt without knowing of the boulders, so one that lands in a big one steps off it too (#1593), and so does a pallet (#1594).
+    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0): S[] => list.map((s) => {
       const r = Math.max(s.r, reach);
-      if (!blocked({ x: s.x, z: s.z, r }) && !off.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
+      if (!blocked({ x: s.x, z: s.z, r }) && !big.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
       const to = stepClear(s, (p) => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
         && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1));
       const put = to ? { ...s, ...to } : s;
@@ -312,7 +312,7 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
       return put;
     });
     debris = {
-      pallets: clear(pile.pallets, 0.85, stepped), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
+      pallets: clear(pile.pallets, 0.85), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
       tyres: clear(pile.tyres), rolledDrums: clear(pile.rolledDrums, LYING), rolledTyres: clear(pile.rolledTyres),
     };
   }
@@ -377,7 +377,7 @@ export const FENCE_SPAN_HALF = 0.07;
 
 /**
  * Everything buildSite stands with a collider, from its deal (#1229): each span of the fence that has its wire, the container, the plant's pad and the
- * second conveyor's trestles off it, the cabin, the excavator, the stack of tyres, the drums upright and on their sides and the tyre rolled off, and the
+ * second conveyor's trestles off it, the long conveyor, the cabin, the excavator, the stack of tyres, the drums upright and on their sides and the tyre rolled off, and the
  * dead trees; and with no collider, the loose tyres, the pallet and the cabin's bucket, chair and table.
  */
 export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing[] {
@@ -398,6 +398,10 @@ export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing
     inFrame(p, p.turn, 'prop', "the Old Pit plant's pad",[[(PLANT.padX0 + PLANT.padX1) / 2, 0, (PLANT.padX1 - PLANT.padX0) / 2, PLANT.padHz]]);
     const off = secondLegs(p.headX).filter((x) => x + 0.2 > PLANT.padX1);
     inFrame(p, p.turn, 'prop', "a trestle of the pit plant's conveyor", off.flatMap((x) => [-1, 1].map((sz) => [x, sz * 0.75, 0.2, 0.22])));
+    const belt = conveyorBoxes([PLANT.tailX, PLANT.tailY], [p.headX, p.headY]); // the long conveyor, solid to its head over the heap (#1594), past the pad, which covers the short one
+    const out = belt.filter(([x = NaN, , , hx = NaN]) => x + hx > PLANT.padX1);
+    const [from, to] = [Math.min(...out.map(([x = NaN, , , hx = NaN]) => x - hx)), Math.max(...out.map(([x = NaN, , , hx = NaN]) => x + hx))];
+    inFrame(p, p.turn, 'prop', "the pit plant's long conveyor", [[(from + to) / 2, 0, (to - from) / 2, 0.52]]);
   }
   if (deal.cabin) {
     const { at, turn } = deal.cabin;

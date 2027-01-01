@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createQuarry } from '../src/world/quarry.ts';
 import { seeded } from '../src/world/propStreams.ts';
 import { pitGrowth, heapPatches, excavatorGrowth, containerDressing, HARDSTANDING, CONTAINER_SIZE } from '../src/world/pitGrowth.ts';
-import { plantFootings, secondLegs, PLANT } from '../src/world/plantSite.ts';
+import { plantFootings, secondLegs, PLANT, conveyorBoxes } from '../src/world/plantSite.ts';
 import { farmPlacements, placementBreaks } from '../src/world/farmPlacement.ts';
 
 // The Old Pit's relics read as disused (#1003): each keeps its shape, place and colliders, and gains its state (a door shut and padlocked, boards,
@@ -32,6 +32,8 @@ const BEFORE = {
     [4, 0.7029, 0.75, 0.2, 0.8029, 0.22], [10.7, 0.4946, -0.75, 0.2, 0.6546, 0.22], [10.7, 0.4946, 0.75, 0.2, 0.6546, 0.22], [4.7, 0.5, -1, 0.12, 0.5, 0.12], [4.7, 0.5, 1, 0.12, 0.5, 0.12],
     [8.1, 0.5, -1, 0.12, 0.5, 0.12], [8.1, 0.5, 1, 0.12, 0.5, 0.12], [6.4, 1.5, 0, 2.2, 0.5, 0.9], [6.4, 0.95, 2.45, 1.4, 0.95, 0.65]],
 };
+// The conveyors' frames, solid since #1594, which the plant's colliders end with: every one before them is main's, in its order.
+const CONVEYORS = r4([...conveyorBoxes([0.3, 0.75], [5.4, 2.55]), ...conveyorBoxes([PLANT.tailX, PLANT.tailY], [16, 4.2])]);
 
 describe('the relics keep their shapes (#1003)', () => {
   it('have the same colliders as before', async () => {
@@ -43,7 +45,7 @@ describe('the relics keep their shapes (#1003)', () => {
     expect(r4(buildExcavator(excavatorMaterials(random)).boxes)).toEqual(BEFORE.excavator);
     expect(r4(buildContainer(containerMaterials(random), random).boxes)).toEqual(BEFORE.container);
     expect(r4(buildCabin(cabinMaterials(random)).boxes)).toEqual(BEFORE.cabin);
-    expect(r4(buildScreeningPlant(plantMaterials(random), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).boxes)).toEqual(BEFORE.plant);
+    expect(r4(buildScreeningPlant(plantMaterials(random), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).boxes)).toEqual([...BEFORE.plant, ...CONVEYORS]);
     expect(CONTAINER_SIZE).toEqual({ length: CONTAINER.length, width: CONTAINER.width }); // pitGrowth.js's copy of its size
   });
 
