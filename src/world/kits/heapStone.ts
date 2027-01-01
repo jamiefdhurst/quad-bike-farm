@@ -90,7 +90,7 @@ export function heapSand(random: Random): Texture {
   return canvasTexture(HEAP_PAGE.pixels, HEAP_PAGE.pixels, (ctx, w, h) => {
     const [broad, mid, fine] = [lumpyNoise(random, 7), lumpyNoise(random, 34), lumpyNoise(random, 120)];
     // The rills: each wanders down the page and comes back to where it began, a V a centimetre or two wide with its far side lit.
-    const rills = Array.from({ length: 15 }, (_, i) => ({ x: (i + random() * 0.8) / 15, a: 0.008 + random() * 0.014, b: 0.004 + random() * 0.006, f: random() * 6.28, g: random() * 6.28, wide: (0.006 + random() ** 2 * 0.016) * P, deep: 0.35 + random() * 0.65 }));
+    const rills = Array.from({ length: 15 }, (_, i) => ({ x: (i + random() * 0.8) / 15, a: 0.004 + random() * 0.007, b: 0.002 + random() * 0.003, f: random() * 6.28, g: random() * 6.28, wide: (0.006 + random() ** 2 * 0.016) * P, deep: 0.35 + random() * 0.65 }));
     ctx.fillStyle = 'rgb(150,136,106)';
     ctx.fillRect(0, 0, w, h);
     paintPixels(ctx, w, h, (data) => {

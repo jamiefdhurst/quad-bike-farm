@@ -1281,7 +1281,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           const x = h.x - h.r + kx * step;
           const z = h.z - h.r + kz * step;
           const d = Math.hypot(x - h.x, z - h.z) / h.r;
-          if (d > 1 || quarry.heapBuried(x, z)) continue; // (one under the climb doesn't show through it, #1591)
+          if (d > 1 - 0.2 / h.r || quarry.heapBuried(x, z)) continue; // a dab runs on as far again, past the foot (one under the climb doesn't show through it, #1591)
           const v = hash01(S.heap + hi, kx, kz);
           const m = 0.85 + v * 0.3 + 0.12 * (1 - d);
           let col = sand ? [214 * m, 190 * m, 134 * m] : [138 * m, 135 * m, 130 * m];
@@ -1293,7 +1293,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           col = [col[0] * (1 - grass) + (78 + v * 30) * grass, col[1] * (1 - grass) + (100 + v * 30) * grass, col[2] * (1 - grass) + (46 + v * 14) * grass];
           const tide = smoothstep(0.78, 0.97, d) * 0.3;
           col = col.map((k, i) => k * (1 - tide) + [70, 72, 56][i] * tide);
-          grit(x - step * 0.8, z - step * 0.8, kx + 5000 * (hi + 1), kz, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0.95)`); // a dab is drawn from its corner: its middle is where its colour is for, under the heap's own stones (#1595)
+          grit(x - step * 0.5, z - step * 0.5, kx + 5000 * (hi + 1), kz, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0.95)`); // a dab is drawn from its corner and the next ones lie over all but that end of it: what shows of it is where its colour is for, under the heap's own stones (#1595)
         }
       }
     });

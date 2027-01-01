@@ -86,7 +86,7 @@ export function buildPitHeaps(c: Pick<BuildContext, 'heights' | 'drawDistance'>,
   group.add(tiled(layer));
   const stones = heapFootChips(quarry, streamFor('pitHeapStones')).map((s) => chippingGeometry().scale(s.size, s.size * s.flat, s.size * 0.8).rotateY(s.yaw).translate(s.x, drawnGround(heightAt, s.x, s.z) + s.size * s.flat * 0.35, s.z));
   if (stones.length) {
-    const loose = new THREE.Mesh(mergeGeometries(stones), paletteMaterial('stone', { colour: 0xa79f8c }));
+    const loose = new THREE.Mesh(mergeGeometries(stones), paletteMaterial('stone', { colour: 0xc4bba6 }));
     loose.name = 'pitHeapStones';
     loose.receiveShadow = true;
     group.add(tiled(loose));
