@@ -883,8 +883,9 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
   for (const p of plan.posts) {
     const pieces = gatePostPieces('precast', { w: ENTRANCE.postW, h: ENTRANCE.postH, sink: ENTRANCE.postSink });
     // The earth trodden round its foot is made flat and 4.5 cm proud, and the ground falls 1 in 10 here: as made it stood out of it as brown slabs. So it
-    // follows the ground, 1.5 cm proud of it, and goes under the hardcore.
-    for (const { geo } of pieces.filter((piece) => piece.role === 'earth')) layOnGround(geo.translate(0, -0.03, 0), p, f.yaw, ground);
+    // follows the ground, 1.5 cm proud of it, and goes under the hardcore; and is no wider than three quarters
+    // of it, as its edge stood clear on the grass side as a hard brown wedge (#1569).
+    for (const { geo } of pieces.filter((piece) => piece.role === 'earth')) layOnGround(geo.scale(0.75, 1, 0.75).translate(0, -0.03, 0), p, f.yaw, ground);
     addPieces(parts, postMats, pieces, p.x, ground(p.x, p.z), p.z, f.yaw);
   }
   // #685's collider, as it was: the gate shut and solid for good.
