@@ -5,10 +5,11 @@
 // everything is lit, with an edge to every part, and built to real sizes. The tape is drawn bright and its material glossy, so a headlamp catches it.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { band, bentLine, dot, leaf, litFromAbove, sprigAt, type Along } from './kits/nature.ts';
-import { skipDraws } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import { stream } from '../core/random.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.ts';
@@ -28,7 +29,7 @@ export interface EntranceMaterials extends LockMaterials {
 /** A buddleia's one material: its page, bark and sprays alike. */
 export interface BuddleiaMaterials { bush: THREE.MeshLambertMaterial }
 /** The litter's materials. */
-export interface LitterMaterials { can: THREE.MeshStandardMaterial; packet: THREE.MeshStandardMaterial; bag: THREE.MeshStandardMaterial; bottle: THREE.MeshStandardMaterial }
+export interface LitterMaterials { litter: THREE.MeshStandardMaterial }
 /** Where a padlock hangs. */
 type At = { x: number, y: number, z: number };
 
@@ -489,58 +490,403 @@ export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y:
   parts.add(mats.bush, bush.geometry(), x, y, z);
 }
 
-/** The litter's materials: a faded can, a foil crisp packet, a white carrier bag and green bottle glass. */
-export function litterMaterials(random: () => number): LitterMaterials {
-  const can = canvasTexture(64, 32, (ctx, w, h) => {
-    ctx.fillStyle = '#b9bcbd';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = random() < 0.5 ? '#a8463e' : '#3f5f8c'; // a faded label, no maker's name
-    ctx.fillRect(0, 5, w, h - 10);
-    ctx.fillStyle = 'rgba(240,240,236,0.6)';
-    ctx.fillRect(0, h / 2 - 2, w, 4);
-  });
-  const foil = canvasTexture(32, 32, (ctx, w, h) => {
-    ctx.fillStyle = '#c9b13c';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#a42b2b';
-    ctx.fillRect(4, 10, w - 8, 12);
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.fillRect(0, 0, w, 3);
-  });
-  return {
-    can: new THREE.MeshStandardMaterial({ map: can, roughness: 0.35, metalness: 0.6 }),
-    packet: new THREE.MeshStandardMaterial({ map: foil, roughness: 0.3, metalness: 0.5 }),
-    bag: new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: 0.55 }),
-    bottle: new THREE.MeshStandardMaterial({ color: 0x2f5a34, roughness: 0.15, metalness: 0.1 }),
-  };
+// Litter ----------------------------------------------------------------------------------------------------------------------------------------
+
+/** What litter there is (#1568). */
+export const LITTER_KINDS = ['can', 'packet', 'bag', 'bottle'] as const;
+export type LitterKind = (typeof LITTER_KINDS)[number];
+export const isLitterKind = (s: string | undefined): s is LitterKind => LITTER_KINDS.some((k) => k === s);
+
+/**
+ * The litter's one page (1024 by 512), so every piece on a verge is one draw call: where each part is painted, as [left, top, width, height] in pixels.
+ * The packets have two prints. About 1.4 texels to a millimetre on the small things, 0.9 on the bag.
+ */
+const LITTER_PAGE = { w: 1024, h: 512 } as const;
+const LITTER_AREA = {
+  bag: [0, 0, 352, 512], front0: [360, 4, 188, 248], front1: [360, 260, 188, 248], back0: [556, 4, 188, 248], back1: [556, 260, 188, 248],
+  can: [752, 4, 268, 150], glass: [752, 162, 268, 190], end: [752, 360, 96, 96], foil: [856, 360, 164, 96], twig: [752, 464, 268, 40],
+} as const satisfies Record<string, readonly [number, number, number, number]>;
+type LitterArea = keyof typeof LITTER_AREA;
+/** The page's uv of a point `a` across and `b` down an area, 0 to 1 each, kept a texel in from its edge. */
+function litterUv(area: LitterArea, a: number, b: number): [number, number] {
+  const [x, y, w, h] = LITTER_AREA[area];
+  return [(x + 1 + a * (w - 2)) / LITTER_PAGE.w, 1 - (y + 1 + b * (h - 2)) / LITTER_PAGE.h];
 }
 
-/** One bit of litter of `kind` ('can', 'packet', 'bag', 'bottle') at (x, y, z), lying or snagged as it fell: `tip` 0..1 deals how. */
-export function addLitter(parts: Parts, mats: LitterMaterials, kind: string, x: number, y: number, z: number, yaw: number, tip: number): void {
-  if (kind === 'can') {
-    const can = new THREE.CylinderGeometry(0.033, 0.033, 0.115, 12);
-    if (tip < 0.5) can.scale(1, 0.45, 1.15); // trodden flat
-    parts.add(mats.can, can, x, y + 0.03, z, Math.PI / 2, yaw, 0);
-  } else if (kind === 'packet') {
-    const packet = new THREE.BoxGeometry(0.13, 0.012, 0.19);
-    const p = packet.getAttribute('position');
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 0.01 * Math.sin(p.getX(i) * 30) + 0.012 * Math.sin(p.getZ(i) * 21)); // crumpled
-    packet.computeVertexNormals();
-    parts.add(mats.packet, packet, x, y + 0.01, z, 0.2 + tip * 0.9, yaw, 0.3);
-  } else if (kind === 'bag') {
-    const bag = new THREE.IcosahedronGeometry(0.12, 1);
-    const p = bag.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      const k = 1 + 0.25 * Math.sin(p.getX(i) * 41 + p.getY(i) * 17) + 0.2 * Math.sin(p.getZ(i) * 29);
-      p.setXYZ(i, p.getX(i) * k * 1.4, p.getY(i) * k * 0.8, p.getZ(i) * k);
-    }
-    bag.computeVertexNormals();
-    parts.add(mats.bag, bag, x, y, z, 0.4, yaw, 0.2);
-    parts.add(mats.bag, new THREE.TorusGeometry(0.05, 0.008, 4, 10, Math.PI), x + 0.1 * Math.cos(yaw), y + 0.08, z - 0.1 * Math.sin(yaw), 0, yaw, 0.6); // a handle caught on a twig
-  } else {
-    parts.add(mats.bottle, new THREE.CylinderGeometry(0.036, 0.036, 0.2, 12), x, y + 0.035, z, Math.PI / 2, yaw, 0);
-    parts.add(mats.bottle, new THREE.CylinderGeometry(0.013, 0.033, 0.08, 10), x + 0.14 * Math.cos(yaw), y + 0.035, z - 0.14 * Math.sin(yaw), 0, yaw, Math.PI / 2);
+/** Dirt over an area: `n` splashes of fine specks and a soft smear each, in earth browns and the green of what grows on anything left out, thickest towards its foot. */
+function dirty(g: CanvasRenderingContext2D, w: number, h: number, n: number, rnd: () => number): void {
+  for (let i = 0; i < n; i++) {
+    const [x, y, r] = [rnd() * w, h * (1 - rnd() * rnd()), 5 + rnd() * 16];
+    const tone = rnd() < 0.3 ? '70,84,38' : '84,66,42';
+    const soft = g.createRadialGradient(x, y, 0, x, y, r);
+    soft.addColorStop(0, `rgba(${tone},${(0.1 + rnd() * 0.16).toFixed(3)})`);
+    soft.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = soft;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+    for (let k = 0; k < 4; k++) dot(g, x + (rnd() - 0.5) * r * 2, y + (rnd() - 0.5) * r * 2, 0.4 + rnd() * 1.1, `rgba(${tone},${(0.25 + rnd() * 0.35).toFixed(3)})`);
   }
+}
+/** Creases over an area: `n` bent lines, each a light edge beside a dark one, as crumpled film and foil catch the light. */
+function creased(g: CanvasRenderingContext2D, w: number, h: number, n: number, rnd: () => number, strength: number): void {
+  for (let i = 0; i < n; i++) {
+    const [x, y, a, len] = [rnd() * w, rnd() * h, rnd() * TAU, 14 + rnd() * 60];
+    const [mx, my] = [x + Math.cos(a) * len * 0.5 + (rnd() - 0.5) * 12, y + Math.sin(a) * len * 0.5 + (rnd() - 0.5) * 12];
+    for (const [off, tone] of [[0, '255,255,255'], [1.6, '20,20,24']] as const) {
+      g.strokeStyle = `rgba(${tone},${(strength * (0.5 + rnd() * 0.5)).toFixed(3)})`;
+      g.lineWidth = 0.8 + rnd() * 1.6;
+      g.beginPath();
+      g.moveTo(x + off, y + off);
+      g.lineTo(mx + off, my + off);
+      g.lineTo(x + Math.cos(a) * len + off, y + Math.sin(a) * len + off);
+      g.stroke();
+    }
+  }
+}
+
+/** The bag: thin white film, long folds falling from where it is gathered, a faded print of no shop, mud at its foot, and torn: its foot ragged, slits and holes through it. */
+function paintBag(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number): void {
+  g.fillStyle = '#dfe0dc';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(72,104,150,0.5)'; // the print, bleached
+  g.font = 'bold 40px Arial';
+  g.textAlign = 'center';
+  g.fillText('THANK', w / 2, h * 0.5);
+  g.fillText('YOU', w / 2, h * 0.5 + 40);
+  g.fillRect(w * 0.2, h * 0.5 + 54, w * 0.6, 7);
+  for (let i = 0; i < 26; i++) { // where it lies double or hangs clear, more or less of what is behind shows
+    const [x, y, r] = [rnd() * w, rnd() * h, 30 + rnd() * 70];
+    const patch = g.createRadialGradient(x, y, 0, x, y, r);
+    patch.addColorStop(0, i % 2 ? 'rgba(128,138,134,0.3)' : 'rgba(255,255,255,0.4)');
+    patch.addColorStop(1, 'rgba(200,204,202,0)');
+    g.fillStyle = patch;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 30; i++) { // the folds, each a shaded side and a lit one, wandering down it
+    const x = rnd() * w;
+    const wide = 1.5 + rnd() * 7;
+    const sway = (rnd() - 0.5) * 50;
+    for (const [off, tone] of [[0, `rgba(96,104,112,${(0.06 + rnd() * 0.13).toFixed(3)})`], [wide, `rgba(255,255,255,${(0.2 + rnd() * 0.35).toFixed(3)})`]] as const) {
+      g.strokeStyle = tone;
+      g.lineWidth = wide;
+      g.beginPath();
+      g.moveTo(w / 2 + (x - w / 2) * 0.7 + off, 0);
+      g.quadraticCurveTo(x + sway + off, h * 0.5, x + off, h);
+      g.stroke();
+    }
+  }
+  creased(g, w, h, 110, rnd, 0.16);
+  dirty(g, w, h, 90, rnd);
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  g.beginPath(); // the foot, torn away in points
+  g.moveTo(-4, h + 4);
+  for (let x = -4; x <= w + 12; x += 9 + rnd() * 16) g.lineTo(x, h - 6 - rnd() * rnd() * 90 - 130 * Math.max(0, x / w - 0.62));
+  g.lineTo(w + 4, h + 4);
+  g.fill();
+  for (const [x, y, long, wide] of [[0.27, 0.66, 74, 9], [0.74, 0.42, 58, 7], [0.6, 0.8, 40, 13], [0.12, 0.36, 34, 6]] as const) { // slits a thorn made, wider at the foot
+    g.beginPath();
+    g.moveTo(x * w, y * h - long / 2);
+    g.lineTo(x * w + wide * (0.6 + rnd() * 0.6), y * h + (rnd() - 0.3) * 12);
+    g.lineTo(x * w + wide * 0.4, y * h + long / 2);
+    g.lineTo(x * w - wide * (0.5 + rnd() * 0.6), y * h + (rnd() - 0.2) * 14);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'destination-over'; // clear pixels keep the film's own colour, far under the cut-off, or every tear has a dark edge at distance
+  g.fillStyle = 'rgba(223,224,220,0.16)';
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
+
+/** One side of a crisp packet: a plain band-and-disc print of nobody's, faded, silver along its two pinked seams, creased all over. */
+function paintPacket(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number, ground: string, second: string, back: boolean): void {
+  g.fillStyle = ground;
+  g.fillRect(0, 0, w, h);
+  if (back) { // the small print, and a panel of it
+    g.fillStyle = 'rgba(236,232,218,0.75)';
+    g.fillRect(w * 0.16, h * 0.24, w * 0.68, h * 0.4);
+    g.fillStyle = 'rgba(60,56,52,0.6)';
+    for (let i = 0; i < 9; i++) g.fillRect(w * 0.21, h * 0.275 + i * h * 0.039, w * (0.36 + rnd() * 0.22), 3);
+    for (let i = 0; i < 17; i++) g.fillRect(w * 0.55 + i * 3, h * 0.7, 1 + (i % 3 ? 0 : 1), h * 0.1);
+  } else {
+    g.fillStyle = second;
+    for (let x = 0; x < 5; x++) g.fillRect(w * (0.06 + x * 0.2), 0, w * 0.08, h); // striped like an awning
+    g.fillStyle = ground;
+    g.fillRect(0, h * 0.2, w, h * 0.42);
+    g.fillStyle = '#efe6c8';
+    g.font = 'italic bold 44px Arial';
+    g.textAlign = 'center';
+    g.save();
+    g.translate(w / 2, h * 0.32);
+    g.rotate(-0.07);
+    g.fillText('CRISPS', 0, 14);
+    g.restore();
+    g.font = 'bold 16px Arial';
+    g.fillText('SALT & VINEGAR', w / 2, h * 0.56);
+    for (let i = 0; i < 6; i++) { // a heap of crisps
+      g.fillStyle = i % 2 ? '#dcae52' : '#c9943a';
+      g.beginPath();
+      g.ellipse(w * (0.27 + i * 0.09), h * (0.74 + (i % 2) * 0.045), 21, 13, rnd() * 3, 0, TAU);
+      g.fill();
+    }
+  }
+  g.fillStyle = 'rgba(226,222,206,0.26)'; // bleached
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#b9bbba'; // the seams' bare foil, pressed in lines
+  g.fillRect(0, 0, w, h * 0.06);
+  g.fillRect(0, h * 0.94, w, h * 0.06);
+  g.fillStyle = 'rgba(60,62,66,0.45)';
+  for (let y = 2; y < h * 0.06; y += 4) for (const top of [y, h - y]) g.fillRect(0, top, w, 1);
+  creased(g, w, h, 95, rnd, 0.32);
+  dirty(g, w, h, 34, rnd);
+  g.fillStyle = g.strokeStyle = '#000';
+  g.globalCompositeOperation = 'destination-out'; // pinked ends
+  for (let x = 0; x < w; x += 8) for (const [y, tip] of [[0, 6], [h, h - 6]] as const) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 4, tip);
+    g.lineTo(x + 8, y);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+/** Draws the litter's page. */
+function drawLitter(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const rnd = streamFor('litterPage');
+  const area = (name: LitterArea, paint: (w: number, h: number) => void): void => {
+    const [x, y, aw, ah] = LITTER_AREA[name];
+    g.save();
+    g.beginPath();
+    g.rect(x, y, aw, ah);
+    g.clip();
+    g.translate(x, y);
+    paint(aw, ah);
+    g.restore();
+  };
+  g.clearRect(0, 0, w, h);
+  area('bag', (aw, ah) => paintBag(g, aw, ah, rnd));
+  area('front0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', false));
+  area('back0', (aw, ah) => paintPacket(g, aw, ah, rnd, '#43597f', '#cfc9b2', true));
+  area('front1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', false));
+  area('back1', (aw, ah) => paintPacket(g, aw, ah, rnd, '#8a4a3a', '#d8c188', true));
+  area('can', (aw, ah) => { // its print, round it across and up it from the top down: bare metal at both ends, bleached on the side that lay to the sun
+    g.fillStyle = '#b4b7b8';
+    g.fillRect(0, 0, aw, ah);
+    g.fillStyle = '#c2742f';
+    g.fillRect(0, ah * 0.13, aw, ah * 0.76);
+    g.fillStyle = '#5d6f3e';
+    g.fillRect(0, ah * 0.7, aw, ah * 0.07);
+    g.fillRect(0, ah * 0.8, aw, ah * 0.03);
+    for (const x of [aw * 0.25, aw * 0.75]) {
+      dot(g, x, ah * 0.42, 33, '#e4dbc2'); // a plain roundel
+      g.fillStyle = '#5d6f3e';
+      g.font = 'bold 14px Arial';
+      g.textAlign = 'center';
+      g.fillText('ORANGE', x, ah * 0.42 + 1);
+      g.fillText('POP', x, ah * 0.42 + 16);
+    }
+    const sun = g.createLinearGradient(0, 0, aw, 0);
+    sun.addColorStop(0, 'rgba(222,214,200,0.1)');
+    sun.addColorStop(0.4, 'rgba(222,214,200,0.55)');
+    sun.addColorStop(1, 'rgba(222,214,200,0.1)');
+    g.fillStyle = sun;
+    g.fillRect(0, 0, aw, ah);
+    creased(g, aw, ah, 26, rnd, 0.16);
+    dirty(g, aw, ah, 80, rnd);
+  });
+  area('glass', (aw, ah) => { // the bottle's green, round it across and along it from the lip down: darker through its thick foot, a scrap of label, a film of dirt, and the sky's streak along it
+    const green = g.createLinearGradient(0, 0, 0, ah);
+    green.addColorStop(0, '#2f6b35');
+    green.addColorStop(0.45, '#255a2c');
+    green.addColorStop(1, '#173c1e');
+    g.fillStyle = green;
+    g.fillRect(0, 0, aw, ah);
+    g.fillStyle = 'rgba(206,196,164,0.85)';
+    g.beginPath();
+    g.moveTo(aw * 0.1, ah * 0.6);
+    for (let k = 0; k <= 9; k++) g.lineTo(aw * (0.1 + k * 0.03), ah * (0.58 + rnd() * 0.07));
+    for (let k = 9; k >= 0; k--) g.lineTo(aw * (0.1 + k * 0.03 + rnd() * 0.02), ah * (0.78 + rnd() * 0.1));
+    g.fill();
+    for (const [x, wide, a] of [[0.24, 4, 0.5], [0.28, 2, 0.3], [0.74, 3, 0.3]] as const) {
+      const streak = g.createLinearGradient(0, 0, 0, ah);
+      for (const [t, k] of [[0.02, 0], [0.1, 1], [0.38, 0.8], [0.45, 0.2], [0.55, 0.9], [0.9, 0.5], [0.97, 0]] as const) streak.addColorStop(t, `rgba(214,236,214,${a * k})`);
+      g.fillStyle = streak;
+      g.fillRect(aw * x, 0, wide, ah);
+    }
+    const film = g.createLinearGradient(0, 0, 0, ah);
+    film.addColorStop(0, 'rgba(120,108,78,0.05)');
+    film.addColorStop(1, 'rgba(120,108,78,0.32)');
+    g.fillStyle = film;
+    g.fillRect(0, 0, aw, ah);
+    dirty(g, aw, ah, 60, rnd);
+  });
+  area('end', (aw, ah) => { // a can's end: the pressed rings, and the mouth torn open
+    g.fillStyle = '#a4a7a8';
+    g.fillRect(0, 0, aw, ah);
+    for (const [r, tone] of [[46, '#c8cacb'], [41, '#74777a'], [38, '#aeb1b2']] as const) dot(g, aw / 2, ah / 2, r, tone);
+    g.fillStyle = '#17181a';
+    g.beginPath();
+    g.ellipse(aw / 2, ah * 0.29, 13, 10, 0, 0, TAU);
+    g.fill();
+    dirty(g, aw, ah, 26, rnd);
+  });
+  area('foil', (aw, ah) => { // a packet's inside
+    g.fillStyle = '#aeb1b3';
+    g.fillRect(0, 0, aw, ah);
+    creased(g, aw, ah, 80, rnd, 0.5);
+    dirty(g, aw, ah, 16, rnd);
+  });
+  area('twig', (aw, ah) => {
+    g.fillStyle = '#5f4f3c';
+    g.fillRect(0, 0, aw, ah);
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = rnd() < 0.5 ? 'rgba(40,32,24,0.5)' : 'rgba(150,134,108,0.4)';
+      g.fillRect(rnd() * aw, rnd() * ah, 6 + rnd() * 30, 1.5);
+    }
+  });
+}
+
+let litterMaterial: THREE.MeshStandardMaterial | null = null;
+/** The litter's one material: every piece's print, foil, film and glass on one page, torn edges cut out. */
+export function litterMaterials(): LitterMaterials {
+  litterMaterial ??= new THREE.MeshStandardMaterial({ map: canvasTexture(LITTER_PAGE.w, LITTER_PAGE.h, drawLitter), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.42, metalness: 0.12 });
+  return { litter: litterMaterial };
+}
+
+interface LitterPoint { p: Vec3; uv: readonly [number, number]; shade?: number }
+/** A sheet `cols` by `rows` of whatever `at(s, t)` gives (each 0 to 1), its normals smooth over it, unindexed for the merge. */
+function litterSheet(cols: number, rows: number, at: (s: number, t: number) => LitterPoint): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const colour: number[] = [];
+  const index: number[] = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const { p, uv: q, shade = 1 } = at(i / cols, j / rows);
+      pos.push(...p);
+      uv.push(...q);
+      colour.push(shade, shade, shade);
+      if (i === cols || j === rows) continue;
+      const a = j * (cols + 1) + i;
+      const c = a + cols + 1;
+      index.push(...((i + j) % 2 ? [a, c, a + 1, a + 1, c, c + 1] : [a, c, c + 1, a, c + 1, a + 1]));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo.toNonIndexed();
+}
+/** `shape` turned round the x axis, `n` flats: `along` metres and `r`, a painted area and how far down it (or across it, for an end). `bend` moves each point. */
+function turned(rings: ReadonlyArray<readonly [number, number]>, n: number, paint: (ring: number, turn: number) => readonly [number, number], bend: (x: number, y: number, z: number) => Vec3, shade: (y: number) => number): THREE.BufferGeometry {
+  return litterSheet(n, rings.length - 1, (s, t) => {
+    const k = Math.round(t * (rings.length - 1));
+    const [x, r] = rings[k] ?? [0, 0];
+    const a = s * TAU;
+    const p = bend(x, Math.cos(a) * r, Math.sin(a) * r);
+    return { p, uv: paint(k, s), shade: shade(Math.cos(a)) };
+  });
+}
+const under = (y: number): number => 0.62 + 0.38 * Math.min(1, Math.max(0, y * 0.8 + 0.7)); // darker on the side it lies on
+
+/** How far a hung piece's leaves stand out at (x along the hedge, y up) from where it is caught, metres. */
+export type LeafFront = (x: number, y: number) => number;
+const FLAT_FRONT: LeafFront = () => 0;
+
+/**
+ * A carrier bag hung by its handles (#1568): both looped over the twig at the origin, which grows out of the hedge along +z, its body gathered up tight under them and
+ * falling in folds that open towards its torn foot. +z is out of the hedge, and it lies down over the leaves (`front`).
+ */
+function bagGeometry(rnd: () => number, front: LeafFront): THREE.BufferGeometry[] {
+  const [phase, sway, swing, drop] = [rnd() * TAU, (rnd() - 0.5) * 0.16, 0.7 + rnd() * 0.5, 0.42 + rnd() * 0.08];
+  const lie = (x: number, y: number): number => Math.max(-0.03, Math.min(0.12, front(x, y)));
+  const film = (s: number, t: number, side: number): Vec3 => {
+    const across = s * 2 - 1;
+    const open = Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5);
+    const half = 0.045 + 0.115 * open - 0.045 * Math.max(0, t - 0.55);
+    const x = across * half * (side > 0 ? 1 : 0.93) + sway * t * t + 0.016 * Math.sin(t * 6 + phase) * t;
+    const y = -0.07 - drop * t * (1 - 0.13 * Math.abs(across) + 0.09 * across * Math.sin(phase)) - 0.012 * (1 - t) * Math.cos(across * 3);
+    const fold = (0.009 + 0.013 * open) * Math.sin(s * 19 * swing + phase + t * 2.4 * across) + 0.006 * Math.sin(s * 33 + t * 11 + phase);
+    const belly = 0.034 * Math.sin(Math.PI * Math.min(1, t * 1.05)) * Math.sqrt(Math.max(0, 1 - across * across)); // some air in it still
+    return [x, y, 0.055 + lie(x, y) * Math.min(1, t * 2.5) + 0.02 * Math.min(1, t * 3) + side * (belly + 0.004) + fold];
+  };
+  const sheet = (side: number, cols: number, rows: number): THREE.BufferGeometry => litterSheet(cols, rows, (s, t) => ({ p: film(s, t, side), uv: litterUv('bag', side > 0 ? s : 1 - s, 0.1 + t * 0.9), shade: (side > 0 ? 1 : 0.78) * (0.84 + 0.16 * t) }));
+  // Each handle: the body's own film drawn up from half its top, pulled to a cord where it goes over the twig, and down behind to the back of it.
+  const handle = (side: number): THREE.BufferGeometry => litterSheet(2, 8, (s, t) => {
+    const a = Math.PI * t;
+    const slack = Math.abs(Math.cos(a)) ** 1.6;
+    const x = side * (0.002 + 0.02 * slack) + (s - 0.5) * (0.009 + 0.036 * slack) + side * 0.012 * Math.sin(a * 2) * (1 - t);
+    return { p: [x, -0.105 + (0.113 + side * 0.004) * Math.sin(a), 0.05 + side * 0.006 * Math.sin(a) + 0.01 * Math.cos(a) * (0.3 + Math.sin(a) * 1.6) + 0.006 * Math.sin(s * 9 + side) * slack], uv: litterUv('bag', 0.4 + s * 0.2, 0.02 + (1 - slack) * 0.16), shade: t < 0.5 ? 0.93 : 0.74 };
+  });
+  const twig = turned([[-0.12, 0.006], [0.05, 0.005], [0.15, 0.0015]], 3, (k, s) => litterUv('twig', k / 2, s), (x, y, z) => [z + x * 0.15, y + Math.max(0, x) * 0.35, x], () => 1);
+  return [sheet(1, 9, 13), sheet(-1, 7, 6), handle(-1), handle(1), twig];
+}
+
+/** A crisp packet, lying flat about the origin with its length along z: two sheets of crumpled foil sealed at one end and torn open at the other (+z), its silver inside showing there. */
+function packetGeometry(rnd: () => number): THREE.BufferGeometry[] {
+  const [w, l] = [0.13, 0.18];
+  const print = rnd() < 0.5 ? 0 : 1;
+  const ridges = Array.from({ length: 6 }, () => ({ a: rnd() * TAU, f: 16 + rnd() * 26, o: rnd(), d: 0.0018 + rnd() * 0.0034 }));
+  const curl = (rnd() - 0.3) * 2.2;
+  const crumple = (x: number, z: number): number => ridges.reduce((sum, r) => sum + r.d * (Math.abs((((x * Math.cos(r.a) + z * Math.sin(r.a)) * r.f + r.o) % 1 + 1) % 1 - 0.5) * 4 - 1), 0);
+  const at = (s: number, t: number, side: number, inset = 0): Vec3 => {
+    const nip = 1 - 0.16 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (0.6 + 0.4 * Math.sin(ridges[0]?.a ?? 0)); // drawn in at the waist
+    const x = (s - 0.5) * w * nip;
+    const z = (t - 0.5) * l * (side > 0 ? 0.93 : 1);
+    const swell = Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.6) * (0.25 * Math.sin(Math.PI * Math.min(1, t * 1.6) * 0.5) + 0.75 * t) * 0.02;
+    return [x, crumple(x, z) * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, t + 0.1))) + side * (swell - inset) + curl * x * z * 2 + 0.6 * x * x * 4, z];
+  };
+  const face = (side: number, area: LitterArea): THREE.BufferGeometry => litterSheet(6, 5, (s, t) => ({ p: at(s, t, side), uv: litterUv(area, side > 0 ? s : 1 - s, t), shade: side > 0 ? 1 : 0.8 }));
+  const inside = (side: number, from: number): THREE.BufferGeometry => litterSheet(6, 2, (s, k) => {
+    const t = from + (1 - from) * k;
+    return { p: at(s, t, side, 0.0016), uv: litterUv('foil', s, k), shade: 0.45 + 0.55 * k };
+  });
+  return [face(1, print ? 'front1' : 'front0'), face(-1, print ? 'back1' : 'back0'), inside(1, 0.7), inside(-1, 0.6)];
+}
+
+/** A 330 ml can, 66 mm by 115 mm, on its side along x: a rolled rim, a dished base and a tab, and either trodden flat or stove in at the waist. */
+function canGeometry(rnd: () => number, flat: boolean): THREE.BufferGeometry[] {
+  const [deep, at, twist] = [0.6 + rnd() * 0.3, 0.052 + rnd() * 0.014, rnd() * TAU];
+  const bend = (x: number, y: number, z: number): Vec3 => {
+    const near = Math.exp(-(((x - at) / 0.02) ** 2));
+    if (flat) { // the middle pressed down hard, the two ends standing up skewed
+      const press = 0.3 + 0.35 * Math.min(1, Math.abs(x - 0.0575) / 0.055) ** 3;
+      return [x - 0.0575 + 0.35 * y * Math.sign(x - 0.0575) * 0.5, y * press + 0.003 * Math.sin(x * 160 + z * 90), z * (1.24 - press * 0.3)];
+    }
+    const hit = Math.max(0, Math.cos(Math.atan2(z, y) - 0.7)); // from above and one side
+    const k = 1 - deep * near * hit;
+    const fold = 1 + 0.05 * near * Math.sin(Math.atan2(z, y) * 6 + twist);
+    return [x - 0.0575, y * k * fold, z * k * fold + 0.22 * Math.max(0, x - at) * (0.5 + 0.5 * near)];
+  };
+  // From the middle of its base, out over the ring it stands on, up its wall, in at the neck, over the rolled rim and down onto its lid.
+  const rings = [[0.012, 0.0001], [0.009, 0.017], [0, 0.0245], [0.012, 0.033], [0.04, 0.033], [0.052, 0.033], [0.064, 0.033], [0.084, 0.033], [0.101, 0.033], [0.1125, 0.0262], [0.1152, 0.0272], [0.1152, 0.0252], [0.1105, 0.0238], [0.1105, 0.0001]] as const;
+  const end = (r: number, s: number): readonly [number, number] => litterUv('end', 0.5 + (Math.sin(s * TAU) * r) / 0.056, 0.5 - (Math.cos(s * TAU) * r) / 0.056);
+  const body = turned(rings.slice(0, 11), 11, (k, s) => litterUv('can', s, 1 - (rings[k]?.[0] ?? 0) / 0.1152), bend, under);
+  const lid = turned(rings.slice(10), 11, (k, s) => end(rings[k + 10]?.[1] ?? 0, s), bend, (y) => under(y) * 0.95);
+  const tab = litterSheet(2, 2, (s, t) => ({ p: bend(0.1125 + 0.0045 * t, 0.002 - t * 0.017, (s - 0.5) * 0.013 * (1 - 0.25 * t)), uv: litterUv('foil', s, t), shade: 1.1 }));
+  return [body, lid, tab];
+}
+
+/** A green beer bottle, 61 mm by 228 mm, on its side along x: a pushed-in foot, shoulders, a long neck and a lip with a dark mouth. */
+function bottleGeometry(): THREE.BufferGeometry[] {
+  const rings = [[0.228, 0.0085], [0.228, 0.0128], [0.221, 0.0135], [0.215, 0.0118], [0.172, 0.0145], [0.148, 0.021], [0.13, 0.0288], [0.115, 0.0305], [0.008, 0.0305], [0.001, 0.027], [0.01, 0.0001]] as const;
+  const still = (x: number, y: number, z: number): Vec3 => [x - 0.114, y, z];
+  const glass = turned(rings, 12, (k, s) => litterUv('glass', s, 1 - (rings[k]?.[0] ?? 0) / 0.228), still, under);
+  const mouth = turned([[0.2275, 0.0088], [0.212, 0.0001]], 8, (_, s) => litterUv('glass', s, 0.98), still, () => 0.25);
+  return [glass, mouth];
+}
+
+/**
+ * A piece of litter about its own origin (#1568), shaped by `seed`: a can or a bottle on its side along x, trodden `flat` or only dented, a crisp packet lying with its open
+ * end to +z, or a bag hanging from the origin over leaves that stand out by `front`.
+ */
+export function litterGeometry(kind: LitterKind, seed: number, { flat = false, front = FLAT_FRONT }: { flat?: boolean, front?: LeafFront } = {}): THREE.BufferGeometry {
+  const rnd = streamFor(`litter ${kind} ${seed}`);
+  const sheets = kind === 'bag' ? bagGeometry(rnd, front) : kind === 'packet' ? packetGeometry(rnd) : kind === 'can' ? canGeometry(rnd, flat) : bottleGeometry();
+  return mergeGeometries(sheets);
 }
 
 // The ground ------------------------------------------------------------------------------------------------------------------------------------
@@ -636,7 +982,7 @@ function sampleParts(add: (parts: Parts) => void): THREE.Group {
 /** What the entrance kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'The entrance',
-  helpers: { skipOldBuddleia: 'drops the numbers a buddleia drew from its place\'s stream before it had its own; addBuddleia calls it' },
+  helpers: { skipOldBuddleia: 'drops the numbers a buddleia drew from its place\'s stream before it had its own; addBuddleia calls it', isLitterKind: 'whether a name is a kind of litter' },
   about: 'The way into a yard or a works off a lane: chain and padlock, hinges, concrete blocks, a height barrier, a works sign, buddleia, litter, tarmac',
   pieces: [
     {
@@ -697,14 +1043,16 @@ export const KIT: Kit = {
       sample: () => sampleParts((parts) => { addBuddleia(parts, buddleiaMaterials(), 0, 0, 0, 2.2, sampleRandom()); }),
     },
     {
-      name: 'litterMaterials', about: 'The litter\'s materials: a faded can, a packet, a carrier bag and a green bottle', takes: 'random',
-      sample: () => sideBySide(Object.values(litterMaterials(sampleRandom())).map((m) => materialBall(m)), 0.05),
+      name: 'litterMaterials', about: 'The litter\'s one material: the page its cans, packets, bags and bottles are all painted on', takes: 'nothing',
+      sample: () => texturePanel(litterMaterials().litter.map ?? new THREE.Texture()),
     },
     {
-      name: 'addLitter', about: 'One bit of litter (a can, packet, bag or bottle; all four shown) lying or snagged as it fell', takes: 'parts, materials, kind, x, y, z, yaw, tip 0..1',
-      sample: (): THREE.Group => {
-        const mats = litterMaterials(sampleRandom());
-        return sideBySide(['can', 'packet', 'bag', 'bottle'].map((kind) => sampleParts((parts) => { addLitter(parts, mats, kind, 0, 0, 0, 0.4, 0.8); })), 0.3);
+      name: 'litterGeometry', about: 'One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles', takes: 'kind, seed, { flat: a can trodden, front: the leaves a bag lies over }',
+      kinds: LITTER_KINDS,
+      sample: (kind) => {
+        const geo = litterGeometry(isLitterKind(kind) ? kind : 'can', 0.8);
+        geo.computeBoundingBox();
+        return sampleMesh(geo.translate(0, -(geo.boundingBox?.min.y ?? 0), 0), litterMaterials().litter);
       },
     },
     {

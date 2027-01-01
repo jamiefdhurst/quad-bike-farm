@@ -203,7 +203,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 4 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 5 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings | random, { folded } | lumpy, folded |  | 1 | 72 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 6 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
@@ -497,8 +497,8 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `addSignBoard` | A works sign: a galvanised board with folded edges and a reflective edge round its face, on two square posts, facing +z | parts, materials, face material, { w, h, bottom, post }, groundL, groundR |  |  | 5 | 846 | 5 | 1 |
 | `buddleiaMaterials` | A buddleia's one material: the page its leafy shoots, purple flower heads, brown seed heads and bark are painted on | nothing |  |  | 1 | 288 | 1 | 1 |
 | `addBuddleia` | A buddleia bush: arching canes thick with shoots of long grey-green leaves, purple flower heads at their ends and some gone over to brown | parts, materials, x, y, z, height, random |  |  | 1 | 1,606 | 1 | 1 |
-| `litterMaterials` | The litter's materials: a faded can, a packet, a carrier bag and a green bottle | random |  |  | 4 | 1,152 | 4 | 1 |
-| `addLitter` | One bit of litter (a can, packet, bag or bottle; all four shown) lying or snagged as it fell | parts, materials, kind, x, y, z, yaw, tip 0..1 |  |  | 4 | 308 | 4 | 1 |
+| `litterMaterials` | The litter's one material: the page its cans, packets, bags and bottles are all painted on | nothing |  |  | 1 | 2 | 1 | 1 |
+| `litterGeometry` | One bit of litter about its own origin, painted from `litterMaterials`: a can or a bottle on its side, a crisp packet lying, a carrier bag hung by its handles | kind, seed, { flat: a can trodden, front: the leaves a bag lies over } | can, packet, bag, bottle |  | 1 | 294 | 1 | 1 |
 | `drapeGeometry` | A drape over the ground along a way, with a skirt down into the ground along its edges, for a broken surface; here 6 m long and 4 m wide | rows [{ u, left, right }], { frame, groundY, lift, dip, cols, uvOf, skirt, endSkirt } |  |  | 1 | 200 | 1 | 1 |
 | `tarmacChunkGeometry` | A loose lump of broken tarmac with a ragged outline, about `size` m across and 4 cm thick | size, shape 0..1 |  |  | 1 | 52 | 1 | 1 |
 
