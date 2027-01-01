@@ -36,6 +36,9 @@ export interface RiversidePlaces {
   brookReeds: Array<RiversidePlant & { kind: string }>;
   stones: RiversidePlant[];
   ruts: Array<{ x: number; from: number; to: number; width: number }>;
+  /** The cobbles and the grass on the gravel bars, from their own stream (`barPlaces`, #1678). */
+  barStones: RiversidePlant[];
+  barTufts: RiversidePlant[];
   tussocks: RiversidePlant[];
   thistles: RiversidePlant[];
   docks: RiversidePlant[];
@@ -84,6 +87,74 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
 }
 
 /** m: half the square section of a river gate's post (riverProps.ts builds them 26 cm). */
+/** 0..1, smooth and the same every time, for ragged edges and bare patches: patches a metre or two across. */
+const patchy = (x: number, z: number): number => 0.5 + 0.22 * Math.sin(x * 2.1 + z * 1.3) + 0.16 * Math.sin(x * 4.7 - z * 3.1 + 1.7) + 0.12 * Math.sin(x * 9.3 + z * 7.9 + 0.6);
+const ease = (a: number, b: number, v: number): number => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * How much of the crossing's gravel shows at (x, z) (#1677), `side` m in from the strip's nearer side and `end` m in from its nearer end: nothing at the very
+ * edge, all of it by `GRAVEL_FADE` m in or a little more, raggedly, and `up` the landing (0 at the water, 1 at the top) worn through to the mud in patches.
+ */
+export const GRAVEL_FADE = 1;
+export function gravelOpacity(x: number, z: number, side: number, end: number, up: number): number {
+  const ragged = patchy(x, z) * 0.7;
+  const edge = ease(0, 1, (side - ragged * 0.6) / GRAVEL_FADE) * ease(0, 1, (end - ragged) / (GRAVEL_FADE * 1.5));
+  return edge * (1 - 0.75 * up * ease(0.5, 0.8, patchy(x * 0.8 + 5, z * 0.8)));
+}
+
+/** And of a rut, `across` it (-1 to 1, its two edges) and `end` m in from its nearer end: soft at its sides, biting in over the first metres, grown over in patches near them. */
+export function rutOpacity(x: number, z: number, across: number, end: number): number {
+  const bite = ease(0.1, 2.6, end - patchy(x, z * 0.7) * 1.1);
+  return ease(0, 0.55, 1 - Math.abs(across)) * bite * (1 - 0.6 * ease(0.52, 0.78, patchy(x * 1.3 + 9, z * 0.9)) * (1 - ease(4, 7, end)));
+}
+
+/** 0..1 where silt and sand have settled in a bar's hollows (#1678), over its stones: patches a metre or two across. */
+export const siltAt = (x: number, z: number): number => ease(0.58, 0.78, patchy(x * 0.62 + 3, z * 0.62));
+
+/** m the ground at (x, z) stands over the river's water, by how deep the channel is cut there: below 0 in it. */
+export const overWater = (brook: Pick<Brook, 'depthAt' | 'waterDepthAt' | 'cutAt'>, x: number, z: number): number => brook.depthAt(x) - brook.waterDepthAt(x) - brook.cutAt(x, z);
+
+/**
+ * What lies and grows on the gravel bars (#1678), from a stream of its own: cobbles, the biggest at each bar's head, upstream, where the water drops them first, and
+ * a few tufts of grass on the highest part. None on the crossing's landings, where the cattle drink or on a track.
+ */
+function barPlaces(brook: Brook, clear: (x: number, z: number) => boolean): { barStones: RiversidePlant[], barTufts: RiversidePlant[] } {
+  const random = streamFor('riverBars');
+  const barStones: RiversidePlant[] = [];
+  const barTufts: RiversidePlant[] = [];
+  const river = brook.river;
+  if (!river) return { barStones, barTufts };
+  for (const side of [-1, 1]) {
+    const onBar = (x: number): boolean => brook.barAt(x, brook.zAt(x) + side * brook.halfAt(x) * 0.9) > 0.5;
+    for (let x = river.fromX + 4; x < river.toX + river.rampOut; x += 0.5) {
+      if (!onBar(x) || onBar(x - 0.5)) continue;
+      let to = x;
+      while (onBar(to + 0.5)) to += 0.5;
+      const length = to - x;
+      const spot = (along: number, out: number): XZ => {
+        const px = x + along * length;
+        return { x: px, z: brook.zAt(px) + side * (waterEdge(brook, px, side) + out) };
+      };
+      for (let i = 0; i < 5 + length * 0.7; i++) {
+        const along = random() ** 1.7;
+        const at = spot(along, random() * 2.8 - 0.7);
+        const size = 0.05 + random() ** 2 * 0.08 + (1 - along) ** 3 * random() * 0.1;
+        const yaw = random() * Math.PI * 2;
+        if (clear(at.x, at.z) && brook.barAt(at.x, at.z) > 0.4) barStones.push({ ...at, s: size, yaw, water: overWater(brook, at.x, at.z) < 0.03 });
+      }
+      for (let i = 0; i < 2 + length * 0.25; i++) {
+        const at = spot(0.15 + random() * 0.8, 1.8 + random() * 2.2);
+        const [s, yaw] = [0.5 + random() * 0.45, random() * Math.PI * 2];
+        if (clear(at.x, at.z) && overWater(brook, at.x, at.z) > 0.12 && brook.barAt(at.x, at.z) > 0.15) barTufts.push({ ...at, s, yaw, water: false });
+      }
+    }
+  }
+  return { barStones, barTufts };
+}
+
 export const RIVER_GATE_POST = 0.13;
 
 /**

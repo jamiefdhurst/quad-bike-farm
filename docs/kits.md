@@ -207,10 +207,11 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 6 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings | random, { folded } | lumpy, folded |  | 1 | 72 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 7 |
-| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
+| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side, or a river stone's: no moss, and glossy where its tint is dark with wet | random, kind, river |  |  | 1 | 288 | 1 | 3 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 7 |
-| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 3 |
+| `cobbleGeometry` | A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `rockMaterial`'s river look | random, one of COBBLE_SHAPES |  |  | 1 | 180 | 1 | 2 |
+| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 2 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 3 |
 | `hedgeAshModel` | An ash standing in a hedge, about 15 m: a short trunk and a full domed crown of the lone ash's leaves | random, { height } |  | farTreeModel | 1 | 4,380 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |

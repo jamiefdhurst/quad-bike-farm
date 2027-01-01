@@ -107,3 +107,114 @@ describe('the crossing (#999)', () => {
     expect(surface).toBeLessThan(heights.heightAt(anchor.x, anchor.z - anchor.half - reach));
   });
 });
+
+describe('the crossing as it is built', () => {
+  let c;
+  let riverside;
+  const named = (name) => {
+    const out = [];
+    c.scene.traverse((o) => o.name === name && out.push(o));
+    return out;
+  };
+  beforeAll(async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildRiverside } = await import('../src/world/riverProps.ts');
+    c = headlessContext();
+    c.drawDistance = new DrawDistance({});
+    buildRiverside(c);
+    riverside = c.scene.children.find((o) => o.name === 'riverside');
+  });
+
+  /** The points of a strip laid on the ground that are on its outline (an edge only one triangle has), each with how much shows there, and every point's. */
+  const outline = (mesh) => {
+    const { index } = mesh.geometry;
+    const colour = mesh.geometry.getAttribute('color');
+    expect(colour.itemSize).toBe(4);
+    const edges = new Map();
+    for (let i = 0; i < index.count; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const e = [index.getX(i + k), index.getX(i + ((k + 1) % 3))].sort((a, b) => a - b).join();
+        edges.set(e, (edges.get(e) ?? 0) + 1);
+      }
+    }
+    const rim = new Set([...edges].filter(([, n]) => n === 1).flatMap(([e]) => e.split(',').map(Number)));
+    return { rim: [...rim].map((i) => colour.getW(i)), all: Array.from({ length: colour.count }, (_, i) => colour.getW(i)) };
+  };
+
+  it('fades its gravel and its ruts out: under 0.1 showing everywhere along their outer edges, and in full in the middle (#1677)', () => {
+    for (const name of ['gravel', 'ruts']) {
+      const mesh = riverside.getObjectByName(name);
+      const { rim, all } = outline(mesh);
+      expect(rim.length, name).toBeGreaterThan(40);
+      expect(Math.max(...rim), name).toBeLessThan(0.1);
+      expect(Math.max(...all), name).toBeGreaterThan(0.95);
+    }
+  });
+
+  it('fades them over their last metre, raggedly', () => {
+    const at = (side) => [...Array(40).keys()].map((i) => gravelOpacity(i * 0.37, 200, side, 5, 0));
+    expect(Math.max(...at(0))).toBe(0);
+    expect(Math.min(...at(1.6))).toBeGreaterThan(0.95);
+    const half = at(0.6);
+    expect(Math.max(...half) - Math.min(...half)).toBeGreaterThan(0.2);
+    expect(rutOpacity(0, 0, 1, 5)).toBe(0);
+    expect(rutOpacity(0, 0, 0, 0)).toBe(0);
+    expect(rutOpacity(0, 0, 0, 8)).toBe(1);
+  });
+
+  it('marks its depth posts from the bed each stands in, toward the crossing, every quarter metre to 1.0 (#1676)', async () => {
+    const { DEPTH_SCALE } = await import('../src/world/villageTextures.ts');
+    const { postStance } = await import('../src/world/riverCrossing.ts');
+    const group = riverside.getObjectByName('crossingPosts');
+    const marks = group.children.filter((m) => m.material.map && m.material.transparent);
+    expect(marks).toHaveLength(1);
+    const pos = marks[0].geometry.getAttribute('position');
+    const uv = marks[0].geometry.getAttribute('uv');
+    const v = new THREE.Vector3();
+    for (const p of river.posts()) {
+      const bed = heights.heightAt(p.x, p.z);
+      const on = [];
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        if (Math.hypot(v.x - p.x, v.z - p.z) < 0.3 && uv.getX(i) <= 1 / DEPTH_SCALE.columns + 1e-6) on.push({ up: v.y - bed, mark: uv.getY(i) * DEPTH_SCALE.high, x: v.x - p.x });
+      }
+      expect(on.length, `${p.x}, ${p.z}`).toBeGreaterThanOrEqual(6);
+      for (const q of on) expect(q.up, 'reads the height over the bed').toBeCloseTo(q.mark, 1);
+      const x = on.reduce((s, q) => s + q.x, 0) / on.length;
+      expect(Math.sign(x), 'on the face to the crossing').toBe(-p.line);
+    }
+    for (const draw of [0, 0.2, 0.5, 0.9]) {
+      const s = postStance(draw);
+      expect(Math.abs(s.leanX)).toBeLessThan(0.06);
+      expect(Math.abs(s.leanZ)).toBeLessThan(0.06);
+    }
+    expect(new Set([0.1, 0.4, 0.7].map((d) => postStance(d).leanX)).size).toBe(3);
+  });
+
+  it('builds the posts of the kit\'s painted timber, 10 cm across, with the lamps\' tape and no two faces fighting (#1676)', async () => {
+    const { buildCrossingPosts, CROSSING_POST } = await import('../src/world/riverCrossing.ts');
+    expect(CROSSING_POST.w).toBe(0.1);
+    const group = buildCrossingPosts([{ x: 0, z: 0, bed: 0, tall: 1.6, water: 0.4, facing: 1, draw: 0.5 }], () => 0.4, new THREE.MeshLambertMaterial());
+    expect(group.children).toHaveLength(4);
+    expect(group.children.some((m) => m.material.userData.palette === 'paintedTimber')).toBe(true);
+    expect(coplanarOverlaps(group, { textured: true })).toEqual([]);
+  });
+
+  it('draws its stones as the kit\'s rocks worn to cobbles, in three shapes, flatter than they are long, with the wet ones dark and green (#1679)', async () => {
+    const { cobbleGeometry, cobbleTint, COBBLE_SHAPES } = await import('../src/world/kits/nature.ts');
+    expect(new Set(named('crossingStones').flatMap((g) => (g.isMesh ? [g] : g.children)).map((m) => m.geometry)).size).toBe(3);
+    for (const shape of COBBLE_SHAPES) {
+      const geo = cobbleGeometry(() => 0.37, shape);
+      geo.computeBoundingBox();
+      const s = geo.boundingBox.getSize(new THREE.Vector3());
+      expect(s.y / s.x, shape[0]).toBeLessThan(0.7);
+      expect(s.z / s.x, shape[0]).toBeLessThan(0.95);
+    }
+    const sum = (k) => k.r + k.g + k.b;
+    for (const a of [0, 0.3, 0.5, 0.7, 0.95]) {
+      const [dry, wet] = [cobbleTint(a, 0.5, false), cobbleTint(a, 0.5, true)];
+      expect(sum(wet)).toBeLessThan(sum(dry) * 0.5);
+      expect(wet.g / (wet.r + wet.b)).toBeGreaterThan(dry.g / (dry.r + dry.b));
+    }
+  });
+});

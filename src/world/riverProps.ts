@@ -13,8 +13,8 @@ import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces, CRACK_WILLOW_SCALE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
+import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
@@ -176,8 +176,8 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
     for (let i = 0; i <= n; i++) {
       const z = r.from + ((r.to - r.from) * i) / n;
       const wobble = Math.sin(z * 0.7) * 0.06; // a wheel's track is never quite straight
-      for (const side of [-1, 1]) {
-        const x = r.x + wobble + (side * r.width) / 2;
+      for (const across of RUT_ACROSS) {
+        const x = r.x + wobble + (across * r.width) / 2;
         pos.push(x, heights.heightAt(x, z) + 0.015, z);
         uv.push(side < 0 ? 0 : 1, z / 1.6);
       }
@@ -224,10 +224,22 @@ function buildRiversideCover(
     const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
     scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: name === 'cowpats' ? solid : material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
-  // The crossing's loose stones: grey-brown cobbles half sunk in the bed and the landings.
-  const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
-  const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
-  scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
+  // The river's cobbles (#1679): the crossing's loose stones half sunk in the bed and the landings, the gravel bars' (#1678) and the silt at the posts' feet, in
+  // three shapes, a draw call each whatever there is of them. The crossing's draw two numbers each, as they did when they were plain lumps.
+  const lie = (p: RiversidePlant): THREE.Matrix4 => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s);
+  const cobbles = [
+    ...places.stones.map((p) => ({ matrix: lie(p), colour: cobbleTint(random(), random(), p.water) })),
+    ...footSilt(posts),
+    ...places.barStones.map((p) => ({ matrix: lie(p), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })),
+  ];
+  const stone = rockMaterial(streamFor('riverStoneTexture'), 'pit', true);
+  const shapes = streamFor('riverCobbles');
+  COBBLE_SHAPES.forEach((shape, i) => {
+    const mine = cobbles.filter((_, k) => k % COBBLE_SHAPES.length === i);
+    if (!mine.length) return;
+    scene.add(drawDistance.add(placeInNumbers({ geometry: cobbleGeometry(shapes, shape), material: stone }, mine.map((c) => c.matrix), { colors: mine.map((c) => c.colour), name: 'crossingStones', tileSize: MODEL_TILE }), 'roughDistance'));
+  });
+  if (heights.brook) for (const bar of buildRiverBars(heights.brook, (x, z) => heights.heightAt(x, z))) scene.add(drawDistance.add(bar, 'roughDistance'));
   if (heights.brook?.bridge) scene.add(drawDistance.add(buildBrookEdge(heights.brook, (x, z) => heights.heightAt(x, z), layout.publicLane.x), 'roughDistance')); // the water's edge by the lane's bridge (#1535)
   // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {

@@ -65,7 +65,10 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
-import { litFromAbove, plantMaterial as plantAtlasMaterial } from '../world/kits/nature.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from '../world/kits/nature.ts';
+import { buildCrossingPosts } from '../world/riverCrossing.ts';
+import { placeInNumbers } from '../world/kits/inNumbers.ts';
+import { matrixAt } from '../world/tiledInstances.ts';
 import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
@@ -545,6 +548,25 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('item', 'heldRag', (k) => k.trace(dips.buildDipRag)()),
   piece('item', 'tankNeck', (k) => k.trace(dips.buildTankNeck)({ diesel: true })),
   piece('item', 'heldTankStick', (k) => k.trace(dips.buildTankStick)()),
+  // The river crossing's depth posts (#1676), one in the water and one on the bank, and its cobbles (#1679), dry and wet.
+  piece('world', 'crossingPosts', (k) => k.trace(buildCrossingPosts)([
+    { x: 0, z: 0, bed: 0, tall: 1.6, water: 0.4, facing: 1, draw: 0.83 }, { x: 0, z: 0.9, bed: 0, tall: 1.2, water: -0.2, facing: 1, draw: 0.31 },
+  ], k.random, plantAtlasMaterial())),
+  piece('world', 'riverCobbles', (k) => {
+    const material = rockMaterial(k.random, 'pit', true);
+    const g = new THREE.Group();
+    COBBLE_SHAPES.forEach((shape, i) => {
+      const geometry = k.trace(cobbleGeometry)(k.random, shape);
+      const colours: THREE.Color[] = [];
+      const at = Array.from({ length: 10 }, (_, n) => {
+        const s = 0.06 + ((n * 7 + i * 3) % 10) * 0.014;
+        colours.push(cobbleTint(((n * 3 + i) % 10) / 10, ((n * 7) % 10) / 10, n % 2 === 1));
+        return matrixAt((n - 4.5) * 0.3, s * 0.3, (i - 1) * 0.4 + (n % 2) * 0.1, n * 2.4, s);
+      });
+      g.add(placeInNumbers({ geometry, material }, at, { colors: colours, name: 'riverCobbles' }));
+    });
+    return g;
+  }),
   // Her farmhouse (#910), on its own shape from the farm's plan.
   piece('world', 'farmhouse', (k) => {
     const shape = neighbourFarmShape(k.layout);

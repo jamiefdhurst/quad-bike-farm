@@ -2069,12 +2069,22 @@ function withMoss(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** Puts a river stone's look (#1679) into a standard material's shader: no moss, and a dark one (`tint` says it is wet) is glossy. Every river stone shares one program. */
+function withWet(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix( 0.3, roughnessFactor, smoothstep( 0.3, 0.6, dot( vColor.rgb, vec3( 0.333 ) ) ) );`);
+  };
+  m.customProgramCacheKey = () => 'riverStone';
+  return m;
+}
+
 /**
  * The rocks' material (#1004): the stone texture of `kind` (kits/stone.ts) under each rock's own tint, lit like the world, with moss on its north
  * side (#899). One for every stone in a place.
  */
-export function rockMaterial(random: Random = streamFor('pitStoneTexture'), kind = 'pit'): THREE.MeshStandardMaterial {
-  return withMoss(new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 }));
+export function rockMaterial(random: Random = streamFor('pitStoneTexture'), kind = 'pit', river = false): THREE.MeshStandardMaterial {
+  return (river ? withWet : withMoss)(new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 }));
 }
 
 let fieldStone: THREE.MeshStandardMaterial | null = null;
@@ -2085,6 +2095,46 @@ let fieldStone: THREE.MeshStandardMaterial | null = null;
 export function fieldStoneMaterial(): THREE.MeshStandardMaterial {
   fieldStone ??= rockMaterial(streamFor('fieldStoneTexture'), 'field');
   return fieldStone;
+}
+
+/** The river's three shapes of cobble, and how each is flattened: across, up and along, about a metre each way from its middle before it is sized, as `stoneModel` is. */
+export const COBBLE_SHAPES: ReadonlyArray<readonly [StoneShape, number, number, number]> = [['boulder', 1, 0.6, 0.84], ['slab', 1.05, 0.46, 0.8], ['long', 1.12, 0.52, 0.72]];
+
+/**
+ * A river cobble: the kit's rock with its split faces worn away towards an egg and flattened, longer than it is wide and wider than it is deep. Its stone is laid
+ * on again at the size a cobble is, as `rockGeometry` lays it for a rock a metre across.
+ */
+export function cobbleGeometry(random: Random, [shape, sx, sy, sz]: (typeof COBBLE_SHAPES)[number]): THREE.BufferGeometry {
+  const geo = rockGeometry(random, 2, shape);
+  geo.computeBoundingBox();
+  const box = geo.boundingBox ?? new THREE.Box3();
+  const [mid, size] = [box.getCenter(new THREE.Vector3()), box.getSize(new THREE.Vector3())];
+  const p = geo.getAttribute('position');
+  const colour = geo.getAttribute('color');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(mid).divide(size).multiplyScalar(2);
+    v.multiplyScalar(1 + 0.72 * (1 / Math.max(0.2, v.length()) - 1)); // most of the way to round: water wears the corners off
+    p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz);
+    const lit = Math.max(colour.getX(i), colour.getY(i), colour.getZ(i));
+    colour.setXYZ(i, 0.85 + lit * 0.15, 0.85 + lit * 0.15, 0.85 + lit * 0.15); // no soil splashed up its foot: each stone's tone is its own
+  }
+  geo.computeVertexNormals();
+  layStoneUvs(geo, random() * 20);
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.3, uv.getY(i) * 0.3);
+  return geo;
+}
+
+/** The stone's tones, dry: grey, buff, rust-stained, dark and pale, as multipliers over the stone's own texture. */
+const TONES = [[1.02, 1.02, 1], [1.28, 1.14, 0.9], [1.2, 0.84, 0.6], [0.7, 0.72, 0.74], [1.45, 1.4, 1.26]] as const;
+
+/** A cobble's colour from two numbers, `a` which stone it is and `b` how light: `wet` in the water or at its edge, dark and with a film of green on it. */
+export function cobbleTint(a: number, b: number, wet: boolean): THREE.Color {
+  const [r, g, bl] = TONES[Math.min(TONES.length - 1, Math.floor(a * TONES.length))] ?? TONES[0];
+  const light = 0.85 + b * 0.35;
+  const c = new THREE.Color(r * light, g * light, bl * light);
+  return wet ? c.multiplyScalar(0.34).lerp(new THREE.Color(0.17, 0.24, 0.09), 0.3 + b * 0.3) : c;
 }
 
 /** A chip of stone or gravel: a 20-faced lump a metre across, to be scaled down and flattened by its instance (the Old Pit's lane entrance's chippings). */
@@ -3003,6 +3053,7 @@ export const KIT: Kit = {
     farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
     weedModels: 'makes one of each weed a place asks for as [kind, model] pairs; weedModel is the piece',
     weedMaterial: 'hands a place the one shared material for a weed of a kind, so each page is drawn once',
+    cobbleTint: 'a river cobble\'s tone, dry or wet',
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
@@ -3060,9 +3111,13 @@ export const KIT: Kit = {
       name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot', takes: 'random, detail, shape',
       kinds: STONE_SHAPE_NAMES, sample: (shape = 'boulder') => sampleMesh(rockGeometry(sampleRandom(), 3, isStoneShape(shape) ? shape : 'boulder'), fieldStoneMaterial()),
     },
-    { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint, with moss on its north side', takes: 'random, kind', sample: () => materialBall(rockMaterial(sampleRandom())) },
+    { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint, with moss on its north side, or a river stone\'s: no moss, and glossy where its tint is dark with wet', takes: 'random, kind, river', sample: () => materialBall(rockMaterial(sampleRandom())) },
     { name: 'fieldStoneMaterial', about: 'The field stones\' one material: thin beds, grain and lichen, moss to the north', takes: 'nothing', sample: () => materialBall(fieldStoneMaterial()) },
     { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
+    {
+      name: 'cobbleGeometry', about: 'A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `rockMaterial`\'s river look', takes: 'random, one of COBBLE_SHAPES',
+      sample: () => sampleMesh(cobbleGeometry(sampleRandom(), COBBLE_SHAPES[0]).translate(0, 0.6, 0), rockMaterial(sampleRandom(), 'pit', true)),
+    },
     { name: 'stoneModel', about: 'A loose stone or cobble, flattened', takes: 'nothing', sample: () => plantSample(stoneModel().translate(0, 0.55, 0)) },
     {
       name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version)',
