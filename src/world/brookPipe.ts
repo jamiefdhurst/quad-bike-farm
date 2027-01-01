@@ -14,6 +14,7 @@ import { paletteMaterial } from './kits/palette.ts';
 import { fieldStoneMaterial, litFromAbove, plantMaterial, rockGeometry, rushModel, sedgeModel, tussockModel } from './kits/nature.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Random } from '../core/saveData.ts';
+import { snowPlant } from './snowCoat.ts';
 
 /** The headwall, metres: its face `out` west of the end of the brook's line and `thick` through, `half` its length, standing `up` over the higher bank; the coping `cap` high and `lip` proud. */
 export const HEADWALL = { out: 1.7, thick: 0.3, half: 2.45, up: 0.2, cap: 0.13, lip: 0.05, rail: 1.05 } as const;
@@ -172,7 +173,7 @@ export function buildBrookPipe({ scene, heights, fixedBox }: Pick<BuildContext, 
     group.add(mesh);
   };
   add('pipeStones', stones(place, heightAt, random), fieldStoneMaterial());
-  add('pipeGrowth', growth(place, heightAt, random), litFromAbove(plantMaterial()));
+  add('pipeGrowth', growth(place, heightAt, random), snowPlant(litFromAbove(plantMaterial())));
   scene.add(group);
   const { x, z, bed, top, back, roofAt } = place;
   const high = top + HEADWALL.cap + HEADWALL.rail;

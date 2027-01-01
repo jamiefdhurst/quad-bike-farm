@@ -60,6 +60,7 @@ import type { BuildContext } from './buildContext.ts';
 import type { Quarry } from './quarry.ts';
 import type { PlantSite } from './plantSite.ts';
 import type { Growth } from './pitGrowth.ts';
+import { snowPlant } from './snowCoat.ts';
 
 const TAU = Math.PI * 2;
 
@@ -121,7 +122,7 @@ function pitKit(): {
     hawthorn: hawthornModel(random, sprays, { height: 5 }),
     ash: ashStandardModel(random, barkTexture(random, 'ash'), sprays),
     gorse: { geo: gorseBushGeometry(random), mat: leafCardMaterial(gorseTexture(random)) },
-    bramble: { geo: brambleGeometry(random), mat: leafCardMaterial(brambleLeafTexture(random)) },
+    bramble: { geo: brambleGeometry(random), mat: snowPlant(leafCardMaterial(brambleLeafTexture(random))) },
     birch: birchScrubModel(random),
   };
 }

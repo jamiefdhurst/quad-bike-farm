@@ -10,6 +10,7 @@ import { fieldStoneMaterial, litFromAbove, plantMaterial } from './kits/nature.t
 import { LANE_BRIDGE_WALL, laneBridgeParts } from './laneBridge.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Brook } from './brook.ts';
+import { snowPlant } from './snowCoat.ts';
 
 /** Builds the culvert's two headwalls and their colliders (or the village's bridge, on the new farm). `c` is the props context (props.ts). */
 export function buildBrookCulvert(c: BuildContext): void {
@@ -75,7 +76,7 @@ function buildLaneBridge(c: BuildContext, brook: Brook): void {
   };
   add('bridgeStones', parts.stones, fieldStoneMaterial());
   add('bridgeCore', parts.core, rubble);
-  add('bridgePlants', parts.plants, litFromAbove(plantMaterial()));
+  add('bridgePlants', parts.plants, snowPlant(litFromAbove(plantMaterial())));
   const top = heights.heightAt(lane.x, z0) + 1.32;
   const foot = level - 0.5;
   for (const s of [-1, 1]) fixedBox(lane.x + s * (span.inner + 0.3), (top + foot) / 2, z0, 0.3, (top - foot) / 2, LANE_BRIDGE_WALL.reach + 0.5);

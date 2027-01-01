@@ -19,6 +19,7 @@ import { simplifyGeometry } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
 import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
+import { snowPlant } from '../snowCoat.ts';
 
 const TAU = Math.PI * 2;
 
@@ -1127,10 +1128,10 @@ export function moorPlantAtlas(): THREE.CanvasTexture {
   return moorPage;
 }
 
-/** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. */
+/** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. The normals of what it is on are leaned up, or straight up. */
 export function moorPlantMaterial(): THREE.MeshLambertMaterial {
   const page = typeof document !== 'undefined';
-  return litFromAbove(new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  return snowPlant(litFromAbove(new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide })));
 }
 
 /** The plants' material: the atlas, cut out where it is see-through, both faces, tinted by each instance's colour and each part's vertex colour. */
@@ -1571,11 +1572,35 @@ export function tussockModel(
 
 /**
  * Lights both faces of a two-sided plant by the normals it was given (#1430), so a card's back is not lit as facing the ground and drawn near black
- * (three.js turns a back face's normal over).
+ * (three.js turns a back face's normal over). Where those normals are leaned up too, its place says so to the snow with `snowPlant`.
  */
 export function litFromAbove<T extends THREE.Material>(mat: T): T {
   mat.onBeforeCompile = (shader): void => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
   mat.customProgramCacheKey = (): string => 'litFromAbove';
+  return mat;
+}
+
+/** How nearly edge-on to you, as the cosine between a card's own face and the way you look at it, its first leaves go and its last. */
+export const CARD_EDGE = [0.05, 0.24] as const;
+/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. */
+function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
+  const prior = mat.onBeforeCompile;
+  const key = mat.customProgramCacheKey();
+  const [last, first] = CARD_EDGE;
+  mat.onBeforeCompile = (shader, renderer): void => {
+    prior.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#ifdef USE_MAP
+{
+  vec3 cardFace = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+  float cardFacing = abs(dot(cardFace, normalize(vViewPosition))) / max(length(cardFace), 1e-20);
+  float cardLeaf = 0.5 + 0.5 * sin(vMapUv.x * 97.0 + vMapUv.y * 31.0) * sin(vMapUv.y * 53.0 - vMapUv.x * 41.0);
+  float cardGone = mix(${(last + 0.03).toFixed(3)}, ${(first - 0.03).toFixed(3)}, cardLeaf);
+  diffuseColor.a *= smoothstep(cardGone - 0.03, cardGone + 0.03, cardFacing);
+}
+#endif
+#include <alphatest_fragment>`);
+  };
+  mat.customProgramCacheKey = (): string => `${key}|edgeOn`;
   return mat;
 }
 
@@ -1705,14 +1730,15 @@ export const WEED_KINDS: readonly WeedKind[] = ['nettle', 'dock', 'grass', 'this
  * How each weed is built from its sprig card (#1422). `col` is its column on the Moor's page and `w` by `h` the card in metres the sprig is painted
  * on. A clump is `cards` whole sprigs (`light` where a place stands thousands) round its foot at many angles, within `spread` of it, `size` of the
  * painted height and leaning out by `lean`, and `low` more cut off at `lowV` of the way up and lying further out, the foot of the sprig only, so its
- * foot is thick with leaves. A dock's rosette is `leaves` cards of `DOCK_LEAF` lying out from its root instead.
+ * foot is thick with leaves. `lightLean` is how far a light clump's cards lean in place of `lean`, where the bend they lack would have stood them up
+ * (the nettle's). A dock's rosette is `leaves` cards of `DOCK_LEAF` lying out from its root instead.
  */
 interface Sprig {
   col: MoorColumn; w: number; h: number; cards: number; light: number; low: number; lowV: number; spread: number; lean: readonly [number, number];
-  size: readonly [number, number]; leaves: number;
+  size: readonly [number, number]; leaves: number; lightLean?: readonly [number, number];
 }
 const SPRIG: Record<WeedKind, Sprig> = {
-  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0 },
+  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0, lightLean: [0.02, 0.26] },
   dock: { col: 'dockSprig', w: 0.3, h: 1, cards: 3, light: 2, low: 0, lowV: 0, spread: 0.02, lean: [0.02, 0.12], size: [0.85, 1.05], leaves: 8 },
   grass: { col: 'grassSprig', w: 0.6, h: 0.5, cards: 10, light: 6, low: 0, lowV: 0, spread: 0.12, lean: [0.05, 0.4], size: [0.75, 1.05], leaves: 0 },
   thistle: { col: 'thistleSprig', w: 0.7, h: 0.95, cards: 7, light: 4, low: 5, lowV: 0.3, spread: 0.05, lean: [0.02, 0.2], size: [0.8, 1.05], leaves: 0 },
@@ -1773,10 +1799,16 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean, top = 1): TH
     }
   };
   const n = light ? s.light : s.cards;
+  const lean = (light && s.lightLean) || s.lean;
+  const spread = light && s.lightLean ? s.spread * 0.4 : s.spread; // close in, so the few there are cross at its heart and it is thick at the foot
   for (let i = 0; i < n; i++) {
     const at = (i / n) * TAU + random() * 0.6;
-    const face = (i / n) * Math.PI + (random() - 0.5) * 0.4; // spread evenly over a half turn, so no two lie edge-on together and every way is faced
-    card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), top);
+    const jitter = (random() - 0.5) * 0.4;
+    // Spread evenly over a half turn, so no two lie edge-on together and every way is faced. A light nettle's single pieces stand across the way they
+    // lean instead: one leaning along its own width is sheared over, and those fell together on one side of the clump as flat fans. Its cards are an
+    // odd number, so still no two lie the same way.
+    const face = light && s.lightLean ? (i / n) * TAU + Math.PI / 2 + jitter : (i / n) * Math.PI + jitter;
+    card(at, spread * (0.3 + random() * 0.7), face, lean[0] + random() * (lean[1] - lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), top);
   }
   const [l0, l1] = MOOR_PAGE[DOCK_LEAF.col];
   for (let i = 0; i < (light ? Math.ceil(s.leaves / 2) : s.leaves); i++) { // a dock's leaves, lying out from its root, rising and then laid back down
@@ -1843,7 +1875,7 @@ let weedPage: THREE.MeshLambertMaterial | null = null;
 /** A weed's material: the second page's (`moorPlantMaterial`), where every kind's sprig is painted, one for every place's weeds so the page is drawn once. */
 export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
   void kind; // every kind is on the one page; a place still names its kind, so a kind could move page without a place changing
-  return (weedPage ??= moorPlantMaterial());
+  return (weedPage ??= fadesEdgeOn(moorPlantMaterial()));
 }
 
 /** A cowpat's section, [radius, height] from its rim, which goes on down into the ground, up over the folds it fell in to its dipped middle. */

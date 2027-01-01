@@ -18,6 +18,7 @@ import { boltGeometry } from './kits/fixings.ts';
 import { Parts } from './parts.ts';
 import { sampleRandom, sampleMaterial, sampleMesh, texturePanel, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { GateFrame } from './pitEntrance.ts';
+import { snowPlant } from './snowCoat.ts';
 
 type Vec3 = number[];
 /** A chain's and a padlock's materials. */
@@ -368,7 +369,7 @@ function drawBuddleia(g: CanvasRenderingContext2D, w: number, h: number): void {
 let bushMaterial: THREE.MeshLambertMaterial | null = null;
 /** A buddleia's one material, its page drawn once for every bush: the canes' bark and the shoots, cut out where it is clear, both faces lit alike. */
 export function buddleiaMaterials(): BuddleiaMaterials {
-  bushMaterial ??= litFromAbove(new THREE.MeshLambertMaterial({ map: canvasTexture(PAGE.w, PAGE.h, drawBuddleia), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  bushMaterial ??= snowPlant(litFromAbove(new THREE.MeshLambertMaterial({ map: canvasTexture(PAGE.w, PAGE.h, drawBuddleia), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide })));
   return { bush: bushMaterial };
 }
 
