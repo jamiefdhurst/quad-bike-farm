@@ -93,25 +93,28 @@ export const TURF_PAGE = { metres: 1.2, pixels: 512 };
 /** How far past a heap's foot its last stones are spilt (m). */
 export const HEAP_SPILL = 0.1;
 
+/** The most grassed patches a heap has (pitGrowth.ts `heapPatches`). */
+export const HEAP_PATCHES = 5;
+
 /** The pages a heap's layer is drawn from (heapStone.ts): its gravel and its sand, `HEAP_PAGE` m a tile, and the turf on either, `TURF_PAGE` m. */
 export interface HeapPages { gravel: THREE.Texture; sand: THREE.Texture; turf: THREE.Texture }
 
 /**
  * The detail layer over a heap of stone painted into the ground (#1595), laid on a `groundPatch`. Like the strips' it only scales the ground's own paint.
  * Each point has a `heap` (where it is from the heap's middle in x and z, the heap's radius, and how much longer its slope is than it is seen from above)
- * and a `cover` (how far it is from the nearest grassed patch's middle, in that patch's radii; 1 for sand and 0 for gravel; a number that sets the heap apart from the
- * next; and 1, or 0 where nothing is drawn). The page is laid down the slope in six sectors round the heap, each at its own place in it, so it isn't stretched
+ * and a `cover` (1 for sand and 0 for gravel; the heap's place in `patches`, from 0; and 1, or 0 where nothing is drawn). `patches` are the heaps' grassed patches,
+ * `HEAP_PATCHES` to each heap in turn, each its middle from the heap's and its radius (m), or a radius of 0 for none. The page is laid down the slope in six sectors round the heap, each at its own place in it, so it isn't stretched
  * and doesn't repeat in an eyeful, and where two meet the higher stone is the one drawn. The paint says softly where grass and the tide are; the shader takes that
  * softness back out and puts a ragged edge a pixel sharp in its place, moss reaching out of it between the stones. It is gone under any snow that lies.
  */
-export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, { near = 35, far = 80 }: { near?: number, far?: number } = {}): THREE.ShaderMaterial {
+export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, patches: readonly THREE.Vector3[], { near = 35, far = 80 }: { near?: number, far?: number } = {}): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
     name: 'heapLayer',
-    uniforms: { map: { value: gravel }, sandMap: { value: sand }, turfMap: { value: turf }, uSnow: DETAIL_SNOW, uNear: { value: near }, uFar: { value: far } },
+    uniforms: { map: { value: gravel }, sandMap: { value: sand }, turfMap: { value: turf }, patches: { value: patches }, uSnow: DETAIL_SNOW, uNear: { value: near }, uFar: { value: far } },
     vertexShader: `attribute vec4 heap;
-      attribute vec4 cover;
+      attribute vec3 cover;
       varying vec4 vHeap;
-      varying vec4 vCover;
+      varying vec3 vCover;
       varying float vDist;
       void main() {
         vHeap = heap;
@@ -123,11 +126,12 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, { near = 35
     fragmentShader: `uniform sampler2D map;
       uniform sampler2D sandMap;
       uniform sampler2D turfMap;
+      uniform vec3 patches[${patches.length}];
       uniform float uSnow;
       uniform float uNear;
       uniform float uFar;
       varying vec4 vHeap;
-      varying vec4 vCover;
+      varying vec3 vCover;
       varying float vDist;
       const float SECTORS = 6.0;
       const float TURN = 6.2831853;
@@ -149,7 +153,7 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, { near = 35
         float a = (s + 0.5) / SECTORS * TURN;
         vec2 down = vec2(cos(a), sin(a));
         mat2 lay = mat2(-down.y, -down.x * vHeap.w, down.x, -down.y * vHeap.w) / ${HEAP_PAGE.metres.toFixed(2)};
-        vec2 at = lay * l + vec2(hash(vec2(s, vCover.z)), hash(vec2(vCover.z + 7.0, s)));
+        vec2 at = lay * l + vec2(hash(vec2(s, vCover.y + 1.0)), hash(vec2(vCover.y + 8.0, s)));
         vec3 t;
         vec3 mean;
         if (sandy) { t = textureGrad(sandMap, at, lay * lx, lay * ly).rgb; mean = textureLod(sandMap, vec2(0.5), 12.0).rgb; }
@@ -160,9 +164,9 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, { near = 35
         vec2 l = vHeap.xy;
         vec2 lx = dFdx(l);
         vec2 ly = dFdy(l);
-        vec2 w = l + vCover.z * 17.3;
-        bool sandy = vCover.y > 0.5;
-        float shown = (1.0 - smoothstep(uNear, uFar, vDist)) * vCover.w * (1.0 - smoothstep(0.02, 0.2, uSnow));
+        vec2 w = l + (vCover.y + 1.0) * 17.3;
+        bool sandy = vCover.x > 0.5;
+        float shown = (1.0 - smoothstep(uNear, uFar, vDist)) * vCover.z * (1.0 - smoothstep(0.02, 0.2, uSnow));
         if (shown <= 0.0) discard;
         float away = length(l);
         float broad = lump(w * 1.3) * 0.6 + lump(w * 4.1) * 0.4 - 0.5;
@@ -184,15 +188,18 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, { near = 35
         lift = mix(lift * (sandy ? vec3(1.0) : vec3(0.95, 0.93, 0.88)), mix(vec3(1.0), lift, sandy ? 0.8 : 0.66) * vec3(0.93, 0.9, 0.82), crust);
         // The grass: what the paint has of it, softly (groundTexture.ts paintQuarry), and what there is, to the pixel.
         float up = vHeap.z - away;
-        float soft = (1.0 - smoothstep(0.55, 1.05, vCover.x)) * 0.95 * smoothstep(0.1, 0.5, up);
+        float from = 9.0; // how far it is from the nearest patch's middle, in that patch's radii
+        int first = int(vCover.y + 0.5) * ${HEAP_PATCHES};
+        for (int i = first; i < first + ${HEAP_PATCHES}; i++) if (patches[i].z > 0.0) from = min(from, distance(l, patches[i].xy) / patches[i].z);
+        float soft = (1.0 - smoothstep(0.55, 1.05, from)) * 0.95 * smoothstep(0.1, 0.5, up);
         vec3 sod = pow(texture2D(turfMap, w / ${TURF_PAGE.metres.toFixed(2)}).rgb, GREY) / pow(textureLod(turfMap, vec2(0.5), 12.0).rgb, GREY);
-        float into = (0.8 - vCover.x) * vHeap.z * 0.33 + broad * 0.45 + fine * 0.14 - high * 0.05 + (sod.g - 1.0) * 0.06; // blades reach out over the stones
+        float into = (0.8 - from) * vHeap.z * 0.33 + broad * 0.45 + fine * 0.14 - high * 0.05 + (sod.g - 1.0) * 0.06; // blades reach out over the stones
         float grass = smoothstep(-0.012, 0.012, into);
         float moss = (1.0 - grass) * smoothstep(0.02, 0.14, -high - 0.12 + into * 0.9) * step(-0.5, into);
         vec3 bare = sandy ? vec3(157.0, 143.0, 106.0) : vec3(117.0, 114.0, 100.0);
         vec3 green = vec3(90.0, 114.0, 50.0);
         vec3 old = vec3(94.0, 103.0, 56.0); // short, dry and grazed by rabbits: duller than the paint's
-        lift = mix(lift, clamp(sod, 0.3, 1.9), grass) * mix(bare, old, max(grass, moss * 0.85)) / mix(bare, green, soft * mix(0.62, 1.0, grass)); // not all of it outside the grass: what the dabs blurred would come out pink
+        lift = mix(lift, clamp(sod, 0.3, 1.9), grass) * mix(bare, old, max(grass, moss * 0.85)) / mix(bare, green, soft * mix(0.5, 1.0, grass)); // not all of it outside the grass: what the dabs blurred would come out pink
         // The tide: silt washed down the heap and stained dark, filling between the stones up to a wandering line, darkest along it.
         float line = (sandy ? 0.2 : 0.28) + (lump(w * 0.7 + 3.0) - 0.5) * 0.3 + broad * 0.12 + fine * 0.05 - high * 0.05 - up;
         float tide = smoothstep(-0.03, 0.03, line) * (1.0 - 0.6 * grass);

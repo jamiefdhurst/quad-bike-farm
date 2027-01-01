@@ -11,7 +11,7 @@ import type { Quarry } from './quarry.ts';
 import type { Heap } from './plantSite.ts';
 import { heapPatches } from './pitGrowth.ts';
 import { groundPatch, tiled } from './groundDetail.ts';
-import { heapLayerMaterial, HEAP_SPILL } from './kits/detailLayer.ts';
+import { heapLayerMaterial, HEAP_PATCHES, HEAP_SPILL } from './kits/detailLayer.ts';
 import { heapGravel, heapSand, heapTurf } from './kits/heapStone.ts';
 import { chippingGeometry } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
@@ -35,8 +35,7 @@ export function heapLayerGeometry(quarry: Pick<Quarry, 'pit' | 'heapBuried'>, he
   const local: number[] = [];
   const cover: number[] = [];
   const index: number[] = [];
-  for (const { heap, hi } of heapsToSee(quarry)) {
-    const patches = heapPatches(heap, hi);
+  for (const [slot, { heap }] of heapsToSee(quarry).entries()) {
     const reach = heap.r + HEAP_SPILL;
     const outline = Array.from({ length: SIDES }, (_, i) => ({ x: heap.x + Math.cos((i / SIDES) * Math.PI * 2) * reach, z: heap.z + Math.sin((i / SIDES) * Math.PI * 2) * reach }));
     const patch = groundPatch(outline, heightAt);
@@ -45,18 +44,25 @@ export function heapLayerGeometry(quarry: Pick<Quarry, 'pit' | 'heapBuried'>, he
     for (const p of patch.points) {
       pos.push(p.x, p.y + HEAP_LIFT, p.z);
       local.push(p.x - heap.x, p.z - heap.z, heap.r, stretch);
-      const grass = Math.min(...patches.map((g) => Math.hypot(p.x - g.x, p.z - g.z) / g.r));
-      cover.push(grass, heap.kind === 'sand' ? 1 : 0, hi + 1, quarry.heapBuried(p.x, p.z) && Math.hypot(p.x - heap.x, p.z - heap.z) < heap.r * 0.9 ? 0 : 1);
+      cover.push(heap.kind === 'sand' ? 1 : 0, slot, quarry.heapBuried(p.x, p.z) && Math.hypot(p.x - heap.x, p.z - heap.z) < heap.r * 0.9 ? 0 : 1);
     }
     for (const i of patch.index) index.push(from + i);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('heap', new THREE.Float32BufferAttribute(local, 4));
-  g.setAttribute('cover', new THREE.Float32BufferAttribute(cover, 4));
+  g.setAttribute('cover', new THREE.Float32BufferAttribute(cover, 3));
   g.setIndex(index);
   g.computeBoundingSphere();
   return g;
+}
+
+/** Every heap's grassed patches for its layer, `HEAP_PATCHES` to a heap in the order the layer has them: each its middle from the heap's, and its radius. */
+export function heapLayerPatches(quarry: Pick<Quarry, 'pit' | 'heapBuried'>): THREE.Vector3[] {
+  return heapsToSee(quarry).flatMap(({ heap, hi }) => {
+    const patches = heapPatches(heap, hi);
+    return Array.from({ length: HEAP_PATCHES }, (_, i) => { const p = patches[i]; return p ? new THREE.Vector3(p.x - heap.x, p.z - heap.z, p.r) : new THREE.Vector3(); });
+  });
 }
 
 /** The stones that have rolled to the foot of each heap: where each lies, its radius (m) and its turn, off the haul roads. */
@@ -80,7 +86,7 @@ export function buildPitHeaps(c: Pick<BuildContext, 'heights' | 'drawDistance'>,
   const group = new THREE.Group();
   group.name = 'pitHeaps';
   const pages = { gravel: heapGravel(streamFor('pitHeapGravel')), sand: heapSand(streamFor('pitHeapSand')), turf: heapTurf(streamFor('pitHeapTurf')) };
-  const layer = new THREE.Mesh(heapLayerGeometry(quarry, heightAt), heapLayerMaterial(pages));
+  const layer = new THREE.Mesh(heapLayerGeometry(quarry, heightAt), heapLayerMaterial(pages, heapLayerPatches(quarry)));
   layer.name = 'pitHeapLayer';
   layer.userData.keep = true; // it follows the ground: merging would only bake what it is
   group.add(tiled(layer));

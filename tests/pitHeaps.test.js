@@ -4,8 +4,9 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
 import { GroundGrid } from '../src/world/groundTiles.ts';
 import { groundPatch } from '../src/world/groundDetail.ts';
-import { heapLayerGeometry, heapFootChips, heapsToSee, buildPitHeaps, HEAP_LIFT, HEAP_STONES } from '../src/world/pitHeaps.ts';
-import { heapLayerMaterial, HEAP_PAGE, HEAP_SPILL, TURF_PAGE, DETAIL_SNOW } from '../src/world/kits/detailLayer.ts';
+import { heapLayerGeometry, heapLayerPatches, heapFootChips, heapsToSee, buildPitHeaps, HEAP_LIFT, HEAP_STONES } from '../src/world/pitHeaps.ts';
+import { heapLayerMaterial, HEAP_PATCHES, HEAP_PAGE, HEAP_SPILL, TURF_PAGE, DETAIL_SNOW } from '../src/world/kits/detailLayer.ts';
+import { heapPatches } from '../src/world/pitGrowth.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -22,7 +23,7 @@ const farms = [['the layout', LAYOUT], ...[3, 11, 17, 20, 45, 51].map((seed) => 
 function triangles(geometry) {
   const [p, cover, index] = [geometry.getAttribute('position'), geometry.getAttribute('cover'), geometry.index.array];
   const at = (i) => ({ x: p.getX(i), y: p.getY(i), z: p.getZ(i) });
-  return Array.from({ length: index.length / 3 }, (_, t) => ({ corners: [0, 1, 2].map((k) => at(index[t * 3 + k])), heap: cover.getZ(index[t * 3]) - 1 }));
+  return Array.from({ length: index.length / 3 }, (_, t) => ({ corners: [0, 1, 2].map((k) => at(index[t * 3 + k])), heap: cover.getY(index[t * 3]) }));
 }
 const inTriangle = ([a, b, c], x, z) => {
   const side = (p, q) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x);
@@ -38,9 +39,9 @@ describe("the Old Pit's heaps close to (#1595)", () => {
       const tris = triangles(heapLayerGeometry(quarry, heightAt));
       const seen = heapsToSee(quarry);
       expect(seen.length, name).toBeGreaterThan(0);
-      expect([...new Set(tris.map((t) => t.heap))].sort(), name).toEqual(seen.map(({ hi }) => hi));
-      for (const { heap, hi } of seen) {
-        const mine = tris.filter((t) => t.heap === hi);
+      expect([...new Set(tris.map((t) => t.heap))].sort(), name).toEqual(seen.map((_, slot) => slot));
+      for (const [slot, { heap, hi }] of seen.entries()) {
+        const mine = tris.filter((t) => t.heap === slot);
         for (let i = 0; i < 48; i++) {
           for (const d of [0.05, 0.4, 0.8, 0.999]) {
             const [x, z] = [heap.x + Math.cos(i * 0.131) * heap.r * d, heap.z + Math.sin(i * 0.131) * heap.r * d];
@@ -87,9 +88,23 @@ describe("the Old Pit's heaps close to (#1595)", () => {
     }
   });
 
+  it("has the grass where the paint and the tufts have it: every patch of every heap, in the layer's own order", () => {
+    for (const { name, quarry } of farms) {
+      const patches = heapLayerPatches(quarry);
+      const seen = heapsToSee(quarry);
+      expect(patches, name).toHaveLength(seen.length * HEAP_PATCHES);
+      for (const [slot, { heap, hi }] of seen.entries()) {
+        const mine = patches.slice(slot * HEAP_PATCHES, (slot + 1) * HEAP_PATCHES).filter((p) => p.z > 0);
+        const dealt = heapPatches(heap, hi);
+        expect(mine, `${name}, heap ${hi}`).toHaveLength(dealt.length); // none left out for want of a place
+        mine.forEach((p, i) => expect(Math.hypot(p.x + heap.x - dealt[i].x, p.y + heap.z - dealt[i].z) + Math.abs(p.z - dealt[i].r)).toBeLessThan(1e-9));
+      }
+    }
+  });
+
   it('leaves the ground as the snow has it, and has no light, fog or depth of its own', () => {
     const t = new THREE.Texture();
-    const m = heapLayerMaterial({ gravel: t, sand: t, turf: t });
+    const m = heapLayerMaterial({ gravel: t, sand: t, turf: t }, [new THREE.Vector3()]);
     expect(m.uniforms.uSnow).toBe(DETAIL_SNOW); // the cover world.ts sets
     expect(m.fragmentShader).toContain('(1.0 - smoothstep(0.02, 0.2, uSnow))'); // all gone by a fifth of full cover
     expect([m.depthWrite, m.fog, m.blendSrc, m.blendDst]).toEqual([false, false, THREE.DstColorFactor, THREE.SrcColorFactor]);
