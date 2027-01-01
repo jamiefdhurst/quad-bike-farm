@@ -22,8 +22,8 @@ import { streetTurnAt } from '../src/world/villageFronts.ts';
 import { busStops } from '../src/world/busStops.ts';
 import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, shopParts, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
-import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
-import { laneFingerpost } from '../src/world/lanePlaces.ts';
+import { sAlong, footpathSide, outsideOf } from '../src/world/laneSigns.ts';
+import { laneFingerpost, laneSignSpots } from '../src/world/lanePlaces.ts';
 import { buildStile, buildNationalLimitSign, buildFingerpostArms } from '../src/world/roadSigns.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { glbModel } from './helpers/hedgeModels.js';
@@ -174,7 +174,9 @@ const BEFORE = {
   // #1529 clipped its national limit signs' discs to their posts: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // The follow-up to #1567 stood the verges' light nettles up as clumps: drawn re-recorded here and in the tests below, colliders and colliderHash exactly main's (Jamie's rule above), and
   // with the nettle's `lightLean` left out everything drawn is main's, by main's own hashes.
-  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'c9806832' },
+  // #1651, #1652, #1653 and #1650 redrew its signs, stood its warnings, chevrons and depth gauge where its bends, blind summits and ford are, painted SLOW and laid the ford's bed
+  // anew: re-recorded for those signs' posts, and with main's eleven put back every collider is main's 862 and d3319881 (the test below). No chance drawn is another's.
+  buildBackLaneProps: { colliders: 868, colliderHash: '02f042b1', drawnHash: '7f519172' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -184,7 +186,8 @@ const BEFORE = {
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: 'c64896e5' },
+  // #1651 drew its grid and sheep signs as the regulations have them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
+  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '00da09f0' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -572,9 +575,46 @@ describe("the small farm's yard things (#1514)", () => {
 // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
 // #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
-const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '25827f33' };
+// #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
+const WITH_STILE = { colliders: 869, colliderHash: '63de1d6e', drawnHash: '194a9cb3' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
+
+/**
+ * Puts main's boxes back round the posts of the warnings, chevrons and depth gauge Back Lane had before #1651, #1652, #1653 and #1650, in place of the ones it has now. They are
+ * made together, after the passing places' and before the fingerpost's.
+ */
+function withMainsLaneSigns(boxes) {
+  const road = roadNetwork(LAYOUT).road('backLane');
+  const at = ({ x, z }) => boxes.findIndex((b) => b[0] === x && b[2] === z);
+  const fp = at(laneFingerpost(road));
+  const last = laneSignSpots(road, heights.heightAt).filter((s) => s.kind === 'passingPlace').at(-1);
+  const from = boxes.findLastIndex((b) => b[0] === last.x && b[2] === last.z) + 1;
+  expect(from).toBeGreaterThan(0);
+  const hairpins = road.hairpins.map(([x, z]) => sAlong(road, x, z));
+  const ford = sAlong(road, road.ford.at[0], road.ford.at[1]);
+  const spots = [
+    [Math.min(...hairpins) - 55, 1], [Math.max(...hairpins) + 55, -1],
+    ...hairpins.flatMap((h) => [-9, 0, 9].map((d) => [h + d, outsideOf(road, h + d)])),
+    [ford - road.ford.reach - 8, 1], [ford + road.ford.reach + 8, -1],
+  ].map(([s, side]) => sidePoint(road, s, side, hedgeOffset(road, s, side) - 1.3));
+  spots.push(sidePoint(road, ford - 4, 1, road.halfWidth + 0.9));
+  const now = boxes.splice(from, fp - from, ...spots.map((p) => [p.x, heights.heightAt(p.x, p.z) + 1, p.z, 0.07, 1.1, 0.07]));
+  return now.length;
+}
+
+describe("Back Lane's signs (#1651, #1652, #1653, #1650)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are the only colliders that changed: with main's eleven put back, every one is main's", () => {
+    let mine = 0;
+    const now = built('buildBackLaneProps', (_scene, boxes) => {
+      mine = withMainsLaneSigns(boxes);
+    });
+    expect(mine).toBe(17); // twelve warnings, four chevron boards and the gauge
+    expect([now.colliders, now.colliderHash]).toEqual([862, 'd3319881']);
+  });
+});
 
 describe("Back Lane's stile taken off the common (#1241)", () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
