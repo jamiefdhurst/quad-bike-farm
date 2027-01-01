@@ -121,7 +121,7 @@ function gusset(right: boolean, up: number): THREE.BufferGeometry {
   return sheet(new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.012, bevelEnabled: false }).translate(0, 0, -0.006), FRAME, FRAME.parts.small);
 }
 
-/** The feed hopper on its legs: a funnel of four welded plates meeting at their corners, each corner held by an angle, a rim round the top, a grizzly across the mouth and a ladder. */
+/** The feed hopper on its legs: a funnel of four welded plates meeting at their corners, each corner held by an angle, a rim round the top, a grid of bars across the mouth and a ladder. */
 function hopper(m: PlantMaterials, side: number): Parts {
   const p = new Parts();
   const frame = (part: string, size: P3, at: P3): void => steel(p, m.frame, FRAME, part, size, at);
@@ -189,7 +189,7 @@ function hopper(m: PlantMaterials, side: number): Parts {
   for (const sx of [-1, 1]) for (const z of [-0.5, 0, 0.5]) {
     p.add(m.frame, sheet(new THREE.ExtrudeGeometry(new THREE.Shape([[1.056, 2.892], [1.2, 2.892], [1.2, 3.085]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.02, bevelEnabled: false }).translate(0, 0, -0.01).rotateY(sx > 0 ? 0 : Math.PI), FRAME, FRAME.parts.small), 0, 0, z);
   }
-  // The rim: an angle round the top, mitred, bolted down to the plates; and the grizzly, bars across the mouth that a lump lands on.
+  // The rim: an angle round the top, mitred, bolted down to the plates; and the grid, bars across the mouth that a lump lands on.
   const rim = (o: number, y: number): number[] => [hi[0] + o, y, hi[2] + o];
   const ring = bands([rim(0.085, 3.82), rim(0.085, 3.945), rim(-0.035, 3.945), rim(-0.035, 3.915), rim(0.06, 3.915), rim(0.06, 3.82)]);
   for (const q of ring) p.add(m.frame, sheet(plates([q]), FRAME, FRAME.parts.beam));
