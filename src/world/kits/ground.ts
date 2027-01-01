@@ -375,7 +375,7 @@ function roadGrate({ id = 'bench', surface = () => 0, ground = () => -0.064, ver
       const flat = n.getY(i) > 0.5;
       const k = flat ? 1 : at.getY(i) > 0 ? 0.55 : 0.2; // dark down between them
       const wheel = worn * (0.82 + random() * 0.3);
-      colour.set(flat ? [wheel * 0.62 * tone, wheel * 1.18, wheel * 1.75] : [0.5 * k, 0.42 * k, 0.34 * k], i * 3); // (over the rust's picture: the brown taken out of it where it is worn to the iron)
+      colour.set(flat ? [wheel * 0.28 * tone, wheel * 0.72, wheel * 1.5] : [0.5 * k, 0.42 * k, 0.34 * k], i * 3); // (over the rust's picture: the brown taken out of it where it is worn to the iron)
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     lay(role, geo.translate(x, y - h / 2, z));

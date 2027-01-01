@@ -68,7 +68,7 @@ export function paintDrainBed(ctx: CanvasRenderingContext2D, w: number, h: numbe
   }
   // Sealed with bitumen along its joint, cracked since, and across from the iron's corners.
   ctx.strokeStyle = '#1c1c1e';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 3.4;
   outline();
   ctx.stroke();
   const crack = (points: ReadonlyArray<readonly [number, number]>, thick: number): void => {
