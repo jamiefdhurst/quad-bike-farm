@@ -17,21 +17,44 @@ const ACROSS = [[-0.22, -0.07, 1], [0, 0.012, 1], [0.14, 0.02, 1], [0.3, 0.02, 1
 /** One bank's strip, a run of cross-sections of [x, y, z, how much shows] from the water up. */
 export type EdgeRun = number[][][];
 
-/** Raises the strip's points until none of the ground comes through between them: each triangle of it, as it is drawn, is looked at every few centimetres, and its corners
- * lifted by what it lacks there, the nearest most. The points before the `from`th of each section stay as they are. */
-export function lift(run: EdgeRun, surfaceAt: (x: number, z: number) => number, from = 0): void {
-  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < run.length; i++) for (let k = Math.max(2, from); k < (run[i]?.length ?? 0); k++) {
+/** Every triangle of a strip as it is drawn, from the `k`th row up, at a spread of places inside it: its corners, the row each is in, and the share each has of the place. */
+function eachPlace(run: EdgeRun, from: number, at: (corners: number[][], rows: readonly number[], share: readonly number[]) => void): void {
+  for (let i = 1; i < run.length; i++) for (let k = Math.max(2, from); k < (run[i]?.length ?? 0); k++) {
     const [a, b, c, d] = [run[i - 1]?.[k - 1], run[i - 1]?.[k], run[i]?.[k - 1], run[i]?.[k]];
     if (!a || !b || !c || !d) continue;
-    for (const [corners, rows] of [[[a, b, c], [k - 1, k, k - 1]], [[d, c, b], [k, k - 1, k]]] as const) for (let u = 0; u <= 6; u++) for (let v = 0; u + v <= 6; v++) {
-      const share = [(6 - u - v) / 6, u / 6, v / 6];
-      const [x = NaN, y = NaN, z = NaN] = [0, 1, 2].map((axis) => corners.reduce((t, p, n) => t + (p[axis] ?? NaN) * (share[n] ?? 0), 0));
-      const lacks = surfaceAt(x, z) + 0.006 - y;
-      if (lacks <= 0) continue;
-      const whole = share.reduce((t, w, n) => t + ((rows[n] ?? 0) < from ? 0 : w * w), 0);
-      if (!whole) continue;
-      corners.forEach((p, n) => { if ((rows[n] ?? 0) >= from) p[1] = (p[1] ?? NaN) + (lacks * (share[n] ?? 0)) / whole; });
-    }
+    for (const [corners, rows] of [[[a, b, c], [k - 1, k, k - 1]], [[d, c, b], [k, k - 1, k]]] as const) for (let u = 0; u <= 6; u++) for (let v = 0; u + v <= 6; v++) at([...corners], rows, [(6 - u - v) / 6, u / 6, v / 6]);
+  }
+}
+/** What the strip lacks at such a place to stand clear of the ground: below 0 where it has height to spare. */
+function lacking(corners: readonly number[][], share: readonly number[], surfaceAt: (x: number, z: number) => number): number {
+  const [x = NaN, y = NaN, z = NaN] = [0, 1, 2].map((axis) => corners.reduce((t, p, n) => t + (p[axis] ?? NaN) * (share[n] ?? 0), 0));
+  return surfaceAt(x, z) + 0.006 - y;
+}
+
+/** Raises the strip's points until none of the ground comes through between them: each triangle of it, as it is drawn, is looked at every few centimetres, and its corners
+ * lifted by what it lacks there, the nearest most. The points before the `from`th of each section stay as they are, and close by
+ * them it is let be: what those lack there, the next would have to be lifted several times over to make up. */
+export function lift(run: EdgeRun, surfaceAt: (x: number, z: number) => number, from = 0): void {
+  for (let pass = 0; pass < 6; pass++) eachPlace(run, from, (corners, rows, share) => {
+    const lacks = lacking(corners, share, surfaceAt);
+    if (lacks <= 0) return;
+    const whole = share.reduce((t, w, n) => t + ((rows[n] ?? 0) < from ? 0 : w * w), 0);
+    if (whole > 0.1) corners.forEach((p, n) => { if ((rows[n] ?? 0) >= from) p[1] = (p[1] ?? NaN) + (lacks * (share[n] ?? 0)) / whole; });
+  });
+}
+
+/** Lets each point a strip was lifted at (`lift`) back down as far as the ground under its triangles allows, and never below where it was made, `was`: lifted one after another, they end higher than they need. */
+export function settle(run: EdgeRun, was: readonly (readonly number[])[], surfaceAt: (x: number, z: number) => number, from = 0): void {
+  for (let k = (was[0]?.length ?? 0) - 1; k >= from; k--) for (let i = 0; i < run.length; i++) {
+    const p = run[i]?.[k];
+    if (!p) continue;
+    let spare = (p[1] ?? NaN) - (was[i]?.[k] ?? NaN);
+    if (spare <= 0) continue;
+    eachPlace(run.slice(Math.max(0, i - 1), i + 2).map((section) => section.slice(0, k + 2)), Math.max(from, k), (corners, _, share) => {
+      const mine = share[corners.indexOf(p)] ?? 0;
+      if (mine) spare = Math.min(spare, Math.max(0, -lacking(corners, share, surfaceAt)) / mine);
+    });
+    p[1] = (p[1] ?? NaN) - spare;
   }
 }
 

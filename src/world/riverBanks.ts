@@ -4,7 +4,7 @@
 // to nothing where the bank is not steep: the landings, the gravel bars and the drinking places. The heights are pure; `buildRiverBanks` draws them.
 
 import * as THREE from 'three';
-import { edgeGeometry, lift, type EdgeRun } from './brookEdge.ts';
+import { edgeGeometry, lift, settle, type EdgeRun } from './brookEdge.ts';
 import { cutBankMaterial } from './kits/ground.ts';
 import { STEEP, steepBank } from './riverWater.ts';
 import type { Brook } from './brook.ts';
@@ -14,8 +14,9 @@ type Height = (x: number, z: number) => number;
 /** Metres: a step along; how far along the bank its face is evened out, and its line; how far past the steep part it runs on; how long a stretch is drawn as one;
  * and how far past the farm bridge it begins. */
 export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1.25, tile: 40, bridge: 3 } as const;
-/** Its cross-section: metres out from its line, and how far up the picture (kits/ground.ts, `cut`) each is. The first two are under the water. */
-const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.8, 0.56], [1.25, 0.74], [1.9, 0.98]] as const;
+/** Its cross-section: metres out from its line, how far up the picture (kits/ground.ts, `cut`) each is, and the most it may stand over the ground, so that it
+ * fills the hollows between the teeth by the water and buries no fence or plant up the bank. The first two are under the water. */
+const ACROSS = [[-0.55, 0, 0], [-0.2, 0.1, 0], [0, 0.18, 0], [0.18, 0.27, 0.45], [0.42, 0.4, 0.32], [0.8, 0.56, 0.18], [1.25, 0.74, 0.08], [1.9, 0.98, 0.03]] as const;
 /** Which of them is the waterline. */
 export const BANK_LINE = 2;
 const PICTURE = 5; // m of bank to a picture
@@ -46,7 +47,7 @@ export function drawnShore(brook: Brook, surface: Height, x: number, side: numbe
   return r;
 }
 
-/** The strips, both banks, a run for each steep stretch: sections of [x, y, z, how wide the strip is there, up to 1] from under the water to over the lip. `surface` is the ground as
+/** The strips, both banks, a run for each steep stretch: sections of [x, y, z, how much of the strip there is, less than 1 only at its ends] from under the water to over the lip. `surface` is the ground as
  * it is drawn and `levelAt` the water's. */
 export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number) => number): EdgeRun[] {
   const [B, river] = [RIVER_BANKS, brook.river];
@@ -68,16 +69,26 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
       return r;
     });
     // The nearest of the teeth round about, evened out no further than they were looked for, so it is never behind one.
-    const curved = evened(within(own, curve, Math.min), curve).map((r) => r - 0.06);
-    const wide = steep.map((s, i) => 0.12 + 0.88 * ease(0, 0.9, Math.min(s, i / 8, (n - i) / 8))); // it narrows to nothing at its ends, along the water
+    const curved = evened(within(own, curve, Math.min), curve).map((r) => r - 0.1);
+    // It narrows to nothing at its ends, along the water, and somewhat where the river runs slantwise over the ground's squares: their teeth are deepest there, and it would stand over the foot of the stock fence.
+    // It narrows to nothing at its ends, along the water, and somewhat where the river runs slantwise over the ground's squares: their teeth are deepest there, and it would stand over the foot of the stock fence.
+    const whole = steep.map((s, i) => ease(0, 0.9, Math.min(s, i / 8, (n - i) / 8)));
+    const wide = whole.map((w, i) => {
+      const slant = brook.zAt((xs[i] ?? NaN) + 0.5) - brook.zAt((xs[i] ?? NaN) - 0.5);
+      return (0.12 + 0.88 * w) / Math.hypot(1, slant);
+    });
     const landing = evened(shore, 3);
-    const line = curved.map((r, i) => Math.max(r, r + ((landing[i] ?? r) + 0.05 - r) * (1 - (wide[i] ?? 1)))); // and turns in with a landing's shore there
+    const line = curved.map((r, i) => Math.max(r, r + ((landing[i] ?? r) + 0.05 - r) * (1 - (whole[i] ?? 1)))); // and turns in with a landing's shore there
     // The bank's height so far out from that line, evened along the river, and never a shelf at the water where the drawn bank stands back.
     const faces = ACROSS.slice(BANK_LINE).map(([out]) => evened(xs.map((x, i) => Math.max(Math.min(0.3, out * 0.6) * (wide[i] ?? 1), over(x, (line[i] ?? 0) + out * (wide[i] ?? 1)))), reach));
     let run: EdgeRun = [];
     const close = (): void => {
       if (run.length > 3) {
-        lift(run, surface, BANK_LINE + 1); // (but never at the waterline, which it would draw in and out)
+        const made = run.map((section) => section.map(([, y = NaN]) => y));
+        const clear = (x: number, z: number): number => surface(x, z) + 0.03;
+        lift(run, clear, BANK_LINE + 1); // (but never at the waterline, which it would draw in and out)
+        settle(run, made, clear, BANK_LINE + 1);
+        for (const p of run.flat()) p[1] = (p[1] ?? NaN) - 0.4 * (1 - ease(0.1, 0.8, p[3] ?? 1)); // and the last of it goes down into the ground, so it stops on no edge
         runs.push(run);
       }
       run = [];
@@ -89,11 +100,11 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
         continue;
       }
       const [z, level, at] = [brook.zAt(x), levelAt(x), line[i] ?? NaN];
-      run.push(ACROSS.map(([full], k) => {
+      run.push(ACROSS.map(([full, , most], k) => {
         const out = full * (wide[i] ?? 1);
         const zz = z + side * (at + out);
-        const y = k < BANK_LINE ? Math.min(level + full, surface(x, zz) + 0.3) : level + (k === BANK_LINE ? 0.012 : (faces[k - BANK_LINE]?.[i] ?? 0) + 0.02);
-        return [x, y, zz, wide[i] ?? 1];
+        const y = k < BANK_LINE ? Math.min(level + full, surface(x, zz) + 0.3) : k === BANK_LINE ? level + 0.012 : Math.max(level + 0.03, Math.min(level + (faces[k - BANK_LINE]?.[i] ?? 0) + 0.02, surface(x, zz) + most));
+        return [x, y, zz, whole[i] ?? 1];
       }));
     }
     close();
