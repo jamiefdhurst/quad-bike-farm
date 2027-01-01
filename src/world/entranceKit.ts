@@ -125,8 +125,8 @@ export function addHinges(parts: Parts, mats: Pick<EntranceMaterials, 'galv' | '
 }
 
 /** One chain link: an oval ring 5 cm long, its long way along local x. */
-function linkGeometry(round = 10): THREE.BufferGeometry {
-  return new THREE.TorusGeometry(0.016, 0.0045, 5, round).scale(1.55, 1, 1);
+function linkGeometry(): THREE.BufferGeometry {
+  return new THREE.TorusGeometry(0.016, 0.0045, 5, 10).scale(1.55, 1, 1);
 }
 
 /** Places a link at `p` along `dir`, its ring upright (`upright`) or flat, as alternate links of a chain lie. */
@@ -135,7 +135,7 @@ function placeLink(parts: Parts, material: THREE.Material, p: Vec3, dir: Vec3, u
   const flat = new THREE.Vector3(-x.z, 0, x.x).normalize();
   const y = upright ? new THREE.Vector3(0, 1, 0) : flat;
   const z = new THREE.Vector3().crossVectors(x, y).normalize();
-  const geo = linkGeometry(12).applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z));
+  const geo = linkGeometry().applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z));
   parts.add(material, geo, p[0], p[1], p[2]);
 }
 
