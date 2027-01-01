@@ -549,9 +549,10 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('item', 'heldRag', (k) => k.trace(dips.buildDipRag)()),
   piece('item', 'tankNeck', (k) => k.trace(dips.buildTankNeck)({ diesel: true })),
   piece('item', 'heldTankStick', (k) => k.trace(dips.buildTankStick)()),
-  // The river's willows as they are drawn from far off (#564); near, they are the kit's `crackWillowModel:<shape>` and `pollardModel`.
-  piece('world', 'farCrackWillow', (k) => new THREE.Mesh(k.trace(farWillowModel)(crackWillowModel(willowStream(0))), willowMaterial())),
-  piece('world', 'farPollard', (k) => new THREE.Mesh(k.trace(farWillowModel)(pollardModel(willowStream('pollard')), 4), willowMaterial())),
+  // The river's willows (#564), each near and then as it is from far off: the three shapes of crack willow and the pollard.
+  piece('world', 'riverWillows', (k) => inARow(13, [
+    ...[0, 1, 2].map((i) => ({ near: crackWillowModel(willowStream(i)), keep: 5 })), { near: pollardModel(willowStream('pollard')), keep: 4 },
+  ].flatMap(({ near, keep }) => [near, k.trace(farWillowModel)(near, keep)].map((g) => new THREE.Mesh(g, willowMaterial()))))),
   // The river crossing's depth posts (#1676), one in the water and one on the bank, and its cobbles (#1679), dry and wet.
   piece('world', 'crossingPosts', (k) => k.trace(buildCrossingPosts)([
     { x: 0, z: 0, bed: 0, tall: 1.6, water: 0.4, facing: 1, draw: 0.83 }, { x: 0, z: 0.9, bed: 0, tall: 1.2, water: -0.2, facing: 1, draw: 0.31 },
