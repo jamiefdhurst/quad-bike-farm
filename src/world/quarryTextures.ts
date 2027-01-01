@@ -385,6 +385,106 @@ export function weatherPaint(
   }
 }
 
+/** The cabin's ribbed wall as its texture covers it, in metres: a whole long wall wide and its height, so nothing on it is drawn out of shape or comes round again. */
+export const RIBBED_WALL = { wide: 3.6, high: 2.65, foot: 0.47 };
+
+/**
+ * A portable office's ribbed steel wall left for years (#1594), `RIBBED_WALL` across: a rib every 15 cm, a lap between sheets with its row of screws, rust run
+ * down from some of the screws and come up along the laps and the foot, and dirt washed down from the eaves. All of it drawn from `r`.
+ */
+export function ribbedWall(r: () => number, base = '#aba48a'): Texture {
+  const { wide, high, foot } = RIBBED_WALL;
+  return canvasTexture(1536, 1024, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const [px, py] = [w / wide, h / high];
+    const ground = (high - foot) * py; // where its bottom edge is
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    const soft = (x: number, y: number, size: number, colour: string, alpha: number, tall = 1): void => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, tall);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
+      g.addColorStop(0, `rgba(${colour},${alpha})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-size, -size, size * 2, size * 2);
+      ctx.restore();
+    };
+    for (let i = 0; i < 90; i++) soft(r() * w, r() * h, 40 + r() * 130, r() < 0.55 ? '222,216,192' : '112,104,78', 0.06 + r() * 0.13, 0.7 + r());
+    for (let x = 0; x < w; x += 0.15 * px) { // the ribs, lit from one side
+      const g = ctx.createLinearGradient(x, 0, x + 0.15 * px, 0);
+      for (const [at, c] of [[0, 'rgba(255,255,255,0.17)'], [0.45, 'rgba(255,255,255,0.03)'], [0.5, 'rgba(0,0,0,0.24)'], [1, 'rgba(0,0,0,0.04)']] as const) g.addColorStop(at, c);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 0.15 * px, h);
+    }
+    for (let i = 0; i < 70; i++) { // dirt and green washed down from the eaves, mostly in the ribs
+      const x = (Math.floor(r() * 24) * 0.15 + 0.075 + r() * 0.05) * px;
+      const len = (0.15 + r() ** 2 * 1.6) * py;
+      const g = ctx.createLinearGradient(0, 0, 0, len);
+      const colour = r() < 0.5 ? '70,76,50' : '78,68,48';
+      g.addColorStop(0, `rgba(${colour},${0.14 + r() * 0.24})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 2 + r() * 12, len);
+    }
+    const run = (x: number, y: number, len: number, thick: number, strong: number): void => { // rust run down from a place, wandering, narrowing and fading
+      let at = x;
+      for (let k = 0; k < len; k += 4) {
+        const t = k / len;
+        at += (r() - 0.5) * 0.9;
+        ctx.fillStyle = `rgba(${t < 0.3 ? '104,54,28' : '124,76,42'},${strong * (1 - t) ** 1.3})`;
+        ctx.fillRect(at - (thick * (1 - t * 0.6)) / 2, y + k, thick * (1 - t * 0.6), 4.5);
+      }
+    };
+    for (const row of [0.07, 0.95, 1.5, high - foot - 0.1]) for (let n = 0; n < 24; n++) { // the screws, every other rib but along the top and the foot
+      if (row > 0.5 && row < 2 && n % 2) continue;
+      const [x, y] = [(n * 0.15 + 0.036) * px, row * py];
+      const bad = r();
+      if (bad > 0.42) soft(x, y, 7 + bad * 12, '118,64,34', 0.35 + bad * 0.3);
+      if (bad > 0.55) run(x, y, (0.05 + (bad - 0.55) ** 1.5 * 2.6 * r()) * py, 2 + bad * 3, 0.4 + r() * 0.3);
+      ctx.fillStyle = bad > 0.3 ? '#5b4031' : '#76746a';
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const lap of [0.9, 1.8, 2.7]) { // the laps between its sheets
+      ctx.fillStyle = 'rgba(52,44,34,0.55)';
+      ctx.fillRect(lap * px, 0, 2, h);
+      for (let y = r() * 60; y < ground; y += 20 + r() * 190) {
+        const long = 8 + r() ** 2 * 120;
+        for (let k = 0; k < long; k += 5) soft(lap * px + r() * 5, y + k, 3 + r() * 9, '112,60,32', 0.4);
+      }
+    }
+    let [deep, to] = [0.06, 0.06]; // the foot, rusted in a ragged band: a hand deep here and hardly at all there
+    for (let x = 0; x < w; x += 3) {
+      if (r() < 0.05) to = 0.015 + r() ** 2.2 * 0.24;
+      deep += (to - deep) * 0.08 + (r() - 0.5) * 0.008;
+      const d = Math.max(0.006, deep) * py;
+      const g = ctx.createLinearGradient(0, ground - d * 1.9, 0, ground);
+      g.addColorStop(0, 'rgba(128,76,42,0)');
+      g.addColorStop(0.5, 'rgba(116,64,34,0.5)');
+      g.addColorStop(1, 'rgba(84,46,28,0.9)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, ground - d * 1.9, 3.5, d * 1.9 + (h - ground));
+    }
+    for (let i = 0; i < 44; i++) { // and where a knock took the coat off, more of them low down
+      const [x, y, s] = [r() * w, ground * (1 - r() ** 1.8), 1.5 + r() ** 3 * 9];
+      for (const [k, c] of [[1.4, 'rgba(150,140,116,0.6)'], [1, 'rgba(104,56,32,0.85)']] as const) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        for (let a = 0; a < 9; a++) ctx.lineTo(x + Math.cos(a * 0.7) * s * k * (0.6 + r() * 0.7), y + Math.sin(a * 0.7) * s * k * (0.6 + r() * 0.7));
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (s > 4) run(x, y, 20 + r() * 110, 2 + r() * 2, 0.4);
+    }
+    for (let i = 0; i < 5000; i++) {
+      ctx.fillStyle = r() < 0.5 ? `rgba(236,230,208,${0.05 + r() * 0.12})` : `rgba(74,60,40,${0.05 + r() * 0.14})`;
+      ctx.fillRect(r() * w, r() * h, 1 + r(), 1 + r());
+    }
+  });
+}
+
 /** A site cabin's ribbed steel cladding: one tile 0.6 m wide and as tall as the cabin (2.65 m), four ribs across it, v up, rusty at the foot. */
 export function cladding(
   random: () => number,
