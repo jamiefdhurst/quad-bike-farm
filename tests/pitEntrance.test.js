@@ -378,6 +378,29 @@ describe('the lane entrance\'s litter rests on something', () => {
     standLitter(bare, plan, ground, null);
     expect(bare.userData.stood.map((s) => s.snagged)).toEqual([false, false, false, false, false]);
   });
+  /** The corners of the earth trodden round the gate's two posts, in `scene`: each as the mesh's positions, its index and the post it is round. */
+  const trodden = (scene) => {
+    const out = [];
+    scene.getObjectByName('pitEntranceParts').traverse((o) => {
+      if (!o.isMesh || o.material.color?.getHex() !== 0x55462f) return;
+      const at = o.geometry.getAttribute('position');
+      for (let i = 0; i < at.count; i++) {
+        const post = plan.posts.find((p) => Math.hypot(at.getX(i) - p.x, at.getZ(i) - p.z) < 0.4);
+        if (post) out.push({ at, i, post });
+      }
+    });
+    return out;
+  };
+  it('treads the earth round each gate post into the ground as it falls: nowhere over 2 cm proud of it, and its edge under it all the way round', () => {
+    const corners = trodden(group);
+    expect(corners.length).toBeGreaterThan(100);
+    for (const { at, i, post } of corners) {
+      const [x, z] = [at.getX(i), at.getZ(i)];
+      const over = at.getY(i) - tile(x, z);
+      expect(over, `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(0.02);
+      if (Math.hypot(x - post.x, z - post.z) > 0.35) expect(over, `its edge at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(-0.03);
+    }
+  });
   it('leaves everything else of the entrance as it was: its colliders, all it draws but the litter, and where its stream had got to', () => {
     const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
     const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
@@ -387,6 +410,7 @@ describe('the lane entrance\'s litter rests on something', () => {
     const random = streamFor('entranceStill');
     build({ ...headlessContext(), scene, heights: farmGround, random, fixedBox: (...b) => boxes.push(fixed(b, 5)) });
     scene.getObjectByName('litter').removeFromParent();
+    for (const { at, i, post } of trodden(scene)) at.setY(i, at.getY(i) - tile(at.getX(i), at.getZ(i)) + ground(post.x, post.z) + 0.03); // laid flat and as high as it was, before it followed the ground
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
       if (!o.isMesh) return;

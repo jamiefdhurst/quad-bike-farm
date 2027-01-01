@@ -29,7 +29,7 @@ import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, s
 import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.ts';
 import { leafReach } from './hedgeSolid.ts';
-import { standLitter } from './pitLitter.ts';
+import { drawnGround, standLitter } from './pitLitter.ts';
 import { standingWater } from './yardKit.ts';
 import { gatePostPieces, gateLeafPieces, addPieces, type GateMaterials } from './kits/gates.ts';
 import { OLD_VERGE_DRAWS } from './laneVerge.ts';
@@ -247,6 +247,17 @@ export function buildPitBoundary({ scene, layout, heights, fixedBox, random }: P
   group.userData.count = count;
   scene.add(group);
   return group;
+}
+
+/** Bends a flat piece that will stand at `at`, turned `yaw`, to the ground as it is drawn there: each corner keeps its height, over the ground under it. */
+function layOnGround(geo: THREE.BufferGeometry, at: XZ, yaw: number, ground: (x: number, z: number) => number): void {
+  const p = geo.getAttribute('position');
+  const [cos, sin, base] = [Math.cos(yaw), Math.sin(yaw), ground(at.x, at.z)];
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i), p.getZ(i)];
+    p.setY(i, p.getY(i) + drawnGround(ground, at.x + cos * x + sin * z, at.z - sin * x + cos * z) - base);
+  }
+  geo.computeVertexNormals();
 }
 
 /** Puts a model's colliders ([x, y, z, half x, half y, half z] in its own frame) in the world where it stands: at `at`, on `y0`, turned `turn` about y. */
@@ -577,7 +588,7 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
   const g = pitGrowth(quarry);
   const group = new THREE.Group();
   group.name = 'pitGrowth';
-  const material = plantMaterial();
+  const material = snowPlant(plantMaterial()); // a blade that arches over is not a roof: read as one it went all white under thin snow
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   skipDraws(grow, OLD_VERGE_DRAWS); // where its weeds were made before they came from the kit (#1422)
   const pitWeeds = streamFor('pitWeeds');
@@ -687,7 +698,7 @@ function buildFieldCover(c: BuildContext, quarry: Quarry, site: THREE.Group, rel
   const random = streamFor('pitCoverDraw');
   const cover = pitCover(quarry);
   skipDraws(random, OLD_VERGE_DRAWS); // where its nettles were made before they came from the kit (#1422)
-  const leaves = plantMaterial();
+  const leaves = snowPlant(plantMaterial()); // as the pond's reeds and grass are
   const kinds: Record<string, TiledKind> = {
     tussock: { geo: tussockModel(random, { height: 0.7, blades: 9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.13 + random() * 0.06, 0.25 + random() * 0.2, 0.6 + random() * 0.2) },
     thistle: { geo: thistleModel(random, { height: 0.9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.22, 0.1 + random() * 0.1, 0.8 + random() * 0.15) },
@@ -869,7 +880,13 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
   }
   parts.merge(gp, frameAt(gate.x, gy, gate.z));
   const postMats: GateMaterials = { ...mats };
-  for (const p of plan.posts) addPieces(parts, postMats, gatePostPieces('precast', { w: ENTRANCE.postW, h: ENTRANCE.postH, sink: ENTRANCE.postSink }), p.x, ground(p.x, p.z), p.z, f.yaw);
+  for (const p of plan.posts) {
+    const pieces = gatePostPieces('precast', { w: ENTRANCE.postW, h: ENTRANCE.postH, sink: ENTRANCE.postSink });
+    // The earth trodden round its foot is made flat and 4.5 cm proud, and the ground falls 1 in 10 here: as made it stood out of it as brown slabs. So it
+    // follows the ground, 1.5 cm proud of it, and goes under the hardcore.
+    for (const { geo } of pieces.filter((piece) => piece.role === 'earth')) layOnGround(geo.translate(0, -0.03, 0), p, f.yaw, ground);
+    addPieces(parts, postMats, pieces, p.x, ground(p.x, p.z), p.z, f.yaw);
+  }
   // #685's collider, as it was: the gate shut and solid for good.
   fixedBox(gate.x, gy + 0.8, gate.z, 0.2, 0.9, plan.gateW / 2 + 0.3, f.yaw - Math.PI / 2);
 

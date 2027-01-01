@@ -10,6 +10,7 @@ import { jobActions } from '../src/debug/jobActions.ts';
 import { SCENES } from '../src/debug/scenes.ts';
 import { FIELDS_PLAN } from '../src/world/layout.ts';
 import { BUILT_KINDS } from '../src/world/fieldLandmarks.ts';
+import { WEATHER_KINDS } from '../src/world/weather.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // `tools/consolePath.sh 'lane.kids on' 'tp me 105 -17' 'mist vauclair'` runs each line through the real command table and tree, so nothing
@@ -59,6 +60,9 @@ const standIn = () => {
     scenes: () => SCENES.map(({ id, label }) => ({ id, label })),
     runScene: () => [],
     startDairy: () => true, // the stand-in's neighbour has her dairy
+    weatherKinds: () => Object.keys(WEATHER_KINDS),
+    weatherNow: () => '',
+    setWeather: (kind) => kind,
     playLog: () => [], // the play log (#1786): none kept on the stand-in
     playLogText: () => '',
     seeds: () => ({ line: '', link: '' }),
@@ -102,6 +106,12 @@ describe('console lines', () => {
   it('runs perf, which reads the game\'s frame figures', () => {
     const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
     expect(check(shell, 'perf')).toMatch(/^ok/);
+  });
+
+  it('changes the weather to a kind the game has, and names them when it has none such', () => {
+    const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
+    for (const line of ['weather', 'weather snow', 'weather rain']) expect(check(shell, line)).toBe(`ok   ${line}`);
+    expect(check(shell, 'weather blizard')).toMatch(/^NO .*no weather "blizard". There is .*snow/);
   });
 
   it('starts a scene whose id has a capital, typed as it is or in lower case', () => {
