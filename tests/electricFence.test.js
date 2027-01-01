@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
+import { ElectricFence, createElectricFence, driveRoute, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
 import { LAYOUT, fromPlan } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -14,6 +14,7 @@ import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';
 import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.ts';
 import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 import { stream } from '../src/core/random.ts';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const layout = { hill: { fence: { z: 100, fromX: -50, toX: 30, gap: { at: 10, half: 3 } } } };
 const make = (params) => new ElectricFence(createElectricFence(layout), { ...P, ...params });
@@ -219,6 +220,51 @@ describe('the gap in the hill pasture\'s fence (#1647)', () => {
     expect(round).toHaveLength(4);
     expect(round.slice(1, 3).map((p) => f.along(p.x, p.z).s)).toEqual([f.gap.at, f.gap.at].map((s) => expect.closeTo(s, 6)));
     expect(round.map((p) => Math.sign(f.along(p.x, p.z).off))).toEqual([-1, -1, 1, 1]);
+  });
+});
+
+describe('any way a girl drives', () => {
+  const f = createElectricFence(LAYOUT);
+  const fields = createFields(LAYOUT);
+  const world = { fields, layout: LAYOUT };
+  // Places each side of the fence, over the whole of its length and past both its ends, and one from each of the farm's other ends.
+  const at = (s, off) => { const p = f.pointAt(s); return { x: p.x - f.dir.z * off, z: p.z + f.dir.x * off }; };
+  const places = [-2, 4, 12, 18, 30, 60, 120, 200, f.length - 3].flatMap((s) => [-60, -12, -2, 2, 12, 60].map((off) => at(s, off))).filter((p) => fields.hill.inPasture(p.x, p.z));
+  const away = [[330, 300], [199.6, 470]].map(([x, z]) => { const [px, pz] = fromPlan([x, z]); return { x: px, z: pz }; });
+
+  it('keeps 1.3 m from every strand that is up, from anywhere on the hill to anywhere else, and is what it was where it never meets the wire', () => {
+    expect(places.length).toBeGreaterThan(30);
+    let round = 0;
+    let same = 0;
+    for (const from of [...places, ...away]) {
+      for (const to of places) {
+        if (from === to) continue;
+        const plain = [from, ...fields.route(from, to).map((p) => ({ x: p.x, z: p.z }))];
+        const way = [from, ...driveRoute(world, from, to)];
+        expect(way.at(-1)).toEqual(to);
+        const crosses = plain.slice(1).some((p, i) => f.along(p.x, p.z).off * f.along(plain[i].x, plain[i].z).off < 0);
+        if (!crosses) {
+          expect(way).toEqual(plain);
+          same++;
+        } else if (way.length > plain.length) round++;
+        let near = null;
+        for (const [i, q] of way.slice(1).entries()) {
+          const p = way[i];
+          const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 0.25);
+          for (let k = 0; k <= n && !near; k++) if (f.near(p.x + ((q.x - p.x) * k) / n, p.z + ((q.z - p.z) * k) / n, 1.3)) near = { from: f.along(from.x, from.z), to: f.along(to.x, to.z), leg: i };
+        }
+        expect(near).toBeNull();
+      }
+    }
+    expect(round).toBeGreaterThan(200);
+    expect(same).toBeGreaterThan(200);
+  });
+
+  it('is asked for by her outings, her parking and her runs, which have no other way of working one out to drive', () => {
+    for (const file of ['src/npc/companionDriving.ts', 'src/npc/timedRunsHost.ts']) {
+      const asked = readSource(file).match(/fields\.route\(/g) ?? [];
+      expect(asked.length, file).toBe(file.endsWith('timedRunsHost.ts') ? 1 : 0); // the hill climb's, which goes in by the ford first and then by the gap itself
+    }
   });
 });
 

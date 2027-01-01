@@ -14,6 +14,7 @@ import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.ts';
 import { onTarmac } from './tarmac.ts';
+import { driveRoute, type FencePlan } from '../world/electricFence.ts';
 import { isTail, towedBy } from '../vehicle/trailerObstacle.ts';
 import { pickOuting, roadSpots, type DEFAULT_OUTING_PARAMS, type OutingLayout, type OutingSpot } from './outings.ts';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom, type SightsFound } from './sights.ts';
@@ -223,7 +224,7 @@ export interface DrivingGirl extends DrivingMixin {
   world: {
     fields?: DriveFields | null;
     roads?: { tarmacAt(x: number, z: number): number, road(name: string): unknown, onRoad(name: string, x: number, z: number): boolean } | null;
-    layout: Pick<OutingLayout, 'road'>;
+    layout: Pick<OutingLayout, 'road'> & { hill?: { fence?: FencePlan | null } | null };
     terrain: { collider: { handle: number } };
     heightAt(x: number, z: number): number;
     bogAt(x: number, z: number): number;
@@ -458,8 +459,8 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       this.showOffWanted = null;
       let park = this.parkWanted;
       this.parkWanted = null;
-      // From another field, by the gateways (world/fields.js): the way to the first point of her route, without it.
-      const via = park && this.world.fields ? this.world.fields.route(this.quad.position, park.route[0]).slice(0, -1) : [];
+      // From another field, by the gateways (world/electricFence.ts `driveRoute`): the way to the first point of her route, without it.
+      const via = park && this.world.fields ? driveRoute({ fields: this.world.fields, layout: this.world.layout }, this.quad.position, park.route[0]).slice(0, -1) : [];
       if (via.length && park) park = { ...park, route: [...via.map((p) => ({ x: p.x, z: p.z })), ...park.route] };
       // Sat on a dead quad on the tow rope: no engine to start and nowhere of her own to go, just the bars and the brake (towSteer.js).
       const tow = this.towWanted;
@@ -1148,7 +1149,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const fields = this.world.fields;
     const clear = (a: Flat, b: Flat) => this.driveClear(a, b);
     const origin = { x: quad.position.x, z: quad.position.z };
-    const way = (from: Flat, to: Flat) => needs(fields, 'fields').route(from, to).map((pt) => ({ x: pt.x, z: pt.z }));
+    const way = (from: Flat, to: Flat) => driveRoute({ fields: needs(fields, 'fields'), layout: this.world.layout }, from, to);
     const outing = needs(this.outingParams, 'outing params'); // she only plans an outing with them
     const forced = this.outingForced; // from the debug panel: this drive goes somewhere for certain
     this.outingForced = false;

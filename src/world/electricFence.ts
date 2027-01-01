@@ -116,7 +116,7 @@ export function createElectricFence<P extends FencePlan>(layout: { hill?: { fenc
     spans: (): number[][] => [[0, gap.at - gap.half], [gap.at + gap.half, length]],
     /**
      * `route` with every leg that would cross the wire sent by the gap instead: a point `clear` m out from the gap's middle on each side, so a quad is
-     * square to it and between the posts as it goes through. Legs that miss the fence, or go through the gap `SIDE_ROOM` m clear of its posts, are as given.
+     * square to it and between the posts as it goes through. Legs that stay on one side, or go through the gap or past an end `SIDE_ROOM` m clear of the wire, are as given.
      */
     wayThrough: (route: readonly XZ[], clear = 4): XZ[] => route.flatMap((p, i) => {
       const before = route[i - 1];
@@ -125,12 +125,31 @@ export function createElectricFence<P extends FencePlan>(layout: { hill?: { fenc
       const b = along(p.x, p.z);
       if (a.off * b.off >= 0) return [p];
       const s = a.s + ((b.s - a.s) * a.off) / (a.off - b.off); // where the leg crosses the fence's line
-      if (s < 0 || s > length || Math.abs(s - gap.at) <= gap.half - SIDE_ROOM) return [p];
+      const up = [[0, gap.at - gap.half], [gap.at + gap.half, length]];
+      // Off the wire where it crosses, the nearest the two come is at an end of one of them.
+      if (up.every(([from, to]) => (s < from || s > to) && Math.min(...[from, to].map((e) => toSegment(e, 0, a, b)), ...[a, b].map((q) => Math.hypot(q.s - Math.min(to, Math.max(from, q.s)), q.off))) >= SIDE_ROOM)) return [p];
       const mid = pointAt(gap.at);
       const out = (side: number): XZ => ({ x: mid.x - dir.z * clear * side, z: mid.z + dir.x * clear * side });
       return [out(Math.sign(a.off)), out(Math.sign(b.off)), p];
     }),
   };
+}
+
+/** How far (s, off) is from the leg between `a` and `b`, m. */
+function toSegment(s: number, off: number, a: { s: number, off: number }, b: { s: number, off: number }): number {
+  const [ds, dOff] = [b.s - a.s, b.off - a.off];
+  const t = Math.min(1, Math.max(0, ((s - a.s) * ds + (off - a.off) * dOff) / (ds * ds + dOff * dOff || 1)));
+  return Math.hypot(s - a.s - ds * t, off - a.off - dOff * t);
+}
+
+/**
+ * The way a girl drives from one place to another: by the gateways (fields.ts `route`), and round by the electric fence's gap wherever that would cross its
+ * wire (#1647). Every drive of hers asks here: the points after `from`, `to` the last of them.
+ */
+export function driveRoute(world: { fields: { route(from: XZ, to: XZ): XZ[] }, layout?: { hill?: { fence?: FencePlan | null } | null } | null }, from: XZ, to: XZ): XZ[] {
+  const way = world.fields.route(from, to).map((p) => ({ x: p.x, z: p.z }));
+  const fence = world.layout ? createElectricFence(world.layout) : null;
+  return fence ? fence.wayThrough([from, ...way]).slice(1) : way;
 }
 
 /** The energiser's tick. */
