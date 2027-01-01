@@ -115,7 +115,7 @@ function patch(random: Random, seam: number): { long: number, wide: number, cell
   const [hl, hw] = [0.28 + random() * 0.5, 0.24 + random() * 0.3];
   const square = 2.4 + random() * 3;
   const turn = (random() - 0.5) * 0.5;
-  const n = 18;
+  const n = 14;
   const bumps = [random() * 6, random() * 6];
   const ring = (k: number): Array<[number, number]> => Array.from({ length: n }, (_, i) => {
     const t = (i / n) * Math.PI * 2;
@@ -141,7 +141,7 @@ function crack(random: Random, wide: number): { long: number, wide: number, cell
   const cells: RepairCell[] = [];
   const line = (from: number, to: number, start: number, drift: number): void => {
     const way = Math.sign(to - from);
-    const rows = rowsOf(Math.abs(to - from), 0.32);
+    const rows = rowsOf(Math.abs(to - from), 0.4);
     let y = start;
     let last: { u: number, y: number, half: number } | null = null;
     rows.forEach((u, i) => {
@@ -164,7 +164,7 @@ function crack(random: Random, wide: number): { long: number, wide: number, cell
 /** An edge eaten away: ragged bites in from the tarmac's edge (0 across, in to less), soil and grit washed into them, fading out into the sound tarmac. */
 function eaten(random: Random, deep: number): { long: number, wide: number, cells: RepairCell[] } {
   const long = 1.6 + random() * 5.5;
-  const rows = rowsOf(long, 0.24);
+  const rows = rowsOf(long, 0.4);
   const swell = random() * 6;
   const cells: RepairCell[] = [];
   let last: { u: number, inner: number, soil: Shade } | null = null;
