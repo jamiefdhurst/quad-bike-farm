@@ -94,6 +94,11 @@ export function sampleColumns(bounds: Bounds, heightAt: HeightAt, ix0: number, i
   return out;
 }
 
+/** The height `fx`, `fz` of the way over a 1 m square whose corners are at a, b (a metre on in z), c (a metre on in x) and d: on its two triangles, split along b to c. */
+export function onTriangles(a: number, b: number, c: number, d: number, fx: number, fz: number): number {
+  return fx + fz <= 1 ? a + (c - a) * fx + (b - a) * fz : d + (b - d) * (1 - fx) + (c - d) * (1 - fz);
+}
+
 /**
  * The height of the ground at every metre over `bounds`, from `heightAt(x, z)`. Index `ix * (nz + 1) + iz`, which is Rapier's heightfield order.
  * `heights`, when given, is the same already worked out (by the workers, groundSampler.js), and `heightAt` isn't asked.
@@ -141,8 +146,7 @@ export class GroundGrid {
     const b = this.at(ix, iz + 1);
     const c = this.at(ix + 1, iz);
     const d = this.at(ix + 1, iz + 1);
-    if (fx + fz <= 1) return a + (c - a) * fx + (b - a) * fz;
-    return d + (b - d) * (1 - fx) + (c - d) * (1 - fz);
+    return onTriangles(a, b, c, d, fx, fz);
   }
 }
 

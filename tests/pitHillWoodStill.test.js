@@ -20,7 +20,10 @@ const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -
 function built(name, but = () => false, without = null) {
   const { scene, boxes: every, made, oaks, bushes, anchors } = buildOne(name);
   const boxes = every.filter((b) => !but(b));
-  if (without) scene.getObjectByName(without).removeFromParent();
+  for (const gone of without ? [without].flat() : []) {
+    expect(scene.getObjectByName(gone), gone).toBeDefined();
+    for (let o = scene.getObjectByName(gone); o; o = scene.getObjectByName(gone)) o.removeFromParent(); // (the river is drawn in stretches of one name)
+  }
   scene.updateMatrixWorld(true);
   const drawn = [];
   scene.traverse((o) => {
@@ -77,7 +80,9 @@ const BEFORE = {
   // the wet mud at its edge by the lane's bridge: drawn re-recorded again, for them and nothing else.
   // #1647 narrowed the electric fence's gap: its drawn re-recorded, its colliders main's, and with the fence left out every other mesh is as it was (the test below).
   // #1648 wore the ground round the moor gate: drawn re-recorded for the pasture's tussocks and bracken left out there, dealt all the same so every other one and every chance after is main's.
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'bcae516d' },
+  // #1676 built the river crossing's eight posts again, #1677 its gravel and ruts and #1679 its stones, and #1678 the river's water and bars: drawn re-recorded, its
+  // colliders main's, and with those left out every other mesh is main's (the test below).
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '5aed8e5d' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
@@ -98,7 +103,12 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it("draws everything else on the hill as it was before the electric fence's gap was narrowed (#1647)", () => {
-    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '8907df35' });
+    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'fb0576fd' });
+  });
+
+  // Main's with the same left out of it, mesh by mesh.
+  it('draws everything else on the hill as it was before the river crossing and the gravel bars were built again (#1676 to #1679)', () => {
+    expect(built('buildHill', undefined, ['brook', 'riffles', 'crossingPosts', 'gravel', 'ruts', 'crossingStones', 'barTufts', 'riverBar'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'ed9667ad' });
   });
 
   it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {

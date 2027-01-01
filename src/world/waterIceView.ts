@@ -15,7 +15,7 @@ import type { StreamView } from './hillProps.ts';
 interface Heights { heightAt(x: number, z: number): number }
 
 /** What the river's ice view reads of the ice: a running water may have its own surface, under the bank's ground. */
-type RiverIceState = Pick<RiverIce, 'puddles' | 'params' | 'isIce' | 'reach'> & { rivers: Array<Pick<RunningWater, 'zAt'> & { surfaceAt?(x: number): number }> };
+type RiverIceState = Pick<RiverIce, 'puddles' | 'params' | 'isIce' | 'reach'> & { rivers: Array<Pick<RunningWater, 'zAt'> & { name?: string, surfaceAt?(x: number): number }> };
 
 /** A pond's water (`buildPond`): a material with a colour and how much of the sky it shows. */
 type PondWaterMaterial = THREE.Material & { color: THREE.Color, envMapIntensity: number };
@@ -271,8 +271,9 @@ export class RiverIceView {
       const ends = [s.x - half, s.x + half].map((x) => ({ x, zc: r.zAt(x), y: (r.surfaceAt ? r.surfaceAt(x) : heights.heightAt(x, r.zAt(x))) + 0.015, jag: 0.85 + random() * 0.3 }));
       // The bank's two corners (a little under the bank, so no gap shows) then the two out on the water, which move with the thickness.
       for (const e of ends) {
-        pos.push(e.x, e.y, e.zc + s.side * s.half * 1.08);
-        uv.push(e.x / 10, (e.zc + s.side * s.half * 1.08) / 10);
+        const bank = Math.max(s.half * 1.08, (r.name === 'the river' ? stream?.edgeAt?.(e.x, s.side) : null) ?? 0); // as far as the river's water is drawn, over a bar's shallows (#1678)
+        pos.push(e.x, e.y, e.zc + s.side * bank);
+        uv.push(e.x / 10, (e.zc + s.side * bank) / 10);
       }
       for (const e of ends) {
         pos.push(e.x, e.y, e.zc + s.side * s.half);

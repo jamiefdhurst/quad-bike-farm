@@ -125,6 +125,16 @@ describe('the road mesh builder', () => {
   });
 });
 
+describe('paint laid on a road', () => {
+  it('follows the tarmac over a rise in the middle of a dash, and never goes under it', () => {
+    const samples = Array.from({ length: 30 }, (_, s) => ({ x: 0, z: s, tx: 0, tz: 1, s }));
+    const hump = { heightAt: (x, z) => 0.2 * Math.max(0, 1 - Math.abs(z - 12) / 2) };
+    const pos = paintMarks({ samples, heights: hump }, [{ s: 12, len: 4, a: -0.07, b: 0.07 }], new THREE.MeshBasicMaterial(), 0.1).geometry.getAttribute('position');
+    const top = Math.max(...Array.from({ length: pos.count }, (_, i) => pos.getY(i)));
+    expect(top).toBeCloseTo(0.3, 5); // the rise's own top, a dash straight from end to end passes 0.2 m under it
+  });
+});
+
 describe('a worn single-track lane (#686)', () => {
   it('has tar bands and crumbling edges only when asked, and the plain tarmac is unchanged by them', () => {
     const plain = Array.from(tarmacPixels({ size: 64, seed: 3, patches: 2 }));

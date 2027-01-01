@@ -46,6 +46,7 @@ import { gatePost, gateLeaf, gateCatchPieces, gateHookPieces, addPieces, slackRo
 import { chainAlong } from './entranceKit.ts';
 import { Parts } from './parts.ts';
 import { layTarmacOn } from './farLandView.ts';
+import { roadOn } from './farLand.ts';
 import { roadNetwork } from './roads.ts';
 import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
@@ -621,8 +622,18 @@ export function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, '
     // Only the side a road opens on breaks its edge line there: the far one runs on past, as on a real road (#1532).
     const edgeBreaks = junctionBreaks(net, a).map((b) => ({ ...b, across: mouths.find((m) => m.from < b.s && m.to > b.s)?.side }));
     const layBy = layByOf(a, layout.aRoadFittings.layBy);
+    // Each end is square to the way the far land carries it on and the far road starts in the same tarmac, or there is a wedge of ground and a step between them.
+    const points = net.pointsAlong('aRoad', { step: 1 });
+    for (const [i, way] of [[0, -1], [points.length - 1, 1]] as const) {
+      const [from, to] = roadOn(points[i].x, points[i].z) ?? [];
+      if (!from || !to) continue;
+      const l = Math.hypot(to[0] - from[0], to[1] - from[1]) * way;
+      points[i] = { ...points[i], tx: (to[0] - from[0]) / l, tz: (to[1] - from[1]) / l };
+    }
+    const surface = onRoad(tarmac, a.halfWidth);
+    for (const id of ['aRoadNorth', 'aRoadSouth']) layTarmacOn(scene.getObjectByName('farLand'), id, surface);
     const [main] = buildRoadMesh({
-      scene, road: { ...a, edgeBreaks, layBys: layBy ? [layBy] : [] }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture: onRoad(tarmac, a.halfWidth), mouths, wear: wearOf(net, 'aRoad', heightAt, layBy),
+      scene, road: { ...a, edgeBreaks, layBys: layBy ? [layBy] : [] }, points, heights, texture: surface, mouths, wear: wearOf(net, 'aRoad', heightAt, layBy),
     });
     inStretches(main);
   }

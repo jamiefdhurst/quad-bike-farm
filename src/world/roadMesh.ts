@@ -299,7 +299,13 @@ export function paintMarks({ samples, heights }: RoadRun, marks: readonly RoadMa
   const idx: number[] = [];
   for (const m of marks) {
     const base = pos.length / 3;
-    for (const along of [m.s - m.len / 2, m.s + m.len / 2]) {
+    const [from, to] = [m.s - m.len / 2, m.s + m.len / 2];
+    // Over a rise it is cut at each of the road's own samples, so it lies on the tarmac all the way: laid straight from end to end it went under and left only a stub showing.
+    const groundAt = (s: number): number => { const p = pointOn(samples, s); return heights.heightAt(p.x, p.z); };
+    const [low, high] = [groundAt(from), groundAt(to)];
+    const between = samples.map((p) => p.s ?? NaN).filter((s) => s > from + 0.05 && s < to - 0.05);
+    const cuts = [from, ...(between.some((s) => groundAt(s) - low - (high - low) * ((s - from) / m.len) > 0.01) ? between : []), to];
+    for (const along of cuts) {
       const p = pointOn(samples, along);
       for (const o of [m.a, m.b]) {
         const x = p.x - p.tz * o;
@@ -307,7 +313,7 @@ export function paintMarks({ samples, heights }: RoadRun, marks: readonly RoadMa
         pos.push(x, heights.heightAt(x, z) + lift + (crown ? crownAt(crown, o) : 0), z);
       }
     }
-    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    for (let k = base; k < base + (cuts.length - 1) * 2; k += 2) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
