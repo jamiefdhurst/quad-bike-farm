@@ -787,15 +787,14 @@ export function quarryPlants(quarry: Quarry, random: () => number = streamFor('p
 function clearStones(quarry: Quarry, boulders: number[][], big: number[][]): { boulders: number[][]; big: number[][]; stepped: number[][] } {
   const { pit, pond } = quarry;
   const moved = quarry.was.pit !== pit;
-  const inWorkings = (x: number, z: number, heap: number, plant: number): boolean => moved && (pit.heaps.some((m) => Math.hypot(m.x - x, m.z - z) < m.r + heap) || inPlantsWay(pit, x, z, plant));
+  const inWorkings = (x: number, z: number, heap: number, plant: number): boolean => pit.heaps.some((m) => Math.hypot(m.x - x, m.z - z) < m.r + heap) || inPlantsWay(pit, x, z, plant);
   const floor = (x: number, z: number, road: number): boolean => quarry.inPit(x, z) && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d >= road;
   const out = big.map((b) => [...b]);
   const stepped: number[][] = [];
   for (const b of out) {
     const r = b[2] * 1.05; // its collider's corners, however it is turned, and a little
-    const clear = (x: number, z: number, room = 0): boolean => !quarry.inClimbsWay([{ x, z, r }], room) && !inWorkings(x, z, 1.5, 1.5);
-    if (clear(b[0], b[1])) continue;
-    const to = stepClear({ x: b[0], z: b[1] }, ({ x, z }) => clear(x, z, KEPT.room) && floor(x, z, 8) && Math.hypot(x - pond.x, z - pond.z) > Math.max(pond.rx, pond.rz) + 8
+    if (!quarry.inClimbsWay([{ x: b[0], z: b[1], r }]) && !(moved && inWorkings(b[0], b[1], 1.5, 1.5))) continue;
+    const to = stepClear({ x: b[0], z: b[1] }, ({ x, z }) => !quarry.inClimbsWay([{ x, z, r }], KEPT.room) && !inWorkings(x, z, 1.5, 1.5) && floor(x, z, 8) && Math.hypot(x - pond.x, z - pond.z) > Math.max(pond.rx, pond.rz) + 8
       && out.every((o) => o === b || Math.hypot(o[0] - x, o[1] - z) >= 6));
     if (!to) continue;
     [b[0], b[1]] = [to.x, to.z];
@@ -804,7 +803,7 @@ function clearStones(quarry: Quarry, boulders: number[][], big: number[][]): { b
   return {
     boulders: boulders.map((b) => {
       const ok = (x: number, z: number): boolean => !inWorkings(x, z, 0, 0.6);
-      const to = ok(b[0], b[1]) ? null : stepClear({ x: b[0], z: b[1] }, ({ x, z }) => ok(x, z) && floor(x, z, quarry.roadHalf + 1.2));
+      const to = !moved || ok(b[0], b[1]) ? null : stepClear({ x: b[0], z: b[1] }, ({ x, z }) => ok(x, z) && floor(x, z, quarry.roadHalf + 1.2));
       return to ? [to.x, to.z, b[2]] : b;
     }),
     big: out,

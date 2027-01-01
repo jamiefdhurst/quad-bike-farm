@@ -14,7 +14,8 @@ import { createRandom } from '../src/core/random.ts';
 // something in it. Each farm's things are dealt as the placement list deals them, from the same functions, without the rest of the farm round them.
 
 const SIXTY = Array.from({ length: 60 }, (_, i) => (i + 1) * 7919);
-const layouts = [['the layout', LAYOUT], ...SIXTY.map((seed) => [`seed ${seed}`, dealtLayout(LAYOUT, seed)])];
+const FOUND = [3245, 10921, 5972, 21324]; // farms the recheck found: a boulder stepped into a heap on the first two, a cabin moved for nothing on the others
+const layouts = [['the layout', LAYOUT], ...[...SIXTY, ...FOUND].map((seed) => [`seed ${seed}`, dealtLayout(LAYOUT, seed)])];
 
 /** A quarry as it was first dealt: nothing in the climb's way, so nothing moved. */
 const asDealt = (q) => {
@@ -90,7 +91,7 @@ describe("the way of the pit's climb is clear", () => {
       if (now.deal.plant?.dig) digs++;
       if (now.deal.cabin) cabins++;
     }
-    expect([digs, cabins]).toEqual([61, 56]); // main's
+    expect([digs, cabins]).toEqual([65, 60]); // main's
   });
 
   it('moves only what is in the way: a farm with nothing in it is dealt as it was, and what is clear on the rest stays', () => {
@@ -101,8 +102,18 @@ describe("the way of the pit's climb is clear", () => {
       expect(now.deal, name).toEqual(before.deal);
     }
     expect(untouched).toBeGreaterThan(0);
-    for (const { name, now, before } of farms) {
+    let kept = 0;
+    for (const { name, quarry, now, before } of farms) {
       for (const k of ['posts', 'spans', 'signs', 'container']) expect(now.deal[k], name).toEqual(before.deal[k]);
+      const cabin = before.solid.filter((t) => /cabin/.test(t.name));
+      if (!cabin.length || quarry.pit.plant !== quarry.was.pit.plant || cabin.some((t) => way(quarry).rects.some((r) => overlapDepth(t.corners, r) > -2.5))) continue;
+      kept++;
+      expect(now.deal.cabin, `${name}: a cabin well clear, by a plant that stayed`).toEqual(before.deal.cabin);
+    }
+    expect(kept).toBeGreaterThan(5);
+    for (const seed of [5972, 21324]) { // one just clear of the way, by a plant that stayed where another heap moved
+      const { now, before } = farms.find((f) => f.name === `seed ${seed}`);
+      expect(now.deal.cabin, `seed ${seed}`).toEqual(before.deal.cabin);
     }
   });
 
@@ -119,7 +130,7 @@ describe("the way of the pit's climb is clear", () => {
         for (const [x, z] of [[t.x, t.z], ...t.corners]) {
           expect(quarry.waterAt(x, z), `${name}: ${at(t)} in the pond`).toBe(0);
           expect(quarry.roadNear(x, z).d, `${name}: ${at(t)} on a road`).toBeGreaterThan(quarry.roadHalf);
-          if (!/boulder|trestle/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
+          if (!/trestle/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
         }
       }
       const { heaps } = quarry.pit;

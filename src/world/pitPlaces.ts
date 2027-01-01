@@ -279,9 +279,10 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
   if (cabin && plant) {
     const fits = (at: XZ, turn: number): boolean => {
       const f = cabinFootprint(at, turn);
-      return !quarry.inClimbsWay([f], KEPT.room) && 'turn' in f && corners(f).every((c) => floor(c.x, c.z)) && [...plantCovers.slice(1), ...pit.heaps].every((t) => !meets(f, t, KEPT.room));
+      return !quarry.inClimbsWay([f], KEPT.room) && 'turn' in f && corners(f).every((c) => floor(c.x, c.z)) && taken.slice(1).every((t) => !meets(f, t, KEPT.room));
     };
-    if (moved || quarry.inClimbsWay([cabinFootprint(cabin.at, cabin.turn)])) {
+    const stood = cabinFootprint(cabin.at, cabin.turn);
+    if (pit.plant !== quarry.was.pit.plant || quarry.inClimbsWay([stood]) || (moved && pit.heaps.some((h) => meets(stood, h)))) { // its plant gone from it, or in the way itself
       const spots = cabinSpots(plant);
       const offPad = (at: XZ, turn: number): boolean => fits(at, turn) && plantCovers.every((t) => !meets(cabinFootprint(at, turn), t, KEPT.room));
       const stepped = spots.slice(1).map(({ at, turn }) => ({ at: stepClear(at, (p) => offPad(p, turn), 20), turn })).flatMap(({ at, turn }) => (at ? [{ at, turn }] : []));
