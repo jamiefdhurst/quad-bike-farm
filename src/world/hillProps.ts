@@ -13,16 +13,18 @@ import { buildHut, type BuiltHut } from './hutBuild.ts';
 import { cairnAt, CAIRN } from './hill.ts';
 import { hillWoodDeal, gorseSpots, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
-import { riffleFoam } from './riverPlaces.ts';
-import { drawnEdge, farWater, foamStrips, stretchesOf, thinned, waterSections, waterStrips } from './riverWater.ts';
+import { leadFoam, riffleFoam } from './riverPlaces.ts';
+import { drawnEdge, drawnGround, farWater, foamStrips, joinedOnto, stretchesOf, thinned, waterSections, waterStrips } from './riverWater.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
-import { streamFor } from './propStreams.ts';
-import { rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
+import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
 import { snowPlant } from './snowCoat.ts';
+import { seatOnSlope } from './plantSeat.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
 
 /** The stream's water as the game moves it: its mesh, the frost on it and the rise after rain. */
 export interface StreamView {
@@ -102,24 +104,27 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const runs: Section[][] = [];
   const xs: number[] = [];
   for (let x = (hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) + 3 : p.minX - 3); x <= p.maxX + 3; x += 1) xs.push(x); // west to Back Lane's ford (#686)
-  runs.push(xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) })));
   const brook = heights.brook;
   // The brook's and the river's (riverWater.ts, #1678): each run a few strips side by side, so it thins away over a bar and its edge is a curve.
   const sections = brook ? waterSections(brook, (x, z) => heights.heightAt(x, z)) : [];
+  runs.push(joinedOnto(xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) })), sections[0]?.[0]));
   const water = sections.flatMap((run) => stretchesOf(run, 120)).map((run) => [waterStrips(run), waterStrips(thinned(run, 2.5)), farWater(thinned(run, 6))]);
   // Peaty, clear-ish moorland water: brown-green, glossy, the bed showing through.
   const map = flowTexture();
   const mat = new THREE.MeshStandardMaterial({ color: STREAM_CLEAR.clone(), map, roughness: 0.12, transparent: true, opacity: 0.86, depthWrite: false, vertexColors: true });
   // The broken water over the river's riffles (#1000): pale flecks on a strip laid just over the water, one mesh for them all, drifting faster than the pools.
   const foamMap = brook?.steps ? foamTexture() : null;
-  const foamRuns = foamMap ? riffleFoam(brook, heights.heightAt) : [];
+  const foamRuns = foamMap ? [leadFoam(brook, heights.heightAt), ...riffleFoam(brook, heights.heightAt)].filter((run) => run.length > 1) : [];
   const foamMat = foamMap ? new THREE.MeshStandardMaterial({ color: 0xf4f1e8, map: foamMap, roughness: 0.6, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }) : null;
   // Four numbers a colour for both, as a material whose meshes differ in that is fetched again at each.
-  const ribbons = [ribbonMesh(scene, [runs], mat, 'stream', (c, v) => [c.x / 6, v], () => [1, 1, 1, 1])];
+  // The streaks are laid by the metre on the stream and on past the hedge, broadening to the river's own over the first 15 m of it, so they drift on without a join (#1675).
+  const narrow = hill.halfAt(p.maxX) * 1.9;
+  const across = (x: number, full: number): number => narrow + (Math.max(narrow, full) - narrow) * Math.max(0, Math.min(1, (x - p.maxX - 3) / 15));
+  const ribbons = [ribbonMesh(scene, [runs], mat, 'stream', (c, v) => [c.x / 6, 0.5 + (v ? c.hs ?? 0 : -(c.hn ?? 0)) / narrow], () => [1, 1, 1, 1])];
   for (const levels of water) {
     const [strips] = levels;
     const full = Math.max(0.1, ...strips.flatMap((run) => run.map((c) => Math.abs(c.hn) + Math.abs(c.hs)))); // the streaks laid once across the whole width, as they were on one strip
-    ribbons.push(ribbonMesh(scene, levels, mat, 'brook', (c, v) => [c.x / 6, 0.5 + (v ? c.hs : -c.hn) / full], (c, v) => [c.shade, c.shade, c.shade, v ? c.as : c.an]));
+    ribbons.push(ribbonMesh(scene, levels, mat, 'brook', (c, v) => [c.x / 6, 0.5 + (v ? c.hs : -c.hn) / across(c.x, full)], (c, v) => [c.shade, c.shade, c.shade, v ? c.as : c.an]));
   }
   if (foamRuns.length && foamMat) { // (there is foam only with its texture, and so its material)
     const riffles = ribbonMesh(scene, [foamRuns.flatMap(foamStrips), foamRuns.flatMap((run) => foamStrips(thinned(run, 1.5))), foamRuns.map((run) => thinned(run, 2).map((c) => ({ ...c, an: c.a * 0.5, as: c.a * 0.5 })))], foamMat, 'riffles', (c, v) => [c.x / 4, (v ? c.hs : -c.hn) / 4], (c, v) => [1, 1, 1, v ? c.as : c.an]);
@@ -192,6 +197,12 @@ function ribbonMesh<S extends Section>(
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, colour.length / (pos.length / 3)));
   geo.setIndex(index);
   geo.computeVertexNormals();
+  // Lit as nearly level where it falls over a riffle (#1675): the steep face mirrored the dark ground below it, and read as a gap or a crease in the water.
+  const normal = geo.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) {
+    const [nx, nz] = [normal.getX(i) * WATER_TILT, normal.getZ(i) * WATER_TILT];
+    normal.setXYZ(i, nx, Math.sqrt(1 - nx * nx - nz * nz), nz);
+  }
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   mesh.name = name;
@@ -437,6 +448,13 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
   scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'tussocks' }), 'roughDistance'));
 }
 
+/** How much of the slope of falling water its light is taken from. */
+const WATER_TILT = 0.3;
+
+/** What a pond's old plain reeds took to make (`frondGeometry`), and a clump of its reeds now as the kit takes it. */
+export const OLD_POND_REED_DRAWS = 18;
+export const POND_REED = { height: 1.55, blades: 5, seeds: 0.2, dead: 0 } as const;
+
 /**
  * A pond: its water a fan out to the edge of where the dished ground holds it, level, and reeds standing round the shore. `source` is the
  * hill or the wood (its `pond` and `waterAt`); `keepClear(x, z)` says where reeds mustn't grow (the way down to drink).
@@ -475,7 +493,8 @@ export function buildPond(
   scene.add(mesh);
 
   // Reeds: tall, stiff clumps just in and just out of the water's edge, thinner on the track's side so there is a way down to drink.
-  const reeds = frondGeometry(random, 6, 1.3, 0.035, 0.12);
+  skipDraws(random, OLD_POND_REED_DRAWS); // its old fronds', so the clumps stand where they did
+  const ground = drawnGround((x, z) => heights.heightAt(x, z));
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
   for (let tries = 0; matrices.length < 260 && tries < 4000; tries++) {
@@ -486,14 +505,17 @@ export function buildPond(
     const z = pond.z + Math.sin(a) * r * pond.rz;
     if (keepClear(x, z)) continue;
     const s = 0.8 + random() * 0.6;
-    matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.05, z, random() * 6.28, s, s * (0.8 + random() * 0.6), s));
-    colors.push(new THREE.Color().setHSL(0.17 + random() * 0.05, 0.3 + random() * 0.15, 0.3 + random() * 0.15));
+    const [yaw, tall] = [random() * 6.28, s * (0.8 + random() * 0.6)];
+    matrices.push(seatOnSlope(ground, { x, z, yaw, s, tall, reach: 0.16 }));
+    colors.push(new THREE.Color().setHSL(0.17 + random() * 0.05, 0.1 + random() * 0.15, 0.72 + random() * 0.2)); // over the reed's own colours
   }
   // The Old Pit's pond has the river's textured reeds, rushes and sedge instead (#1003, quarryProps.ts): its plain clumps are still dealt, so
   // everything the pit draws after them stands where it did, but not drawn.
   if (!withReeds) return;
-  const material = frostReeds(new THREE.MeshLambertMaterial({ vertexColors: true })); // white with the frost (#248)
-  scene.add(drawDistance.add(tiledInstances(reeds, material, matrices, { colors, name: 'reeds' }), 'roughDistance'));
+  // The river's reed (#1680), a smaller clump of it, as there are 260 here: no more triangles than the plain fronds it takes the place of.
+  const reeds = reedModel(streamFor('pondReeds'), POND_REED);
+  const material = snowPlant(frostReeds(litFromAbove(plantMaterial()))); // white with the frost (#248)
+  scene.add(drawDistance.add(placeInNumbers({ geometry: reeds, material }, matrices, { colors, name: 'reeds' }), 'roughDistance'));
 }
 
 /** Oaks round the pond with hazel under them: the farm's models, trunks you cannot ride through. */

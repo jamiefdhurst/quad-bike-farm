@@ -189,7 +189,8 @@ const BEFORE = {
   // #1548 rebuilt the bus bay's flag from the street furniture kit and turned it to the traffic: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026),
   // and with main's flag put back everything drawn is main's (`withMainsFlag`, in the tests below).
   // #1757 built the grit bin again: drawn re-recorded here and in the three tests below that count all this builder draws, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '31da2b48' },
+  // #1675 set its cat's eyes a metre sooner, clear of the dashes: drawn re-recorded here and in the three tests below that count all this builder draws, and with the eyes left out all is main's (the last test).
+  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'edb2a8a5' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -452,7 +453,7 @@ describe("the A-road's direction signs (#1532)", () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
   it("are all the A-road changed: taken out, with the fingerpost put back, every collider and everything drawn is main's", () => {
-    expect(built('buildARoadProps', withFingerpost)).toEqual({ colliders: 370, colliderHash: '30153484', drawnHash: 'b2fefb7d' });
+    expect(built('buildARoadProps', withFingerpost)).toEqual({ colliders: 370, colliderHash: '30153484', drawnHash: '8fe5281e' });
   });
 });
 
@@ -484,7 +485,7 @@ describe('the speed limit and village signs where British roads have them (#1530
       const post = mine.find((f) => f.kind === 'placeFlag'); // the last with a collider, where the fingerpost was (#1532)
       boxes.splice(boxes.findIndex((b) => b[0] === post.x && b[2] === post.z) + 1, 0, [x, y + 1.1, z, 0.07, 1.1, 0.07, 0]);
     });
-    expect(now).toEqual({ colliders: 371, colliderHash: '0c9dcf25', drawnHash: '70d7a598' });
+    expect(now).toEqual({ colliders: 371, colliderHash: '0c9dcf25', drawnHash: '6aa46ca9' });
   });
 });
 
@@ -789,6 +790,19 @@ describe('the bus stops (#1548)', () => {
     expect([now.colliders, now.colliderHash, chance()]).toEqual([901, 'ba3bd1e8', 0.5856729686126793]);
   });
   it("are all the A-road changed: with main's flag back at its bus bay every collider and everything drawn is main's", () => {
-    expect(built('buildARoadProps', withMainsFlag)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'dd2c449b' });
+    expect(built('buildARoadProps', withMainsFlag)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: '8a0f939a' });
+  });
+});
+
+describe("the A-road's cat's eyes, clear of its dashes (#1675)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are all that changed: with them left out every collider and everything drawn is main's", () => {
+    const without = (scene) => {
+      const eyes = scene.getObjectByName('catsEyes');
+      expect(eyes).toBeDefined();
+      eyes.removeFromParent();
+    };
+    expect(built('buildARoadProps', without)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: '90c14716' });
   });
 });

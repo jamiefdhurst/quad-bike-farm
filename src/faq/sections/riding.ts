@@ -209,8 +209,13 @@ export const RIDING = {
       tip: 'Listen at the river after rain: it runs louder when the stream is up.',
     },
     {
+      q: 'What grows along the river?',
+      a: `Three tall plants stand at the water. Common reed is the tallest, in drifts in the shallows: stiff stems with long streaked leaves and a purple-brown plume at the top. Soft rush is the dense, dark green tuft with little brown flower clusters a short way below its tips. Sedge is the yellow-green one, its leaves arching over like a fountain. Back from the edge the meadow has docks, with their rusty seed heads, and thistles. The same reeds stand round the ponds in the Wet Meadow, Hollow Wood and the Old Pit.`,
+      tip: 'Reeds stand in the river\'s shallows, rushes and sedge at its wet edge.',
+    },
+    {
       q: 'Why does the river go down in steps?',
-      a: `It runs in pools and riffles, as a real river over gravel does. A pool is a still, dark, deep stretch, a metre and more deep, whose surface hardly falls. At its foot the water spills over a riffle: a short shallow run over the stones, narrower, with a gravel bar showing on one side and broken pale water on top, where the surface drops a foot or more to the next pool. The land falls fastest below the crossing, so there the pools are short and a riffle comes every few lengths of a quad; lower down, where it is flatter, there is one long still pool. The crossing is the first riffle. A riffle is a wade, about 0.4 m deep, so you can ride through one at a walk; take it fast and the bow wave goes up the intake, as in the stream. The pools drown an engine however slowly you go in. <code>tp me to riffle</code> puts you on the bar beside the first riffle below the crossing.`,
+      a: `It runs in pools and riffles, as a real river over gravel does. A pool is a still, dark, deep stretch, a metre and more deep, whose surface hardly falls. At its foot the water spills over a riffle: a short shallow run over the stones, narrower, with a gravel bar showing on one side and broken pale water on top, where the surface drops a foot or more to the next pool. The land falls fastest below the crossing, so there the pools are short and a riffle comes every few lengths of a quad; lower down, where it is flatter, there is one long still pool. The crossing is the first riffle; above it is the head pool, and above that the water runs white again where it comes down from the farm bridge. A riffle is a wade, about 0.4 m deep, so you can ride through one at a walk; take it fast and the bow wave goes up the intake, as in the stream. The pools drown an engine however slowly you go in. <code>tp me to riffle</code> puts you on the bar beside the first riffle below the crossing.`,
       tip: 'A riffle is a wade at a walk. The pools either side of it are deep enough to drown any engine.',
     },
     {

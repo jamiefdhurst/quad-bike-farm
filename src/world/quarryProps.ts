@@ -526,14 +526,15 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
   const group = new THREE.Group();
   group.name = 'pitGrowth';
   const material = snowPlant(plantMaterial()); // a blade that arches over is not a roof: read as one it went all white under thin snow
+  const wet = snowPlant(litFromAbove(plantMaterial())); // the pond's reeds, rushes and sedge, lit as the river's (#1680)
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   skipDraws(grow, OLD_VERGE_DRAWS); // where its weeds were made before they came from the kit (#1422)
   const pitWeeds = streamFor('pitWeeds');
   const kinds: Record<string, TiledKind> = {
     grass: { geo: tussockModel(grow, { height: 0.42, blades: 26 }), mat: material, colour: () => tint(0.17 + grow() * 0.05, 0.15 + grow() * 0.2, 0.7 + grow() * 0.2), list: [] },
-    reeds: { geo: reedModel(grow, { height: 1.55, blades: 14, seeds: 0.5, dead: 2 }), mat: material, colour: () => tint(0.2 + grow() * 0.05, 0.1 + grow() * 0.15, 0.78 + grow() * 0.17), list: [] },
-    rushes: { geo: rushModel(grow), mat: material, colour: () => tint(0.22, 0.1 + grow() * 0.15, 0.75 + grow() * 0.2), list: [] },
-    sedge: { geo: sedgeModel(grow), mat: material, colour: () => tint(0.17 + grow() * 0.04, 0.15 + grow() * 0.2, 0.78 + grow() * 0.17), list: [] },
+    reeds: { geo: reedModel(grow, { height: 1.55, blades: 14, seeds: 0.5, dead: 2 }), mat: wet, colour: () => tint(0.2 + grow() * 0.05, 0.1 + grow() * 0.15, 0.78 + grow() * 0.17), list: [] },
+    rushes: { geo: rushModel(grow), mat: wet, colour: () => tint(0.22, 0.1 + grow() * 0.15, 0.75 + grow() * 0.2), list: [] },
+    sedge: { geo: sedgeModel(grow), mat: wet, colour: () => tint(0.17 + grow() * 0.04, 0.15 + grow() * 0.2, 0.78 + grow() * 0.17), list: [] },
     birch: { geo: birchModel(grow, { height: 1, branches: 4 }), mat: material, colour: () => tint(0.2, 0.05 + grow() * 0.1, 0.85 + grow() * 0.15), list: [] },
     nettle: { geo: weedModel('nettle', pitWeeds), mat: weedMaterial('nettle'), list: [] },
     dock: { geo: weedModel('dock', pitWeeds), mat: weedMaterial('dock'), list: [] },
