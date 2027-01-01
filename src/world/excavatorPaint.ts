@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { canvasTexture } from './outbuildingProps.ts';
 import { paintedSteelTexture } from './kits/metal.ts';
-import { skipDraws } from './propStreams.ts';
 
 type Random = () => number;
 type Ctx = CanvasRenderingContext2D;
@@ -393,26 +392,4 @@ export function sheet(geo: THREE.BufferGeometry, page: Page, rect: Rect, { turn 
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
-}
-
-/**
- * The numbers the excavator's old textures took (#556, #1003), taken and dropped, as many as they were for the same streams: `random` is the pit's own,
- * which deals the drums and the dead trees after it, and `wear` the relics' weathering, which the drums' rust is drawn from next.
- */
-export function oldPaintDraws(random: Random, wear: Random): void {
-  const blots = (n: number, before: number, after: number): void => {
-    for (let i = 0; i < n; i++) {
-      skipDraws(random, before);
-      if (random() >= 0.5) random();
-      skipDraws(random, after);
-    }
-  };
-  for (const rust of [0.6, 0.8]) {
-    blots(26, 3, 1);
-    skipDraws(random, 40 * 4);
-    skipDraws(wear, 40 * 4 + 700 * 3 + Math.ceil(28 * rust) * 7 + Math.ceil(34 * rust) * 4);
-  }
-  blots(90, 3, 0);
-  skipDraws(random, 40 * 4 + 6 * 4);
-  skipDraws(wear, (9 + Math.floor(wear() * 5)) * 15 + 3 * 17);
 }

@@ -3296,3 +3296,14 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **What it costs:** up to 65 ms once at load on the worst farm, 7 ms on average.
 - **The save:** a tool kept at a height where a heap or the pad has gone or come is put down on the ground there again (`relaid`). One left where the excavator, the cabin or a drum now stands is still there, under or inside it.
 - **Not chosen:** dealing the whole pit again with the rule in it, which would have moved everything on nearly every farm.
+
+## The Old Pit's cabin fitted together (#1593)
+
+- **The wood through the wood** was the four loose planks leaning on the end wall, which ran 4 to 36 mm into the planks nailed over its window. They lean between that window and the door's corner now. The nailed planks stepped out by 2 cm each, so only the first touched the frame: `boardedWindow` has a `step`, 0 here, as none crosses the next. Same draws.
+- **The ply** was bigger than its frame: 35 mm into the bars' legs and 25 mm into the ledge. It stops over the ledge, flat on a frame that is nearly flush, and the bars' legs are bolted to the wall beside it. It has whole sheets of its own (`plyTexture`, the timber kit), as the kit's bare timber is four planks to a tile and read as more cladding. The end window's bars stand in the opening, behind its planks.
+- **The door** is 6 mm inside its opening all round, with stops behind all four edges and a threshold. tests/siteCabin.test.js sends lines at every gap from all over the front, and none gets by.
+- **The air-conditioning unit** (`siteCabinAircon.ts`) is after a photograph of one on a cabin's wall (Wikimedia Commons, CC BY-SA 4.0, looked at only): a folded case, a fan behind a ring guard, louvres, a blank plate, lagged pipes and a cable through the wall, on two bolted brackets. Its guard is built by hand: the kit's `buildGrille` is square, and in `src/vehicle`, above the world's layer.
+- **Nothing dealt moved.** What is new draws from seeds of its own, 1593 to 1596, and the cabin takes what it did from the pit's stream. Its collider and every other mesh in the pit are as they were.
+- **Cost:** 4,418 to 12,860 triangles, in 19 draw calls for 17: the unit's case and its wire guard, the boards' nails and the kit's pallet. Built once at load, nothing run each frame.
+- **The placement list was wrong on dealt farms.** It skipped the plain layout's count of draws, but what the old plants' draws and every texture of rust take depends on what they draw (4,900 to 5,245 for the first). The list runs them now (`pitOldDraws.ts`, `skippedMakers`), so its drums, fence and dead trees are the builder's.
+- **Drums and tyres off the boulders.** The two were dealt without knowing of each other. One in a big boulder steps off it with `stepClear`, as out of the climb's way, drawing nothing: on 129 of 201 farms, by 1 m as a rule and 2.5 m at most. The plain layout had none. A pallet against a boulder is left.

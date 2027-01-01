@@ -277,6 +277,37 @@ function bark(random: Random): THREE.CanvasTexture {
   });
 }
 
+/** A sheet of ply left in the weather, drawn from `random`, one tile the whole sheet (#1593): broad pale figure along it, fine checks, a patch let in, and damp up from its foot. */
+export function plyTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = 'rgb(150,136,108)';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { // the peeled veneer's figure: long flat ovals, one inside the next
+      const [x, y, r] = [random() * w, random() * h, 50 + random() * 130];
+      ctx.strokeStyle = random() < 0.6 ? 'rgba(96,78,50,0.22)' : 'rgba(196,182,150,0.25)';
+      ctx.lineWidth = 1.5 + random() * 2.5;
+      for (let k = 1; k <= 3; k++) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * k * 0.5, 4 + k * (4 + random() * 4), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 240; i++) { // checks opened along the grain
+      ctx.fillStyle = `rgba(62,50,34,${0.12 + random() * 0.25})`;
+      ctx.fillRect(random() * w, random() * h, 12 + random() * 60, 1);
+    }
+    ctx.fillStyle = 'rgba(112,92,60,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(w * (0.2 + random() * 0.6), h * (0.3 + random() * 0.4), 17, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const damp = ctx.createLinearGradient(0, h * 0.7, 0, h);
+    damp.addColorStop(0, 'rgba(66,70,48,0)');
+    damp.addColorStop(1, 'rgba(66,70,48,0.55)');
+    ctx.fillStyle = damp;
+    ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  });
+}
+
 /** The farm's timber of `kind` (TIMBER_KINDS), drawn from `random`, in `colour` (each kind's own default if left out); `repeat` for boards. */
 export function timberTexture(random: Random, kind: string, colour?: string | readonly number[], { repeat }: { repeat?: readonly number[] } = {}): THREE.CanvasTexture {
   if (kind === 'bark') return bark(random);
@@ -619,12 +650,13 @@ export function sawnTimber(w: number, h: number, d: number, tile = 0.5): THREE.B
 
 /**
  * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
- * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` has
+ * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant, each `step` further out than the last (0 where none crosses the next, so
+ * every one lies flat on the frame) and nailed 5 cm in from its ends, or `nails` m either side of the middle, where the frame is. `mats` has
  * `ply`, `plank` and `fixing` (relicKit.ts `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
  * geometry, x, y, z, rx, ry, rz] each), for `addBoards` to place.
  */
 export function boardedWindow(
-  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06 }: { kind?: string, out?: number } = {},
+  mats: Pick<BoardMaterials, 'ply' | 'plank'>, w: number, h: number, random: Random, { kind = 'ply', out = 0.06, step = 0.022, nails: nailsAt = null }: { kind?: string, out?: number, step?: number, nails?: number | null } = {},
 ): BoardedWindow {
   const list: Board[] = [];
   const add = (m: THREE.Material, g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): number => list.push([m, g, x, y, z, rx, ry, rz]);
@@ -644,10 +676,13 @@ export function boardedWindow(
     const y = -h / 2 + 0.08 + (i * (h - 0.16)) / (n - 1);
     const tilt = (random() - 0.5) * 0.14;
     const len = w + 0.22 + random() * 0.08;
-    const z = out + 0.011 + i * 0.022; // each over the last where they cross the jambs, so none shares a plane with another
+    const z = out + 0.011 + i * step; // each over the last where they cross the jambs, so none shares a plane with another
     const dx = (random() - 0.5) * 0.05;
-    add(mats.plank, worldBox(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
-    for (const sx of [-1, 1]) nails.push([dx + sx * (len / 2 - 0.05) * Math.cos(tilt), y + sx * (len / 2 - 0.05) * Math.sin(tilt), z + 0.007]);
+    add(mats.plank, sawnTimber(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
+    for (const sx of [-1, 1]) {
+      const along = nailsAt === null ? sx * (len / 2 - 0.05) : sx * nailsAt - dx;
+      nails.push([dx + along * Math.cos(tilt), y + along * Math.sin(tilt), z + 0.007]);
+    }
   }
   return { list, screws: nails, normal: [0, 0, 1] };
 }
@@ -682,6 +717,10 @@ export const KIT: Kit = {
     {
       name: 'timberTexture', about: 'Bare, painted, boarded or round treated timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
+    },
+    {
+      name: 'plyTexture', about: 'A whole sheet of weathered ply, one tile the sheet', takes: 'random',
+      sample: () => texturePanel(plyTexture(sampleRandom()), 1, 1),
     },
     {
       name: 'addPallet', about: 'An old pallet\'s bearers and boards into a `Parts`: one split, one gone and one sprung loose', takes: 'parts, wood, random, nail, { sprung }',

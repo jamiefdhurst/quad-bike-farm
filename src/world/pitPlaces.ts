@@ -1,13 +1,14 @@
 // Where the Old Pit's relics stand (#1229), pure: no Three.js. quarryProps.ts `buildSite` deals the fence round the lip, the container, the screening
 // plant and its cabin, the excavator, the drums and tyres by the pond and the dead trees at the rim from the pit's own stream through `pitSiteDeal`,
 // making each one's materials (which draw from the same stream) where `makers` says; the placement list (farmPlacement.ts) deals the same with those
-// draws skipped by the counts in `PIT_DRAWS`, so it has the very things the builder stands. tests/pitHillWoodPlaces.test.js counts each draw.
+// draws taken by `skippedMakers`, so it has the very things the builder stands (tests/pitListDealt.test.js).
 
 import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
 import { KEPT, meets, stepClear, type Footprint } from './pitWay.ts';
 import { CONTAINER_SIZE, HARDSTANDING, framePoint, excavatorGrowth, drumWeeds, containerDressing } from './pitGrowth.ts';
 import { relicScrub, scrubOk } from './pitScrub.ts';
 import { skipDraws } from './lanePlaces.ts';
+import { oldPaintDraws, rustDraws, takeOldPlantDraws } from './pitOldDraws.ts';
 import { streamFor } from './propStreams.ts';
 import { quarryPlants, type Quarry } from './quarry.ts';
 import type { KitThing } from './yardPlaces.ts';
@@ -60,12 +61,12 @@ export function scatterClear(
 export const FENCE_STRANDS = 3;
 
 /**
- * How many numbers each of buildSite's makings draws from the pit's stream, on this farm (the props have a fixed seed), and how many the pit's earlier
- * pieces draw before it (the old plant's draws, the scrub's and the boulders'). tests/pitHillWoodPlaces.test.js counts each, and names the new count
- * if one changes.
+ * How many numbers each of buildSite's makings draws from the pit's stream on the farm's own layout, and how many the pit's plants once drew before it.
+ * tests/pitHillWoodPlaces.test.js counts each, and names the new count if one changes. Another farm's pit takes a few more or fewer of most of them, so
+ * the placement list takes what each really does there (`takeOldPlantDraws`, `skippedMakers`) and not these.
  */
 export const PIT_DRAWS = {
-  beforeSite: 5245, // takeOldPlantDraws, buildScrub and buildBoulders
+  beforeSite: 5245, // pitOldDraws.ts `takeOldPlantDraws`
   site: 3177, // the timber, the two rusts and the fence's wire (quarryProps.ts buildSite)
   container: 1908, // its materials
   containerDents: 2, // after its near side, the two dents in it
@@ -300,9 +301,10 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
     const stone = ([x = NaN, z = NaN, size = NaN]: number[]): Footprint => ({ x, z, r: size });
     const [big, stepped] = [stones.big.map(stone), stones.stepped.map(stone)]; // nothing moved goes onto a boulder, nor stays where one was stepped to
     const standing = new Map(all.map((s) => [s, s]));
-    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0): S[] => list.map((s) => {
+    // The drums and tyres are dealt without knowing of the boulders, so one that lands in a big one steps off it too (#1593); the pallet only off one moved there.
+    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0, off = big): S[] => list.map((s) => {
       const r = Math.max(s.r, reach);
-      if (!blocked({ x: s.x, z: s.z, r }) && !stepped.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
+      if (!blocked({ x: s.x, z: s.z, r }) && !off.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
       const to = stepClear(s, (p) => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
         && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1));
       const put = to ? { ...s, ...to } : s;
@@ -310,7 +312,7 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
       return put;
     });
     debris = {
-      pallets: clear(pile.pallets, 0.85), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
+      pallets: clear(pile.pallets, 0.85, stepped), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
       tyres: clear(pile.tyres), rolledDrums: clear(pile.rolledDrums, LYING), rolledTyres: clear(pile.rolledTyres),
     };
   }
@@ -335,20 +337,33 @@ function cabinSpots(plant: PlantSite): Array<{ at: XZ; turn: number }> {
   ];
 }
 
-/** The makers the placement list hands `pitSiteDeal`: each skips the draws its piece's materials take, by `PIT_DRAWS`. */
+/** The draws of the textures the relics are made in, but for rust's (`rustDraws`): bare timber, painted steel, the cabin's cladding, plain galvanising and the plant's hardcore. */
+const TEXTURE_DRAWS = { timber: 668, steel: 320, cladding: 176, galvanised: 96, hardcore: 12828 };
+
+/**
+ * The makers the placement list hands `pitSiteDeal`: each takes the numbers its piece's materials draw, in their order, and makes nothing, on any farm's
+ * pit (tests/pitListDealt.test.js).
+ */
 export function skippedMakers(random: Random): PitMakers {
+  const T = TEXTURE_DRAWS;
+  const take = (...steps: Array<number | typeof rustDraws>): void => {
+    for (const s of steps) {
+      if (typeof s === 'number') skipDraws(random, s);
+      else s(random);
+    }
+  };
   return {
-    site: () => void skipDraws(random, PIT_DRAWS.site),
+    site: () => take(T.timber, rustDraws, rustDraws, T.timber * 2), // the fence's posts and strainers are the last two
     container: () => {
-      skipDraws(random, PIT_DRAWS.container);
+      take(T.steel * 2, rustDraws, T.timber);
       const side = random() < 0.5 ? 1 : -1; // containerModel.ts `buildContainer`: which side is nearer
       skipDraws(random, PIT_DRAWS.containerDents);
       return side;
     },
-    plant: () => void skipDraws(random, PIT_DRAWS.plant),
-    cabin: () => void skipDraws(random, PIT_DRAWS.cabin),
-    excavator: () => void skipDraws(random, PIT_DRAWS.excavator),
-    debris: () => void skipDraws(random, PIT_DRAWS.debris),
+    plant: () => take(T.hardcore, rustDraws, rustDraws, T.steel * 3),
+    cabin: () => take(T.cladding, T.steel, rustDraws, T.galvanised, T.timber),
+    excavator: () => oldPaintDraws(random, () => 0),
+    debris: () => take(PIT_DRAWS.debris),
   };
 }
 
@@ -451,7 +466,8 @@ export function relicGrowthThings(deal: PitSiteDeal, quarry: GrowthPit, owner: s
 
 /** Everything buildSite stands and what has grown round it, for the placement list: the pit's stream replayed from its start, the makings' draws skipped. */
 export function pitRelicThings(quarry: Quarry, heights: { heightAt(x: number, z: number): number }, owner: string | null): KitThing[] {
-  const random = skipDraws(streamFor('buildQuarry'), PIT_DRAWS.beforeSite);
+  const random = streamFor('buildQuarry');
+  takeOldPlantDraws(quarry, random);
   const deal = pitSiteDeal(quarry, (x, z) => heights.heightAt(x, z), random, skippedMakers(random));
   return [...pitSiteThings(deal, owner), ...relicGrowthThings(deal, quarry, owner)];
 }

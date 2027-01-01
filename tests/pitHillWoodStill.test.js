@@ -55,7 +55,8 @@ const BEFORE = {
   // The pit's climb cleared (after #1591): the plant and its heap stood the excavator in the lead-in, so they, the cabin, the excavator and two big boulders were moved
   // (1 to 2.7 m) and the rolled tyre half a metre off one: both hashes re-recorded, the same count. Piece by piece against main, every other collider and mesh is the same but for what
   // follows them: three loose boulders, the growth on that heap and at the plant, the weeds round the excavator and a few stones of scree.
-  buildQuarry: { colliders: 301, colliderHash: '59ade0b0', drawnHash: 'e3e4ed64' },
+  // #1593 fitted its site cabin together again: its drawn re-recorded, its colliders main's. With main's cabin put back every other mesh is as it was.
+  buildQuarry: { colliders: 301, colliderHash: '59ade0b0', drawnHash: 'c833caa5' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
