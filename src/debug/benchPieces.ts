@@ -262,6 +262,12 @@ const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: R
   { scene, world: ground(k), position: new THREE.Vector3(0, 0, 0), yaw: 0 }
 );
 
+/** `things` stood in a row along x, `apart` from each other. */
+function inARow(apart: number, things: THREE.Object3D[]): THREE.Group {
+  things.forEach((thing, i) => { thing.position.x = (i - (things.length - 1) / 2) * apart; });
+  return new THREE.Group().add(...things);
+}
+
 /** One of the pit's own trees or bushes as its field has them (quarryProps.ts `pitKit`), near or far. */
 function pitTree(k: BenchKit, kind: 'hawthorn' | 'ash' | 'birch' | 'gorse' | 'bramble', shape = 0, { season = null, far = false }: { season?: 'autumn' | null, far?: boolean } = {}): THREE.Object3D {
   const kit = k.trace(pitKit)(season);
@@ -309,20 +315,15 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'container', (k) => k.trace(buildContainer)(containerMaterials(k.random, k.wear), k.random).group),
   piece('world', 'siteCabin', (k) => k.trace(buildCabin)(cabinMaterials(k.random, k.wear)).group),
   piece('world', 'screeningPlant', (k) => k.trace(buildScreeningPlant)(plantMaterials(k.random, k.wear), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).group),
-  // The pit's trees and scrub (#1569): the hawthorns' three shapes, in autumn as well, the ash standard, a dead tree, the gorse, bramble and birch; the trees far off too.
-  ...[0, 1, 2].map((i) => piece('world', `pitHawthorn${i}`, (k) => pitTree(k, 'hawthorn', i))),
-  piece('world', 'pitHawthornAutumn', (k) => pitTree(k, 'hawthorn', 0, { season: 'autumn' })),
-  piece('world', 'pitHawthornFar', (k) => pitTree(k, 'hawthorn', 0, { far: true })),
-  piece('world', 'pitAsh', (k) => pitTree(k, 'ash')),
-  piece('world', 'pitAshFar', (k) => pitTree(k, 'ash', 0, { far: true })),
-  piece('world', 'pitDeadTree', (k) => new THREE.Group().add(new THREE.Mesh(k.trace(deadTreeGeometry)(k.seeded(1569), { height: 5.5, lean: 0.14 }), litFromAbove(plantAtlasMaterial())))),
-  piece('world', 'pitBirch', (k) => pitTree(k, 'birch')),
-  piece('world', 'pitBirchFar', (k) => pitTree(k, 'birch', 0, { far: true })),
-  piece('world', 'pitGorse', (k) => pitTree(k, 'gorse')),
-  piece('world', 'pitBramble', (k) => pitTree(k, 'bramble')),
-  // One of each in a row, which the bare-block check judges: each is a single mesh on its own, as the scatter draws it.
-  piece('world', 'pitTrees', (k) => new THREE.Group().add(...[pitTree(k, 'hawthorn', 0), pitTree(k, 'hawthorn', 1), pitTree(k, 'hawthorn', 2), pitTree(k, 'ash'), pitTree(k, 'birch'), pitTree(k, 'gorse'), pitTree(k, 'bramble')]
-    .map((tree, i) => { tree.position.x = (i - 3) * 9; return tree; }))),
+  // The pit's trees and scrub (#1569), in rows, as each is a single mesh: the hawthorns' three shapes, and in autumn; a hawthorn, the ash standard and the
+  // birch each beside its far version; two dead trees; the gorse and the bramble.
+  piece('world', 'pitHawthorns', (k) => inARow(7, [0, 1, 2].map((i) => pitTree(k, 'hawthorn', i)))),
+  piece('world', 'pitHawthornsAutumn', (k) => inARow(7, [0, 1, 2].map((i) => pitTree(k, 'hawthorn', i, { season: 'autumn' })))),
+  piece('world', 'pitHawthornFar', (k) => inARow(7, [false, true].map((far) => pitTree(k, 'hawthorn', 0, { far })))),
+  piece('world', 'pitAsh', (k) => inARow(16, [false, true].map((far) => pitTree(k, 'ash', 0, { far })))),
+  piece('world', 'pitBirch', (k) => inARow(4, [false, true].map((far) => pitTree(k, 'birch', 0, { far })))),
+  piece('world', 'pitDeadTrees', (k) => inARow(6, [5.5, 6.4].map((height) => new THREE.Mesh(k.trace(deadTreeGeometry)(k.seeded(height * 10), { height, lean: 0.14 }), litFromAbove(plantAtlasMaterial()))))),
+  piece('world', 'pitGorseBramble', (k) => inARow(2.6, [pitTree(k, 'gorse'), pitTree(k, 'bramble')])),
   // The orchard's houses, the neighbour's vehicles and the rolling road.
   piece('world', 'henHouse', (k) => k.trace(buildHenHouse)(k.seeded(61))),
   piece('world', 'pigArk', (k) => k.trace(buildPigArk)(k.seeded(127))),

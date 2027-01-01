@@ -126,7 +126,7 @@ export async function buildWorldModels() {
   // The first of the new farm's water gates, held to the test on its own (#998): the riverside as a whole hides it.
   add('world', 'riverGate', buildRiverside, () => found('riverGate'));
   const { buildWoods } = await import('../../src/world/woodsProps.ts');
-  shared('pitTrees'); // the pit's trees and scrub (#1569), one of each, judged together as the wood's are
+  shared('pitHawthorns', 'pitHawthornsAutumn', 'pitHawthornFar', 'pitAsh', 'pitBirch', 'pitDeadTrees', 'pitGorseBramble'); // the pit's trees and scrub (#1569)
   add('setPiece', 'logs', buildWoods, (b) => (b(c), found('logs')));
   add('setPiece', 'trailMarkers', buildWoods, () => found('trailMarkers')); // made by the same call
   add('world', 'woodTrees', buildWoods, () => found('woodTrees')); // the wood's ash, beech, birch, snag, hazel and holly from the nature kit (#848), the same call

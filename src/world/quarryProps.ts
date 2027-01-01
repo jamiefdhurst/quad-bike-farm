@@ -134,18 +134,17 @@ export function pitKit(season: 'autumn' | 'winter' | null = null): {
   };
 }
 
-/** How tall the scrub's birch is grown before it is brought to a metre: about what the field's are, so its stem is as thick as theirs should be. */
-const BIRCH_GROWN = 3.6;
+/** How tall the scrub's birch is grown before it is brought to a metre: the kit's own height for one, as its leader ends at a set thickness, and a short one ended in a blunt stub. */
+const BIRCH_GROWN = 12;
 /** The triangles of that birch's stem: five stretches of seven sides. */
 const BIRCH_STEM_TRIANGLES = 70;
 
 /** A birch of the scrub (#1004): the plant kit's birch (kits/nature.ts `birchModel`), the slender `mature` one whose twigs hang, two stems from one root as they come up in scrub (#1569), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random: () => number): THREE.Group {
   const stems = [{ tall: 1, tip: 0.04, yaw: 0 }, { tall: 0.78, tip: -0.13, yaw: 2.2 }].map(({ tall, tip, yaw }) => {
-    const geo = birchModel(random, { height: BIRCH_GROWN * tall, mature: true, leaf: [0.68, 0.8, 0.62] });
+    const geo = birchModel(random, { height: BIRCH_GROWN * tall, mature: true, leaf: [0.5, 0.64, 0.5] });
     const [solid, spray] = [Number(geo.userData.solid), Number(geo.userData.spray)];
-    // Its leaves were sized for a wood's birch of twelve metres and hung as scraps on one of three, so each spray is grown about its middle.
-    growCards(geo, solid, spray, 1.75);
+    growCards(geo, solid, spray, 1.45); // a tree of three metres has leaves as big as one of twelve, so its sprays are bigger for its size
     geo.rotateY(yaw).rotateZ(tip);
     return { geo, solid, spray };
   });
