@@ -1727,15 +1727,21 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
 
 /** How nearly edge-on to you, as the cosine between a card's own face and the way you look at it, its first leaves go and its last. */
 export const CARD_EDGE = [0.05, 0.24] as const;
-/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. */
-function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
+/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. Given `leavesTo`, only what is cut from left of there on the atlas, where a tree's bark shares its material. */
+export function fadesEdgeOn<T extends THREE.Material>(mat: T, leavesTo?: number): T {
   const prior = mat.onBeforeCompile;
   const key = mat.customProgramCacheKey();
   const [last, first] = CARD_EDGE;
   mat.onBeforeCompile = (shader, renderer): void => {
     prior.call(mat, shader, renderer);
+    if (leavesTo !== undefined) { // told from the bark at the corners, all of a card's alike, so it holds over the whole card however it is seen
+      shader.vertexShader = `varying float vCardLeaf;\n${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>\nvCardLeaf = uv.x < ${leavesTo.toFixed(4)} ? 1.0 : 0.0;`);
+      shader.fragmentShader = `varying float vCardLeaf;\n${shader.fragmentShader}`;
+    }
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#ifdef USE_MAP
-{
+${leavesTo === undefined ? '' : `if (vCardLeaf > 0.5 && vMapUv.x > ${leavesTo.toFixed(4)}) discard; // the smoothed edge of a card seen exactly along it, read past its own column
+if (vCardLeaf > 0.5)
+`}{
   vec3 cardFace = cross(dFdx(vViewPosition), dFdy(vViewPosition));
   float cardFacing = abs(dot(cardFace, normalize(vViewPosition))) / max(length(cardFace), 1e-20);
   float cardLeaf = 0.5 + 0.5 * sin(vMapUv.x * 97.0 + vMapUv.y * 31.0) * sin(vMapUv.y * 53.0 - vMapUv.x * 41.0);
@@ -1745,7 +1751,7 @@ function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
 #endif
 #include <alphatest_fragment>`);
   };
-  mat.customProgramCacheKey = (): string => `${key}|edgeOn`;
+  mat.customProgramCacheKey = (): string => `${key}|edgeOn${leavesTo ?? ''}`;
   return mat;
 }
 
@@ -3207,6 +3213,7 @@ export const KIT: Kit = {
     cardGeometry: 'the cards of such a buffer as a geometry',
     sprayShade: 'a spray\'s colour, a little different each time',
     crownLit: 'has a tree\'s material lit by its crown\'s shape from both faces',
+    fadesEdgeOn: 'fades a plant\'s cards out as they turn edge on to you, so none shows as a line',
     farTreeModel: 'makes the far version of one of the wood\'s trees from its geometry; each tree names it as its far version',
     farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
     weedModels: 'makes one of each weed a place asks for as [kind, model] pairs; weedModel is the piece',

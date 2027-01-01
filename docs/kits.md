@@ -237,9 +237,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `crackWillowModel` | A crack willow, about 7.5 m: a short leaning trunk forking low into heavy limbs, and a loose silvery-green crown of narrow leaves | random, { leaf } | first, second, third | farWillowModel | 1 | 5,866 | 1 | 2 |
-| `pollardModel` | A willow pollard, about 5 m: a stout trunk, a knobbled head and a brush of straight leafy shoots growing out of it | random, { leaf } |  | farWillowModel | 1 | 3,672 | 1 | 2 |
-| `willowMaterial` | The willows' one material, bark and leaves together | nothing |  |  | 1 | 5,866 | 1 | 2 |
+| `crackWillowModel` | A crack willow, about 7.5 m: a short leaning trunk forking low into heavy limbs, and a loose silvery-green crown of narrow leaves | random, { leaf } | first, second, third | farWillowModel | 1 | 5,938 | 1 | 2 |
+| `pollardModel` | A willow pollard, about 5 m: a stout trunk, a knobbled head and a brush of straight leafy shoots growing out of it | random, { leaf } |  | farWillowModel | 1 | 3,826 | 1 | 2 |
+| `willowMaterial` | The willows' one material, bark and leaves together | nothing |  |  | 1 | 5,938 | 1 | 2 |
 
 ### Palette
 

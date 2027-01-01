@@ -86,7 +86,7 @@ describe('a willow is joined up (#564)', () => {
 describe('a willow\'s size and cost (#564)', () => {
   it.each(MODELS)('%s: under 6,000 triangles near and a third of that or less far, its trunk inside its collider to where it forks', (_name, make) => {
     const near = make();
-    const far = farWillowModel(near);
+    const far = farWillowModel(near, _name === 'the pollard' ? 4 : undefined);
     expect(tris(near)).toBeLessThan(6000);
     expect(tris(far)).toBeLessThan(tris(near) / 3);
     const box = (g) => { g.computeBoundingBox(); return g.boundingBox.getSize(new THREE.Vector3()); };

@@ -82,7 +82,7 @@ function keepDraws(random: () => number, n: number): void {
 }
 /** What `foliage` drew for each clump of a crown: its size, its turn, its colour and its shade. */
 const FOLIAGE_DRAWS = 4;
-/** What the riverside willow's crown drew (riverProps.ts `willowGeometry` without its trunk): five for each of its 64 curtains. */
+/** What the riverside willow's crown drew before #564 built those again: five for each of its 64 curtains. */
 const WILLOW_CROWN_DRAWS = 64 * 5;
 /** How far up a landmark tree leans in the wind as the farm's oaks do (windSway.ts): its bark and its leaves together, so a spray stays on its twig. */
 const SWAY_HEIGHT = 8;

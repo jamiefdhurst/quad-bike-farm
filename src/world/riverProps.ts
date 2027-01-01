@@ -452,11 +452,11 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const [r = 1, g = 1, b = 1] = c.autumn ? AUTUMN_TINTS.willowLeaves : c.winter ? WINTER_TINTS.willowLeaves : [];
   const leaf = [r, g, b] as const;
   const material = willowMaterial();
-  const stand = (geometry: THREE.BufferGeometry, matrices: THREE.Matrix4[], name: string): void => {
-    if (matrices.length) scene.add(placeInNumbers({ geometry, material }, matrices, { name, tileSize: MODEL_TILE, castShadow: true, far: { geometry: farWillowModel(geometry), material } }));
+  const stand = (geometry: THREE.BufferGeometry, matrices: THREE.Matrix4[], name: string, keep?: number): void => {
+    if (matrices.length) scene.add(placeInNumbers({ geometry, material }, matrices, { name, tileSize: MODEL_TILE, castShadow: true, far: { geometry: farWillowModel(geometry, keep), material } }));
   };
   shapes.forEach((matrices, i) => stand(crackWillowModel(willowStream(i), { leaf }), matrices, 'willows'));
-  stand(pollardModel(willowStream('pollard'), { leaf }), pollards, 'pollards');
+  stand(pollardModel(willowStream('pollard'), { leaf }), pollards, 'pollards', 4);
   swayMaterials(new THREE.Mesh(new THREE.BufferGeometry(), material), 'tree', 8); // over the height the landmark trees lean by; one material, patched once
   const oaks: THREE.Matrix4[][] = [[], []];
   const meadowTrees: readonly (readonly number[])[] = layout.hill.riverside.trees ?? [];
