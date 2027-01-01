@@ -399,8 +399,9 @@ export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing
     const off = secondLegs(p.headX).filter((x) => x + 0.2 > PLANT.padX1);
     inFrame(p, p.turn, 'prop', "a trestle of the pit plant's conveyor", off.flatMap((x) => [-1, 1].map((sz) => [x, sz * 0.75, 0.2, 0.22])));
     const belt = conveyorBoxes([PLANT.tailX, PLANT.tailY], [p.headX, p.headY]); // the long conveyor as far up as it is solid (#1594), past the pad, which covers the short one
-    const end = Math.max(...belt.map(([x = NaN, , , hx = NaN]) => x + hx));
-    inFrame(p, p.turn, 'prop', "the pit plant's long conveyor", [[(PLANT.padX1 + 0.02 + end) / 2, 0, (end - PLANT.padX1 - 0.02) / 2, belt[0]?.[5] ?? 0]]);
+    const out = belt.filter(([x = NaN, , , hx = NaN]) => x + hx > PLANT.padX1);
+    const [from, to] = [Math.min(...out.map(([x = NaN, , , hx = NaN]) => x - hx)), Math.max(...out.map(([x = NaN, , , hx = NaN]) => x + hx))];
+    inFrame(p, p.turn, 'prop', "the pit plant's long conveyor", [[(from + to) / 2, 0, (to - from) / 2, 0.52]]);
   }
   if (deal.cabin) {
     const { at, turn } = deal.cabin;

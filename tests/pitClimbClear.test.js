@@ -119,7 +119,7 @@ describe("the way of the pit's climb is clear", () => {
 
   it('puts nothing it moves on anything else, in the pond or on a road', () => {
     const at = (t) => `${t.name} ${t.x.toFixed(3)} ${t.z.toFixed(3)}`;
-    const together = /pad.*(cabin|excavator)|excavator.*(pad|excavator)|cabin.*pad|trestle.*trestle|pad.*trestle|trestle.*pad/; // parts of the plant's own works
+    const together = /pad.*(cabin|excavator)|excavator.*(pad|excavator)|cabin.*pad|trestle.*trestle|pad.*trestle|trestle.*pad|pad.*long conveyor|long conveyor.*(pad|trestle)|trestle.*long conveyor/; // parts of the plant's own works
     let moved = 0;
     for (const { name, quarry, now, before } of farms) {
       const stood = new Set(before.solid.map(at));

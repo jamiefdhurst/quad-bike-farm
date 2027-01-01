@@ -141,7 +141,14 @@ function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: nu
 export function paintPage(r: Random, page: Page, colour: string, wear: number): THREE.CanvasTexture {
   const base = paintedSteelTexture(r, colour, 0, { rusting: false });
   const tex = canvasTexture(page.w, page.h, (ctx, w, h) => {
-    for (let x = 0; x < w; x += 256) for (let y = 0; y < h; y += 256) ctx.drawImage(base.image, x, y);
+    for (let x = 0; x < w; x += 256) for (let y = 0; y < h; y += 256) { // every other one turned over, so no tile meets the next at a step in its tone
+      const [fx, fy] = [(x / 256) % 2 ? -1 : 1, (y / 256) % 2 ? -1 : 1];
+      ctx.save();
+      ctx.translate(x + (fx < 0 ? 256 : 0), y + (fy < 0 ? 256 : 0));
+      ctx.scale(fx, fy);
+      ctx.drawImage(base.image, 0, 0);
+      ctx.restore();
+    }
     for (const [name, rect] of Object.entries(page.parts)) plate(ctx, r, rect, wear, page.lean?.[name] ?? 0);
     plate(ctx, r, page.trim, wear * 0.45, 0, false);
   });

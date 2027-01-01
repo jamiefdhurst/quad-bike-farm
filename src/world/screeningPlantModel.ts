@@ -11,14 +11,13 @@ import { Parts } from './parts.ts';
 import { FIRST_CONVEYOR, PLANT, conveyorBoxes, plantFootings, secondLegs } from './plantSite.ts';
 import { hardcoreTexture, beltTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { galvanisedTexture } from './kits/metal.ts';
 import { greyedBlack, scaledRust } from './kits/wornSteel.ts';
 import { cableGeometry } from './kits/cables.ts';
 import { addRustStreaks, streakMaterial, type RustStreak } from './relicKit.ts';
 import { seeded, skipDraws } from './propStreams.ts';
 import { rustDraws } from './pitOldDraws.ts';
 import { conveyor } from './screeningPlantConveyor.ts';
-import { CANOPY, FRAME, MACHINE, bands, bitsTexture, bolts, plantPages, plates, pole, slab, steel, swatch, type Bit, type P3 } from './screeningPlantPaint.ts';
+import { CANOPY, FRAME, MACHINE, bands, bitsTexture, bolts, plantPages, dulledGalvanising, plates, pole, slab, steel, swatch, warningPlate, type Bit, type P3 } from './screeningPlantPaint.ts';
 import { sheet } from './kits/wornSteel.ts';
 import type { Random } from '../core/saveData.ts';
 
@@ -61,7 +60,7 @@ export function plantMaterials(random: Random, wear: Random = random): PlantMate
     dark: lit({ map: greyedBlack(seeded(15943)) }),
     concrete: lit({ map: concreteTexture(seeded(15944), 'poured'), roughness: 1 }),
     red: lit({ map: bitsTexture(seeded(15945)), roughness: 0.75 }), // the stop button and the cable's cores
-    box: lit({ map: galvanisedTexture(seeded(15946), 'dull'), color: 0xd4d6d4, roughness: 0.7, metalness: 0.15 }),
+    box: lit({ map: dulledGalvanising(seeded(15946)), roughness: 0.7, metalness: 0.15 }),
     streak: streakMaterial(seeded(15947)),
   };
   m.streak.color.set(0xa08c78); // old runs gone brown
@@ -81,26 +80,41 @@ const four = (x: number, z: number, dx: number, dz: number, y: number): P3[] => 
 /** The pad and the spoil that fell on it: fines under the crusher and under the screen, run out into low mounds. */
 function pad(m: PlantMaterials): Parts {
   const p = new Parts();
+  const SIDES = 26;
   const { padX0: x0, padX1: x1, padHz: hz } = PLANT;
   // Hardcore with a skirt of it spreading out round, sunk into the ground and standing a hand's width proud.
   p.box(m.hardcore, x1 - x0, 0.6, hz * 2, (x0 + x1) / 2, -0.3, 0, 0, 3);
   p.box(m.hardcore, x1 - x0 + 1.4, 0.6, hz * 2 + 1.4, (x0 + x1) / 2, -0.63, 0, 0, 3);
-  for (const [x, z, r, h, seed] of [[-0.25, 0.1, 0.5, 0.2, 3], [6.2, -0.1, 1.1, 0.26, 5], [9.0, 0.66, 0.3, 0.1, 7]]) {
+  for (const [x, z, r, h, seed] of [[-0.25, 0.1, 0.5, 0.2, 3], [6.2, -0.1, 1.1, 0.26, 5]]) {
     const roll = seeded(seed);
-    const geo = new THREE.ConeGeometry(1, 1, 18, 4, true).translate(0, 0.5, 0);
+    const geo = new THREE.ConeGeometry(1, 1, SIDES, 6, true).translate(0, 0.5, 0);
     const pos = geo.getAttribute('position');
-    const lump = Array.from({ length: 18 }, () => 0.8 + roll() * 0.35);
+    const lump = Array.from({ length: SIDES }, () => 0.72 + roll() * 0.5); // run out further here and less there
+    const rough = Array.from({ length: SIDES * 7 }, () => 0.82 + roll() * 0.4);
     for (let i = 0; i < pos.count; i++) {
       const [px, py, pz] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
       const d = Math.hypot(px, pz);
-      const k = lump[((Math.round((Math.atan2(pz, px) / Math.PI) * 9) % 18) + 18) % 18];
-      pos.setXYZ(i, px * r * k, d > 0.99 ? -0.02 : h * (1 - d) ** 1.3 * (0.9 + 0.1 * k) + py * 0, pz * r * k * 0.9);
+      const round = ((Math.round((Math.atan2(pz, px) / Math.PI) * (SIDES / 2)) % SIDES) + SIDES) % SIDES;
+      const k = lump[round];
+      const up = d > 0.99 ? -0.02 : h * (1 - d) ** 1.25 * (d < 0.01 ? 1 : rough[Math.round((1 - py) * 6) * SIDES + round]);
+      pos.setXYZ(i, px * r * k, up, pz * r * k * 0.9);
       geo.getAttribute('uv').setXY(i, (px * r + x) / 3, (pz * r + z) / 3);
     }
     geo.computeVertexNormals();
     p.add(m.hardcore, geo, x, 0, z);
+    for (let i = 0; i < 9 + r * 16; i++) { // and the stones that rolled off it, and lie on it
+      const [a, out, size] = [roll() * Math.PI * 2, (0.35 + roll() * 0.85) * r, 0.018 + roll() ** 2 * 0.05];
+      const chip = new THREE.DodecahedronGeometry(size, 0).scale(1, 0.55 + roll() * 0.3, 0.7 + roll() * 0.5).rotateY(roll() * 3);
+      p.add(m.hardcore, chip, x + Math.cos(a) * out, h * Math.max(0, 1 - out / r) ** 1.25 + size * 0.3, z + Math.sin(a) * out * 0.9);
+    }
   }
   return p;
+}
+
+/** A three-cornered plate for the corner of a leg and a beam, its square corner at the origin, reaching along +x (`right`) or -x and up (`up` 1) or down. */
+function gusset(right: boolean, up: number): THREE.BufferGeometry {
+  const corners = [[0, 0], [right ? 0.24 : -0.24, 0], [0, up * 0.24]];
+  return sheet(new THREE.ExtrudeGeometry(new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.012, bevelEnabled: false }).translate(0, 0, -0.006), FRAME, FRAME.parts.small);
 }
 
 /** The feed hopper on its legs: a funnel of four welded plates meeting at their corners, each corner held by an angle, a rim round the top, a grizzly across the mouth and a ladder. */
@@ -120,18 +134,18 @@ function hopper(m: PlantMaterials, side: number): Parts {
       frame('beam', [2.06, 0.13, 0.13], [0, y, sz * L.z]);
       for (const sx of [-1, 1]) bolts(p, m.rustDark, [[0.13, 0.035], [0.13, -0.035], [0.19, 0.035], [0.19, -0.035]].map(([dx, dy]) => [sx * (L.x - dx), y + dy, sz * (L.z + 0.064)]), [0, 0, sz]);
     }
-    // Braces, one passing in front of the other, and a gusset welded into each corner under the beam.
-    pole(p, m.rustDark, FRAME, [-L.x, 0.2, sz * (L.z + 0.035)], [L.x, 2.44, sz * (L.z + 0.035)], 0.028, { sides: 6 });
-    pole(p, m.rustDark, FRAME, [L.x, 0.2, sz * (L.z - 0.035)], [-L.x, 2.44, sz * (L.z - 0.035)], 0.028, { sides: 6 });
-    for (const sx of [-1, 1]) {
-      const geo = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0.24, 0], [0, -0.24]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.014, bevelEnabled: false }).translate(0, 0, -0.007);
-      if (sx > 0) geo.rotateY(Math.PI);
-      p.add(m.frame, sheet(geo, FRAME, FRAME.parts.small), sx * (L.x - 0.095), 2.44, sz * (L.z - 0.007));
-    }
+    // Braces between the two beams, one passing in front of the other, each bolted to a gusset welded into the corner at either end of it.
+    const e = L.x - 0.17;
+    pole(p, m.rustDark, FRAME, [-e, 0.85, sz * (L.z + 0.034)], [e, 2.37, sz * (L.z + 0.034)], 0.028, { sides: 6, open: false });
+    pole(p, m.rustDark, FRAME, [e, 0.85, sz * (L.z - 0.034)], [-e, 2.37, sz * (L.z - 0.034)], 0.028, { sides: 6, open: false });
+    bolts(p, m.rustDark, [[-e, 0.85], [e, 2.37]].map(([x, y]) => [x + Math.sign(x) * -0.01, y, sz * (L.z + 0.061)]), [0, 0, sz], 0.026);
+    for (const sx of [-1, 1]) for (const up of [-1, 1]) p.add(m.frame, gusset(sx < 0, up), sx * (L.x - 0.095), up < 0 ? 2.44 : 0.78, sz * L.z);
   }
   frame('beam', [0.13, 0.13, 3.34], [-L.x, 0.72, 0]); // across the back, which the belt does not pass
   for (const sx of [-1, 1]) frame('beam', [0.13, 0.13, 3.34], [sx * L.x, 2.5, 0]);
-  pole(p, m.rustDark, FRAME, [-L.x, 0.2, -L.z], [-L.x, 2.44, L.z], 0.028, { sides: 6 });
+  pole(p, m.rustDark, FRAME, [-L.x - 0.034, 0.85, -L.z + 0.17], [-L.x - 0.034, 2.37, L.z - 0.17], 0.028, { sides: 6, open: false }); // and one across it
+  p.add(m.frame, gusset(true, 1).rotateY(-Math.PI / 2), -L.x, 0.78, -L.z + 0.095);
+  p.add(m.frame, gusset(false, -1).rotateY(-Math.PI / 2), -L.x, 2.44, L.z - 0.095);
 
   // The funnel: painted outside, bare and rusted in, one plate's edge on the next's the whole way up.
   const { lo, hi, t } = HOPPER;
@@ -165,10 +179,10 @@ function hopper(m: PlantMaterials, side: number): Parts {
     if (axis === 2) steel(p, m.crusher, MACHINE, 'small', [0.014, long, 0.075], [along, y, sign * out], [sign * lean, 0, 0]);
     else steel(p, m.crusher, MACHINE, 'small', [0.075, long, 0.014], [sign * out, y, along], [0, 0, -sign * lean]);
   };
-  for (const sz of [-1, 1]) for (const x of [-0.5, 0, 0.5]) rib(2, sz, x, 2.4, 3.78);
-  for (const sx of [-1, 1]) for (const z of [-0.38, 0.38]) rib(0, sx, z, 3.12, 3.78);
+  for (const sz of [-1, 1]) for (const x of [-0.5, 0, 0.5]) rib(2, sz, x, 2.4, 3.815);
+  for (const sx of [-1, 1]) for (const z of [-0.5, 0, 0.5]) rib(0, sx, z, 3.08, 3.815); // these from the brackets up
   // The brackets it stands on the bearers by, a plate each, welded to both.
-  for (const sx of [-1, 1]) for (const z of [-0.72, 0, 0.72]) {
+  for (const sx of [-1, 1]) for (const z of [-0.5, 0, 0.5]) {
     p.add(m.frame, sheet(new THREE.ExtrudeGeometry(new THREE.Shape([[1.056, 2.892], [1.2, 2.892], [1.2, 3.085]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.02, bevelEnabled: false }).translate(0, 0, -0.01).rotateY(sx > 0 ? 0 : Math.PI), FRAME, FRAME.parts.small), 0, 0, z);
   }
   // The rim: an angle round the top, mitred, bolted down to the plates; and the grizzly, bars across the mouth that a lump lands on.
@@ -280,6 +294,7 @@ function screen(m: PlantMaterials): Parts {
     // A flange along its foot and its top, ribs between them, and a row of rivets along each seam.
     body('beam', [3.96, 0.05, 0.05], [6.4, 1.185, sz * 0.823]);
     body('beamB', [3.24, 0.05, 0.05], [6.76, 1.79, sz * 0.823]);
+    body('beamB', [0.54, 0.05, 0.05], [4.675, 1.67, sz * 0.823]);
     for (const x of [4.45, 5.3, 7.5, 8.35]) body('small', [0.045, x < 5 ? 0.48 : 0.56, 0.063], [x, x < 5 ? 1.445 : 1.487, sz * 0.824]);
     bolts(p, m.rustDark, Array.from({ length: 13 }, (_, i) => [4.62 + i * 0.3, 1.24, sz * 0.799]), [0, 0, sz], 0.024, 'rivet');
     bolts(p, m.rustDark, Array.from({ length: 10 }, (_, i) => [5.45 + i * 0.3, 1.735, sz * 0.799]), [0, 0, sz], 0.024, 'rivet');
@@ -292,6 +307,17 @@ function screen(m: PlantMaterials): Parts {
   bolts(p, m.rustDark, [-1, 1].flatMap((sz) => [5.3, 6.5, 7.4, 8.3].map((x) => [x, 1.927, sz * 0.84])), [0, 1, 0], 0.03);
   for (const [x, z] of [[7.9, 0.3], [7.9, -0.45]]) pole(p, m.rustDark, FRAME, [x - 0.1, 1.965, z], [x + 0.1, 1.965, z], 0.01, { sides: 6 }); // its lifting handles
   for (const [x, z] of [[7.9, 0.3], [7.9, -0.45]]) for (const dx of [-0.1, 0.1]) pole(p, m.rustDark, FRAME, [x + dx, 1.92, z], [x + dx, 1.967, z], 0.01, { sides: 6, open: false });
+  for (const y of [1.19, 1.664]) body('beam', [0.05, 0.05, 1.62], [4.379, y, 0]);
+  // The way in: a hole cut in the lid under the belt's head, its edge turned up, the screen's mesh across it and a few stones still lying there.
+  const mouth = { x0: 5.56, x1: 6.12, z: 0.62, y: 1.934 };
+  const [mx, mw] = [(mouth.x0 + mouth.x1) / 2, mouth.x1 - mouth.x0];
+  p.add(m.red, swatch(new THREE.BoxGeometry(mw, 0.008, mouth.z * 2), 'hole'), mx, mouth.y, 0);
+  for (let x = mouth.x0 + 0.07; x < mouth.x1; x += 0.07) p.box(m.rustDark, 0.012, 0.012, mouth.z * 2, x, mouth.y + 0.0095, 0, 0, 1.2);
+  for (let z = -mouth.z + 0.0775; z < mouth.z; z += 0.0775) p.box(m.rustDark, mw, 0.006, 0.012, mx, mouth.y + 0.009, z, 0, 1.2);
+  for (const sz of [-1, 1]) p.box(m.rustDark, mw + 0.05, 0.045, 0.02, mx, 1.95, sz * (mouth.z + 0.01), 0, 1.2);
+  for (const x of [mouth.x0 - 0.01, mouth.x1 + 0.01]) p.box(m.rustDark, 0.02, 0.043, mouth.z * 2, x, 1.95, 0, 0, 1.2);
+  const roll = seeded(15949);
+  for (let i = 0; i < 9; i++) p.add(m.hardcore, new THREE.DodecahedronGeometry(0.03 + roll() * 0.03, 0).scale(1, 0.7, 0.85), 5.66 + roll() * 0.36, 1.975, (roll() - 0.5) * 1.05, roll() * 3, roll() * 3);
   // The feed box on the lid under the first conveyor's head: two cheeks and a front, open at the back where the belt comes in.
   for (const sz of [-1, 1]) p.add(m.rust, slab([[5.16, 1.91, sz * 0.75], [6.2, 1.91, sz * 0.75], [6.2, 2.46, sz * 0.75], [5.16, 2.3, sz * 0.75]], [0, 0, sz], 0.02));
   p.add(m.rust, slab([[6.19, 1.904, -0.745], [6.19, 1.904, 0.745], [6.19, 2.48, 0.745], [6.19, 2.48, -0.745]], [1, 0, 0], 0.02));
@@ -308,6 +334,8 @@ function screen(m: PlantMaterials): Parts {
   p.add(m.rust, slab([[hx, hy, -0.6], [hx, hy, 0.6], [lx, ly, 0.36], [lx, ly, -0.36]], down, 0.014));
   for (const sz of [-1, 1]) p.add(m.rust, slab([[hx, hy - 0.016, sz * 0.61], [lx, ly - 0.016, sz * 0.37], [lx, ly + 0.2, sz * 0.37], [hx, hy + 0.28, sz * 0.61]], [0.24, 0, sz * 0.58], 0.016));
   steel(p, m.rustDark, FRAME, 'beam', [0.03, 0.05, 1.2], [8.41, 1.505, 0]);
+  p.add(m.red, swatch(new THREE.BoxGeometry(0.008, 0.2, 1.14), 'hole'), 8.4, 1.645, 0); // the slot it comes out by
+  steel(p, m.rustDark, FRAME, 'beam', [0.03, 0.04, 1.2], [8.415, 1.76, 0]);
   return p;
 }
 
@@ -330,9 +358,9 @@ function generator(m: PlantMaterials, g: { x: number; z: number }, near: number)
   for (const sx of [-1, 1]) steel(p, m.canopy, CANOPY, 'sideA', [0.045, 0.605, 0.03], [g.x - 0.62 + sx * 0.478, 1.12, face(0.012)]);
   for (let i = 0; i < 8; i++) steel(p, m.canopy, CANOPY, 'sideA', [0.93, 0.062, 0.006], [g.x - 0.62, 0.86 + i * 0.074, face(0.019)], [-near * 0.7, 0, 0]);
   // A door each side, proud of the canopy, on two hinges with a handle.
-  for (const [s, x] of [[near, 0.65], [-near, -0.6], [-near, 0.6]]) {
+  for (const [s, x, part] of [[near, 0.65, 'doorC'], [-near, -0.6, 'doorA'], [-near, 0.6, 'doorB']] as const) {
     const at = (z: number): number => g.z + s * (0.55 + z);
-    steel(p, m.canopy, CANOPY, 'door', [0.94, 1.02, 0.024], [g.x + x, 1.16, at(0.008)]);
+    steel(p, m.canopy, CANOPY, part, [0.94, 1.02, 0.024], [g.x + x, 1.16, at(0.008)]);
     for (const dy of [-0.33, 0.33]) {
       p.rod(m.rustDark, [g.x + x + 0.476, 1.16 + dy - 0.05, at(0.022)], [g.x + x + 0.476, 1.16 + dy + 0.05, at(0.022)], 0.012, 0.012, 8);
       p.box(m.rustDark, 0.1, 0.05, 0.008, g.x + x + 0.43, 1.16 + dy, at(0.023), 0, 1.2);
@@ -365,10 +393,11 @@ function junctionBox(m: PlantMaterials, side: number): Parts {
   p.box(m.box, 0.12, 0.32, 0.25, x - 0.088, y, z, 0, 0.5);
   p.box(m.box, 0.016, 0.34, 0.27, x - 0.155, y, z, 0, 0.45); // the lid, lapped over it
   bolts(p, m.rustDark, [-0.15, 0.15].flatMap((dy) => [-0.115, 0.115].map((dz) => [x - 0.163, y + dy, z + dz])), [-1, 0, 0], 0.018, 'dome');
-  for (const dy of [-0.1, 0.1]) p.box(m.rustDark, 0.05, 0.05, 0.012, x - 0.12, y + dy, z + 0.131, 0, 1.2); // its hinges
-  p.add(m.red, swatch(new THREE.BoxGeometry(0.003, 0.07, 0.1), 'yellow'), x - 0.1645, y + 0.05, z); // the warning plate, faded, a bar across it
-  p.add(m.red, swatch(new THREE.BoxGeometry(0.003, 0.012, 0.08), 'black'), x - 0.168, y + 0.065, z);
-  p.add(m.red, swatch(new THREE.BoxGeometry(0.003, 0.008, 0.06), 'black'), x - 0.168, y + 0.042, z);
+  for (const dy of [-0.1, 0.1]) { // its hinges
+    p.box(m.box, 0.045, 0.045, 0.006, x - 0.12, y + dy, z + 0.1275, 0, 0.5);
+    p.rod(m.rustDark, [x - 0.147, y + dy - 0.03, z + 0.14], [x - 0.147, y + dy + 0.03, z + 0.14], 0.007, 0.007, 8);
+  }
+  p.add(m.red, warningPlate(0.13, 0.081), x - 0.1665, y + 0.04, z); // the warning plate, faded
   // Two glands under it, one with nothing left in it and one with the stub.
   const under = y - 0.16;
   const cx = x - 0.088;
@@ -395,6 +424,9 @@ function junctionBox(m: PlantMaterials, side: number): Parts {
   pipe.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: pipe.getAttribute('position').count }, (_, i) => [Math.floor(i / 10) * 0.06, (i % 10) * 0.02]).flat(), 2));
   p.add(m.box, pipe);
   p.add(m.box, new THREE.CylinderGeometry(0.026, 0.026, 0.025, 10), cx, y + 0.17, z);
+  const left = cableGeometry([[cx, top, side * 0.34], [cx, top, side * 0.27], [cx - 0.01, top - 0.05, side * 0.2], [cx - 0.01, top - 0.17, side * 0.18]], 0.011, { sag: 0, steps: 6, radial: 8 });
+  p.add(m.red, swatch(left, 'black')); // what is left of the cable it carried, hanging out of its end
+  p.add(m.red, swatch(cableGeometry([[cx - 0.01, top - 0.165, side * 0.1805], [cx - 0.016, top - 0.2, side * 0.176]], 0.005, { sag: 0, steps: 2, radial: 6 }), 'copper'));
   for (const [cy, cz, deep] of [[1.95, z, 0.075], [2.47, side * 1.3, 0.11], [2.47, side * 0.6, 0.11]]) { // the clips that hold it to the leg, and to the beam
     const hang = cy > 2.4;
     const back = hang ? -LEG.x - 0.06 : x + 0.004;
@@ -426,7 +458,8 @@ function streaks(m: PlantMaterials, g: { x: number; z: number }, side: number): 
     row(3, out, (i) => [g.x - 1.05 + i * 1.05 + roll() * 0.1, 1.74, g.z + s * 0.55], 0.45, 0.07); // the generator's, from under its roof
   }
   row(1, '-x', () => [-0.8, 1.19, 0.3], 0.16, 0.06);
-  addRustStreaks(p, m.streak, list.filter((q) => !(q.x < -1 && q.normal === '-x' && Math.sign(q.z) === side))); // but not behind the junction box
+  for (const dz of [-0.115, 0.115]) row(1, '-x', () => [-LEG.x - 0.263, 1.56, side * LEG.z + dz], 0.11, 0.018); // down the junction box's lid from its screws
+  addRustStreaks(p, m.streak, list.filter((q) => !(q.y > 2 && q.x < -1 && q.normal === '-x' && Math.sign(q.z) === side))); // but not behind the junction box
   return p;
 }
 

@@ -93,16 +93,17 @@ const TONGUES = [
  * bend over and hang down, each its own length, none as far as the return run (`floorY(x)`) but the one that lies along it.
  */
 function tornEnd(line: ReturnType<typeof slopeOf>, s: number, dir: number, floorY: (x: number) => number): THREE.BufferGeometry[] {
-  return TONGUES.map(({ z, w, long, curl, rag }, i) => {
+  return TONGUES.map(({ z, w, long, curl: bent, rag }, i) => {
     const [x0, y0] = line.at(s, -BELT.thick / 2);
     let way = dir > 0 ? line.ang : line.ang - Math.PI; // the way it runs, turning down to -90 degrees
     const down = -Math.PI / 2;
     const turn = down - way;
     let [x, y] = [x0 + Math.cos(way) * 0.015, y0 + Math.sin(way) * 0.015]; // square off the belt's end, then over
+    const lies = i === (dir > 0 ? 1 : 3); // not the same one from both ends, or they would meet
+    const curl = lies ? 0 : bent;
     const pts: number[][] = [[x0, y0, z], [x, y, z]];
     const bend = 0.14 + i * 0.012;
     const total = bend + long;
-    const lies = i === (dir > 0 ? 1 : 3); // not the same one from both ends, or they would meet
     for (let d = 0.02; d <= total; d += 0.02) {
       const from = way;
       way = d < bend ? down - turn * (1 - d / bend) : down + (curl * Math.sign(turn) * (d - bend)) / long;
@@ -111,9 +112,18 @@ function tornEnd(line: ReturnType<typeof slopeOf>, s: number, dir: number, floor
       if (y < floorY(x) + 0.05) break;
       if (Math.round(d / 0.02) % 2 === 0) pts.push([x, y, z]);
     }
-    if (lies) { // long enough to come down on the return run and lie along it
-      for (let guard = 0; y > floorY(x) + 0.06 && guard < 40; guard++) pts.push([x, (y -= 0.03), z]);
-      for (const [dx, up] of [[0.035, 0.026], [0.08, 0.012], [0.16, 0.0105], [0.24, 0.0105], [0.31, 0.012]]) pts.push([x + dir * dx, floorY(x + dir * dx) + up, z]);
+    if (lies) { // long enough to come down on the return run, bend round and lie along it
+      const R = 0.085;
+      const cx = x + dir * R;
+      const lean = Math.atan2(floorY(cx + 0.05) - floorY(cx - 0.05), 0.1);
+      const off = 0.0112 / Math.cos(lean);
+      const cy = floorY(cx) + off + R / Math.cos(lean);
+      while (pts.length > 4 && pts[pts.length - 1][1] < cy + 0.02) pts.pop();
+      pts.push([x, cy, z]);
+      const round = Math.PI / 2 + dir * lean;
+      for (let k = 1; k <= 7; k++) pts.push([cx - dir * Math.cos((round * k) / 7) * R, cy - Math.sin((round * k) / 7) * R, z]);
+      const [lx] = pts[pts.length - 1];
+      for (const dx of [0.06, 0.12, 0.18, 0.24]) pts.push([lx + dir * dx, floorY(lx + dir * dx) + off, z]);
     }
     const faces = pts.map((_, k) => { // square to its run, on the side that was the belt's top
       const [a, b] = [pts[Math.max(0, k - 1)], pts[Math.min(pts.length - 1, k + 1)]];
@@ -283,6 +293,13 @@ export function conveyor(
     put(m.frame, 'beamB', [0.06, 0.03, 0.915], s, -0.155, 0);
   }
 
+  // Under each torn end a last flat roller, hung between the channels, that the belt folds down over.
+  for (const s of torn ? [t0 - 0.03, t1 + 0.03] : []) {
+    const n = -(BELT.thick + 0.0015 + 0.04);
+    round(m.dark, 0.04, 0.868, s, n, 0, 12);
+    for (const sz of [-1, 1]) put(m.frame, 'small', [0.06, 0.1, 0.016], s, n - 0.005, sz * 0.4475);
+  }
+
   // The trestles: an A of two legs on footings, a cross beam under the return run, posts from it up to the channels, and braces.
   for (const x of legs) {
     const top = line.lineY(x) - BELT.crossBeam;
@@ -300,7 +317,10 @@ export function conveyor(
     const inAt = (f: number): number => 0.95 - 0.39 * f;
     const yAt = (i: number, f: number): number => feet[i] + (top - feet[i]) * f;
     pole(p, m.rustDark, FRAME, [x, yAt(0, 0.4), -inAt(0.4)], [x, yAt(1, 0.4), inAt(0.4)], 0.03, { sides: 6 });
-    pole(p, m.rustDark, FRAME, [x + 0.045, yAt(0, 0.14), -inAt(0.14)], [x + 0.045, yAt(1, 0.86), inAt(0.86)], 0.024, { sides: 6 });
+    const ends3 = [[yAt(0, 0.16), -inAt(0.16)], [yAt(1, 0.84), inAt(0.84)]]; // one across the face of them, on a lug at each end with its bolt through
+    pole(p, m.rustDark, FRAME, [x + 0.088, ends3[0][0], ends3[0][1]], [x + 0.088, ends3[1][0], ends3[1][1]], 0.022, { sides: 6, open: false });
+    for (const [ly, lz] of ends3) steel(p, m.frame, FRAME, 'small', [0.014, 0.13, 0.085], [x + 0.061, ly, lz], [Math.sign(lz) * -0.3, 0, 0]);
+    bolts(p, m.rustDark, ends3.map(([ly, lz]) => [x + 0.109, ly, lz]), [1, 0, 0], 0.022);
   }
   return { tailDrum: at(0, DRUM_N), headDrum: at(len, DRUM_N), ang };
 }

@@ -34,18 +34,20 @@ export const MACHINE: Page = {
 
 /** The generator's green canopy. About 400 px to the metre. */
 export const CANOPY: Page = {
-  w: 1024, h: 1024, trim: [0, 960, 1024, 64], trimM: 2.4,
-  parts: { sideA: [0, 0, 1024, 330], sideB: [0, 330, 1024, 330], end: [0, 660, 330, 300], roof: [330, 660, 400, 300], door: [730, 660, 294, 300] },
+  w: 1024, h: 1344, trim: [0, 1280, 1024, 64], trimM: 2.4,
+  parts: {
+    sideA: [0, 0, 1024, 330], sideB: [0, 330, 1024, 330], end: [0, 660, 330, 300], roof: [330, 660, 400, 300], doorA: [730, 660, 294, 300], doorB: [0, 970, 294, 300], doorC: [310, 970, 294, 300],
+  },
 };
 
 /** The swatches of `bitsTexture`, left to right. */
-export const BITS = ['red', 'copper', 'brown', 'blue', 'green', 'yellow', 'white', 'black'] as const;
+export const BITS = ['red', 'copper', 'brown', 'blue', 'green', 'yellow', 'hole', 'black'] as const;
 export type Bit = (typeof BITS)[number];
-const BIT_COLOURS: Record<Bit, string> = { red: '#8a2c20', copper: '#b8703f', brown: '#6b4630', blue: '#3c5a78', green: '#6f7c3a', yellow: '#b39a45', white: '#b9b5a6', black: '#24231f' };
+const BIT_COLOURS: Record<Bit, string> = { red: '#8a2c20', copper: '#b8703f', brown: '#6b4630', blue: '#3c5a78', green: '#6f7c3a', yellow: '#b39a45', hole: '#15130f', black: '#24231f' };
 
 /** The colours of the small bright things (the stop button, a cable's cores and their copper, a warning plate), a swatch each, dirtied. */
 export function bitsTexture(r: Random): THREE.CanvasTexture {
-  return canvasTexture(256, 32, (ctx) => {
+  return canvasTexture(256, 160, (ctx) => {
     BITS.forEach((b, i) => {
       ctx.fillStyle = BIT_COLOURS[b];
       ctx.fillRect(i * 32, 0, 32, 32);
@@ -54,6 +56,29 @@ export function bitsTexture(r: Random): THREE.CanvasTexture {
         ctx.fillRect(i * 32 + r() * 28, r() * 28, 1 + r() * 4, 1 + r() * 4);
       }
     });
+    // Under them the junction box's warning plate: a lightning flash in its triangle over the one word, on a yellow that has faded.
+    ctx.fillStyle = '#b9a04a';
+    ctx.fillRect(0, 32, 256, 128);
+    const shape = (colour: string, points: readonly P3[]): void => {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      for (const [x, y] of points) ctx.lineTo(x, y);
+      ctx.closePath();
+      ctx.fill();
+    };
+    const ink = '#2b2922';
+    shape(ink, [[128, 38], [180, 116], [76, 116]]);
+    shape('#b9a04a', [[128, 50], [168, 110], [88, 110]]);
+    shape(ink, [[134, 62], [116, 88], [127, 88], [121, 107], [141, 80], [130, 80]]);
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 36px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('DANGER', 128, 138);
+    for (let k = 0; k < 90; k++) {
+      ctx.fillStyle = r() < 0.5 ? `rgba(206,196,164,${0.1 + r() * 0.3})` : `rgba(104,62,34,${0.1 + r() * 0.35})`;
+      ctx.fillRect(r() * 250, 32 + r() * 122, 1 + r() * 5, 1 + r() * 5);
+    }
   });
 }
 
@@ -170,13 +195,50 @@ export function bolts(p: Parts, m: THREE.Material, points: readonly P3[], normal
   p.add(m, geo);
 }
 
+/** The junction box's warning plate, `w` by `h`, facing -x. */
+export function warningPlate(w: number, h: number): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(w, h);
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.8);
+  return geo.rotateY(-Math.PI / 2);
+}
+
+/** Galvanised steel gone dull, one tile half a metre square: an even grey, mottled, freckled and a little dirty, with nothing drawn out along it. */
+export function dulledGalvanising(r: Random): THREE.CanvasTexture {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#868b8b';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {
+      const [x, y, s] = [r() * w, r() * h, 8 + r() * 26];
+      const colour = r() < 0.5 ? '112,118,120' : '164,168,164';
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
+        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, s);
+        g.addColorStop(0, `rgba(${colour},0.3)`);
+        g.addColorStop(1, `rgba(${colour},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - s, y + dy - s, s * 2, s * 2);
+      }
+    }
+    for (let i = 0; i < 1500; i++) {
+      ctx.fillStyle = r() < 0.55 ? `rgba(70,68,62,${0.08 + r() * 0.2})` : `rgba(206,208,200,${0.08 + r() * 0.2})`;
+      ctx.fillRect(r() * w, r() * h, 1 + r() * 1.6, 1 + r() * 1.6);
+    }
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = `rgba(112,70,42,${0.2 + r() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(r() * w, r() * h, 0.8 + r() * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
 /** Gives every corner of `geo` the one colour, a swatch of `bitsTexture`. */
 export function swatch(geo: THREE.BufferGeometry, bit: Bit): THREE.BufferGeometry {
   const p = geo.getAttribute('position');
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
     uv[i * 2] = (BITS.indexOf(bit) + 0.3 + 0.4 * ((i * 0.37) % 1)) / BITS.length;
-    uv[i * 2 + 1] = 0.3 + 0.4 * ((i * 0.61) % 1);
+    uv[i * 2 + 1] = 0.8 + (0.3 + 0.4 * ((i * 0.61) % 1)) / 5; // the top fifth of it
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geo;

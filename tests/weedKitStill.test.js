@@ -92,7 +92,7 @@ const BEFORE = {
   // at the plant's footings and round the excavator with them: both re-recorded for those, the same 55 weeds (tests/pitHillWoodStill.test.js says what else follows).
   // #1593 fitted the site cabin together again: re-recorded for it, the weeds and every other mesh as main's.
   // #1594 put the screening plant together again and moved the cabin's pallet: re-recorded for the two of them, the weeds and every other mesh as main's.
-  quarry: { weeds: 55, weedHash: '6646609a', restHash: 'a573e480', next: '-' },
+  quarry: { weeds: 55, weedHash: '6646609a', restHash: '72d3bbc4', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 
