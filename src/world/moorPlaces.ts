@@ -3,6 +3,7 @@
 // of placed things (farmPlacement.ts) lists the same, so the placement rules see them. Pure: no Three.js, and no random numbers drawn.
 
 import { sidePoint, hedgeOffset, moorStretch, MOOR_SIDE, BRIDLE_GATE_OFFSET } from './laneHedges.ts';
+import { moorSignSpots } from './lanePlaces.ts';
 import { gridPlace, type Moor } from './moor.ts';
 import type { Road } from './roads.ts';
 import type { KitThing } from './yardPlaces.ts';
@@ -60,9 +61,9 @@ export const CAIRN_SOLID = { r: 0.7, hh: 0.45 };
 /** m: a cattle grid's sills either end of its bars, and its kerbs (the wings along each side, roadSigns.ts-style white and grey): their width and how far they run past the bars. */
 export const GRID_SILL = 0.4;
 export const GRID_KERB = { width: 0.28, past: 0.38 };
-/** m: a bridle gate's collider's half length along the hedge and half thickness; a grid sign's post's half width, and how far out from the tarmac it stands. */
+/** m: a bridle gate's collider's half length along the hedge and half thickness; a grid sign's post's half width. */
 export const BRIDLE_SOLID = { half: 0.75, thick: 0.08 };
-export const GRID_SIGN = { post: 0.07, out: 1.3, away: { grid: 24, sheep: 40 } };
+export const GRID_SIGN = { post: 0.07 };
 /** An outcrop's collider's radius as a share of its own, and a boulder's (only a boulder over `boulder.over` m has one). */
 export const ROCK_SOLID = { outcrop: 0.5, boulder: 0.45, over: 0.6 };
 
@@ -72,13 +73,12 @@ export function bridleGateAt(lane: Road, gr: MoorGridPlace): { x: number, z: num
   return { ...gp, turn: Math.atan2(-gp.tz, gp.tx) };
 }
 
-/** A grid's four signs, the grid warning 24 m out each way and the sheep sign 40 m out, on the verge across from the common, in the order the builder stands them. */
+/** A grid's four signs, the grid warning and the sheep sign out each way (`MOOR_SIGN_AT`) on the verge across from the common, in the order the builder stands them: from the lane's one list of signs (laneSigns.ts), so none stands on another or in a passing place (#1752). */
 export function gridSigns(lane: Road, gr: MoorGridPlace): Array<{ kind: 'grid' | 'sheep', dir: number, x: number, z: number, tx: number, tz: number }> {
-  const out: Array<{ kind: 'grid' | 'sheep', dir: number, x: number, z: number, tx: number, tz: number }> = [];
-  for (const dir of [-1, 1]) {
-    for (const kind of ['grid', 'sheep'] as const) out.push({ kind, dir, ...sidePoint(lane, gr.s + dir * GRID_SIGN.away[kind], -MOOR_SIDE, lane.halfWidth + GRID_SIGN.out) });
-  }
-  return out;
+  return moorSignSpots(lane).filter((sg) => sg.grid === lane.moor?.grids.findIndex((g) => g.id === gr.id)).map((sg) => {
+    const { tx, tz } = sidePoint(lane, sg.s, sg.side, 0);
+    return { kind: sg.kind === 'grid' ? 'grid' : 'sheep', dir: -sg.facing, x: sg.x, z: sg.z, tx, tz };
+  });
 }
 
 /** The Moor's fittings as the list takes them: the stile over the wall (no collider of its own: the wall's is), the trig pillar, the cairn, each grid, its kerbs, bridle gate and signs, and the rocks. */
