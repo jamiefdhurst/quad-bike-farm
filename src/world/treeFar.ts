@@ -142,22 +142,6 @@ function boxFrom(geo: THREE.BufferGeometry, from: number): THREE.Box3 {
   return box;
 }
 
-/** Grows each card of `geo`, `each` triangles apiece from triangle number `from` on, `by` times about its own middle. */
-export function growCards(geo: THREE.BufferGeometry, from: number, each: number, by: number): void {
-  const pos = geo.attributes.position;
-  const mid = new THREE.Vector3();
-  const p = new THREE.Vector3();
-  for (let at = from * 3; at + each * 3 <= pos.count; at += each * 3) {
-    mid.set(0, 0, 0);
-    for (let i = 0; i < each * 3; i++) mid.add(p.fromBufferAttribute(pos, at + i));
-    mid.divideScalar(each * 3);
-    for (let i = 0; i < each * 3; i++) {
-      p.fromBufferAttribute(pos, at + i).sub(mid).multiplyScalar(by).add(mid);
-      pos.setXYZ(at + i, p.x, p.y, p.z);
-    }
-  }
-}
-
 /**
  * Draws the grown cards of a far tree, `far`'s triangles from number `farFrom` on, in to the box the near tree's cards fill (`near`'s from `nearFrom`), so the two
  * are as tall and as wide as each other about the same middle and the tree doesn't jump as it changes over (#1569). Changes `far` and returns it.
@@ -266,9 +250,6 @@ export function farBush(root: THREE.Object3D): THREE.Group {
   return group;
 }
 
-/** Triangles each mesh of a tree from the tree kit (landmarkProps.ts: the pit's birch scrub, #1004) is simplified to far away. */
-export const FAR_KIT_TRIANGLES = 140;
-
 /**
  * The far version of a tree whose stems and leaf cards are one mesh (#1004: the tree kit's hawthorn, landmarkProps.ts `hawthornModel`): the first
  * `geometry.userData.solid` triangles, the stems, simplified, and the cards after them thinned as the oak's are (`thinCards`), back in one mesh with the
@@ -292,22 +273,6 @@ export function farSprayTree(root: THREE.Object3D): THREE.Group {
       geo = mergeGeometries([stems, fitCards(thinCards(cards), 0, cards, 0)]);
     }
     const far = new THREE.Mesh(geo, o.material);
-    far.applyMatrix4(o.matrixWorld);
-    group.add(far);
-  });
-  return group;
-}
-
-/**
- * The far version of a tree from the tree kit (#1004): its bark and its leaf clumps, both opaque, each simplified by clustering (`simplifyGeometry`),
- * which keeps the crown's outline and its vertex colours: at 70 m a clump is a few pixels and a smoothed lump reads as one.
- */
-export function farKitTree(root: THREE.Object3D): THREE.Group {
-  root.updateMatrixWorld(true);
-  const group = new THREE.Group();
-  root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const far = new THREE.Mesh(simplifyGeometry(o.geometry, FAR_KIT_TRIANGLES), o.material);
     far.applyMatrix4(o.matrixWorld);
     group.add(far);
   });

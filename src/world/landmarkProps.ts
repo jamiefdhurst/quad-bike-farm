@@ -288,7 +288,7 @@ const near = (random: () => number, way: THREE.Vector3, loose: number): THREE.Ve
 export const HAWTHORN_SHAPES = [
   { tall: 1, spread: 0.94, base: 0.2, lean: 0.06, way: 0.6, stems: 3 },
   { tall: 1.2, spread: 0.74, base: 0.3, lean: 0.17, way: 2.4, stems: 2 },
-  { tall: 0.82, spread: 1.14, base: 0.24, lean: 0.24, way: 4.4, stems: 4 },
+  { tall: 0.82, spread: 1.14, base: 0.24, lean: 0.33, way: 4.4, stems: 4 },
 ] as const;
 
 /**
@@ -319,8 +319,8 @@ export function hawthornModel(
       return j % 4 ? p.add(new THREE.Vector3(random() - 0.5, 0, random() - 0.5).multiplyScalar(0.28 * k)) : p;
     });
     const r = (0.125 - i * 0.014) * k;
-    wood.push(flutedStem(points, [r * 1.5, r * 1.05, r * 0.9, r * 0.68, r * 0.36], bark, { sides: 8, flutes: 3, depth: 0.2, twist: 1.6, shade: '#cfc4b6' }));
-    far.push(flutedStem([foot, points[2] ?? top, top], [r * 1.3, r, r * 0.5], bark, { sides: 3, shade: '#cfc4b6' }));
+    wood.push(flutedStem(points, [r * 1.5, r * 1.05, r * 0.9, r * 0.62, r * 0.14], bark, { sides: 9, flutes: 3, depth: 0.3, twist: 1.6 }));
+    far.push(flutedStem([foot, points[2] ?? top, top], [r * 1.3, r, r * 0.5], bark, { sides: 3 }));
     stems.push(points);
   }
   const litAt = (p: THREE.Vector3): THREE.Vector3 => p.clone().sub(mid).divide(reach).divide(reach).normalize().addScaledVector(UP, 0.6).normalize();
@@ -328,7 +328,7 @@ export function hawthornModel(
   const clumps = 17;
   for (let i = 0; i < clumps; i++) {
     // Round and down the crown by the golden angle, so no side of it is left bare, some pushed out and some held in, so its outline is a thorn's and not a ball's.
-    const y = 0.92 - (1.72 * i) / (clumps - 1);
+    const y = 0.92 - (1.8 * i) / (clumps - 1);
     const round = Math.sqrt(1 - y * y);
     const a = i * 2.4 + random() * 0.5;
     const at = new THREE.Vector3(Math.cos(a) * round, y, Math.sin(a) * round).multiplyScalar(0.62 + random() * 0.2).multiply(reach).add(mid);
@@ -336,12 +336,13 @@ export function hawthornModel(
     const low = y < 0 ? 2 : 3;
     const start = (from[low] ?? mid).clone().lerp(from[low + 1] ?? mid, 0.2 + random() * 0.6);
     const bend = start.clone().lerp(at, 0.5).add(new THREE.Vector3(random() - 0.5, 0.3, random() - 0.5).multiplyScalar(0.35 * k));
-    wood.push(flutedStem([start, bend, at], [0.042 * k, 0.03 * k, 0.012 * k], bark, { sides: 3 }));
+    wood.push(flutedStem([start, bend, at], [0.042 * k, 0.026 * k, 0.003 * k], bark, { sides: 3 }));
     const tone = 0.86 + random() * 0.28; // each bough's leaves a little their own, or the crown is one flat green
     for (let j = 0; j < 11; j++) {
       const p = at.clone().add(near(random, new THREE.Vector3(), 1).multiplyScalar(reach.x * (0.16 + random() * 0.28)));
       const e = p.clone().sub(mid).divide(reach);
-      if (e.length() > 0.98) p.copy(e.setLength(0.98)).multiply(reach).add(mid);
+      const most = j % 4 ? 0.95 : 1 + random() * 0.14; // one in four stands out of the crown, so its edge is twiggy and not clipped round
+      if (e.length() > most || j % 4 === 0) p.copy(e.setLength(most)).multiply(reach).add(mid);
       const deep = Math.min(1, e.length());
       const facing = near(random, e.clone().divide(reach).normalize(), 0.55);
       facing.y *= 0.7;
@@ -384,6 +385,59 @@ export function ashStandardModel(random: () => number): THREE.Group {
   group.add(made);
   swayMaterials(group, 'tree', SWAY_HEIGHT);
   return group;
+}
+
+/** How tall the scrub's birch is grown, in metres, before it is brought to one: as tall as the middling ones in the field, so its leaves are a birch's size. */
+const SCRUB_BIRCH = 3.4;
+
+/**
+ * A birch of the scrub (#1569), a metre tall to be scaled up: two white stems from one root, as they come up on waste ground, each with slender branches that go up
+ * and out at their own heights and arch over, and narrow sprays of small leaves hanging straight down from them. In the plants' atlas; its foot at the origin.
+ */
+export function scrubBirchGeometry(random: () => number): THREE.BufferGeometry {
+  const bark = atlasBark('silverBark', 1.1);
+  const [stems, boughs]: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []];
+  const sprays: Cards = { pos: [], nrm: [], uv: [], col: [] };
+  const heart = new THREE.Vector3(0, SCRUB_BIRCH * 0.5, 0);
+  const lit = (p: THREE.Vector3): THREE.Vector3 => p.clone().sub(heart).multiply(new THREE.Vector3(1, 0.4, 1)).normalize().addScaledVector(UP, 0.7).normalize();
+  const col = ATLAS.birchSpray;
+  for (const [tall, yaw, tip] of [[1, 0.6, 0.03], [0.76, 3.5, 0.15]] as const) {
+    const height = SCRUB_BIRCH * tall;
+    const way = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    const at = (t: number): THREE.Vector3 => way.clone().multiplyScalar(0.03 + height * tip * t + 0.05 * Math.sin(t * 7)).setY(-0.15 + (height + 0.15) * t);
+    const girth = (t: number): number => height * (0.0115 - 0.0105 * t);
+    const steps = [0, 0.15, 0.32, 0.5, 0.68, 0.85, 1];
+    stems.push(flutedStem(steps.map(at), steps.map(girth), bark, { sides: 6 }));
+    /** A spray hanging from `from`, a little out along `out`. */
+    const hang = (from: THREE.Vector3, out: THREE.Vector3, size: number): void => {
+      const down = near(random, new THREE.Vector3(0, -1, 0).addScaledVector(out, 0.3), 0.3);
+      const turn = random() * TAU;
+      const side = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
+      side.addScaledVector(down, -side.dot(down)).normalize();
+      const len = (0.3 + random() * 0.24) * size;
+      const k = 0.82 + random() * 0.36;
+      addLeafCard(sprays, from.addScaledVector(UP, 0.02), down, side, len, len * 0.36, [col[0] + 0.001, col[1] - 0.001], new THREE.Color(0.5 * k, 0.64 * k, 0.48 * k), lit);
+    };
+    for (let i = 0; i < 9; i++) hang(at(0.84 + 0.16 * (i / 8)), new THREE.Vector3(Math.cos(i * 2.4), 0, Math.sin(i * 2.4)), 0.6); // up the leader, so it ends in leaves
+    const count = 15;
+    for (let i = 0; i < count; i++) {
+      const t = Math.min(0.96, 0.2 + 0.76 * ((i + random() * 0.9) / count));
+      const a = i * 2.4 + random() * 0.9;
+      const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      const long = height * (0.34 - 0.24 * t) * (0.75 + random() * 0.5);
+      const from = at(t);
+      const arch = (s: number): THREE.Vector3 => from.clone().addScaledVector(out, long * s * 0.85).addScaledVector(UP, long * (1.25 * s - 0.72 * s * s));
+      boughs.push(flutedStem([0, 0.35, 0.7, 1].map(arch), [girth(t) * 0.45, 0.006, 0.004, 0.0015], bark, { sides: 3, shade: '#b9aca4' }));
+      for (let j = 0; j < 9; j++) {
+        const s = 0.22 + 0.8 * ((j + random() * 0.8) / 9);
+        hang(arch(Math.min(1, s)), out, 1.15 - 0.45 * t);
+      }
+    }
+  }
+  const [trunk, wood] = [mergeGeometries(stems), mergeGeometries([...stems, ...boughs])];
+  const geo = mergeGeometries([wood, cardsGeometry(sprays)]);
+  Object.assign(geo.userData, { trunk: trunk.getAttribute('position').count / 3, solid: wood.getAttribute('position').count / 3, spray: 2 });
+  return geo.scale(1 / SCRUB_BIRCH, 1 / SCRUB_BIRCH, 1 / SCRUB_BIRCH);
 }
 
 /**

@@ -323,20 +323,20 @@ export function hawthornTexture(random: Random, { haws = false }: { haws?: boole
         tufts.push([nx, Math.max(34, ny)]);
         [x, y] = [nx, ny];
       }
-      for (const [count, light] of [[8, 0.62], [7, 0.9], [5, 1.16]] as const) { // the leaves at the back, then those over them
+      for (const [count, light] of [[15, 0.62], [13, 0.9], [9, 1.16]] as const) { // the leaves at the back, then those over them
         for (const [tx, ty] of tufts) {
-          for (let k = 0; k < count; k++) leaf(inside(tx + between(-13, 13)), Math.max(34, Math.min(h - 8, ty + between(-13, 13))), between(18, 27), between(-2.3, 2.3), light * between(0.86, 1.14));
+          for (let k = 0; k < count; k++) leaf(inside(tx + between(-15, 15)), Math.max(34, Math.min(h - 8, ty + between(-15, 15))), between(12, 18), between(-2.3, 2.3), light * between(0.86, 1.14));
         }
       }
       if (!haws) continue;
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 10; i++) {
         const [tx = left, ty = h / 2] = tufts[Math.floor(random() * tufts.length)] ?? [];
         for (let k = 0; k < 5; k++) {
-          const [hx, hy] = [inside(tx + between(-17, 17)), Math.min(h - 10, ty + between(8, 30))];
+          const [hx, hy] = [inside(tx + between(-10, 10)), Math.min(h - 10, ty + between(10, 24))];
           twig(tx, ty, hx, hy, 1.4);
           ctx.fillStyle = 'rgb(138,22,20)';
           ctx.beginPath();
-          ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 4.6, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = 'rgb(214,92,74)';
           ctx.fillRect(hx - 3, hy - 3, 2, 2);
@@ -445,9 +445,9 @@ export function gorseBushGeometry(random: Random, { sprays = 96, flowering = 0.4
     const face = way.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.9));
     face.addScaledVector(along, -face.dot(along)).normalize();
     const long = 0.4 + random() * 0.18;
-    const tip = new THREE.Vector3(way.x * 0.72, 0.12 + way.y * 0.86, way.z * 0.72).multiplyScalar(0.84 + random() * 0.2);
+    const tip = new THREE.Vector3(way.x * 0.72, way.y * 1.07 - 0.1, way.z * 0.72).multiplyScalar(0.84 + random() * 0.2);
     const foot = tip.addScaledVector(along, -long * 0.86);
-    foot.y = Math.max(-0.05, foot.y);
+    foot.y = Math.max(-0.35, foot.y); // well down in the ground, which falls away under it by the lip
     const k = (0.72 + 0.3 * way.y) * (0.88 + random() * 0.24);
     bushCard(out, foot, along, face, long, long * 1.05, random() < flowering * (0.5 + way.y) ? [0.005, 0.495] : [0.505, 0.995], [k, k, k * 0.95], 0.2);
   }
@@ -455,7 +455,7 @@ export function gorseBushGeometry(random: Random, { sprays = 96, flowering = 0.4
 }
 
 /** Triangles in one of the pit's bramble bushes, at most (#1569): it has forty in its field and some round each relic. */
-export const BRAMBLE_BUSH_TRIANGLES = 220;
+export const BRAMBLE_BUSH_TRIANGLES = 250;
 
 /**
  * Bramble, 512 by 256 (#1569), in its own colours, clear between: on the left a length of arching cane, purple-red and thorny, with its leaves out to both sides,
@@ -484,7 +484,7 @@ export function brambleSprayTexture(random: Random): THREE.CanvasTexture {
         ctx.moveTo(0, 0);
         for (let i = 1; i <= 14; i++) { // its edge, toothed
           const t = i / 14;
-          ctx.lineTo(s * len * 0.36 * Math.sin(Math.PI * t ** 0.8) * (i % 2 ? 1.1 : 0.9), -len * t);
+          ctx.lineTo(s * len * 0.31 * Math.sin(Math.PI * t ** 0.8) * (i % 2 ? 1.1 : 0.9), -len * t);
         }
         ctx.fill();
       }
@@ -500,22 +500,22 @@ export function brambleSprayTexture(random: Random): THREE.CanvasTexture {
       for (const f of fan) leaflet(ex, ey, len * (f ? 0.72 : 0.95), a + f, light * between(0.84, 1.16));
     };
     const mid = w / 4;
-    for (const light of [0.72, 1.1]) for (let i = 0; i < 7; i++) for (const s of [-1, 1]) leaf(mid, h - 10 - i * 33 - (s > 0 ? 14 : 0) + between(-5, 5), s * between(1.0, 1.55), between(46, 60), light * between(0.9, 1.1));
+    for (const light of [0.72, 1.1]) for (let i = 0; i < 9; i++) for (const s of [-1, 1]) leaf(mid, h - 6 - i * 27 - (s > 0 ? 13 : 0) + between(-7, 7), s * between(0.6, 1.9), between(28, 50), light * between(0.9, 1.1));
     line(mid, h, mid, 0, 6, 'rgb(92,46,44)');
     line(mid - 1.5, h, mid - 1.5, 0, 2, 'rgb(136,78,66)');
     for (let y = 6; y < h; y += 13) { const s = y % 2 ? 1 : -1; line(mid, y, mid + s * 9, y + 5, 2, 'rgb(150,96,74)'); } // thorns
     const fill = (3 * w) / 4;
     for (const light of [0.62, 0.9, 1.16]) {
-      for (let i = 0; i < 15; i++) {
-        const [x, y] = [fill + between(-62, 62), h * between(0.34, 0.9)];
-        leaf(x, y, (x - fill) / 70 + between(-0.5, 0.5), between(40, 54), light * between(0.9, 1.1));
+      for (let i = 0; i < 38; i++) {
+        const [x, y] = [fill + between(-82, 82), h * between(0.2, 0.94)];
+        leaf(x, y, (x - fill) / 70 + between(-0.5, 0.5), between(25, 35), light * between(0.9, 1.1));
       }
     }
   });
 }
 
 /**
- * A bramble bush (#1569) for waste ground, a metre and a half across and two thirds of a metre high at scale 1: a mound of leaves with seven long canes out of it,
+ * A bramble bush (#1569) for waste ground, a metre and a half across and two thirds of a metre high at scale 1: a mound of leaves with five long canes out of it,
  * each arching over to touch the ground where it would root. `brambleGeometry` is the thin trail's-edge one. Its foot at the origin; its texture is `brambleSprayTexture`.
  */
 export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
@@ -525,32 +525,34 @@ export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
     const along = new THREE.Vector3(random() - 0.5, 0.7, random() - 0.5);
     along.addScaledVector(face, -along.dot(face)).normalize();
     const long = 0.42 + random() * 0.14;
-    const foot = new THREE.Vector3(way.x * 0.68, 0.12 + way.y * 0.46, way.z * 0.68).multiplyScalar(0.8 + random() * 0.25).addScaledVector(along, -long * 0.5);
-    foot.y = Math.max(-0.06, foot.y);
+    const foot = new THREE.Vector3(way.x * 0.68, way.y * 0.66 - 0.1, way.z * 0.68).multiplyScalar(0.8 + random() * 0.25).addScaledVector(along, -long * 0.5);
+    foot.y = Math.max(-0.4, foot.y);
     const k = (0.68 + 0.36 * way.y) * (0.88 + random() * 0.24);
     bushCard(out, foot, along, face, long, long, [0.505, 0.995], [k, k, k], 0);
   }
-  const canes = 7;
+  const canes = 5;
   for (let i = 0; i < canes; i++) {
-    const a = i * 2.4 + random() * 0.5;
-    const reach = 0.6 + random() * 0.36;
+    const a = i * 2.4 + random() * 1.1;
+    const reach = 0.5 + random() * 0.6;
     const rise = 0.3 + random() * 0.26;
     const turn = a + (random() - 0.5) * 0.8; // it swings round a little as it goes out
     const at = (t: number): THREE.Vector3 => {
       const way = a + (turn - a) * t;
-      return new THREE.Vector3(Math.cos(way) * (0.1 + reach * t), 0.1 + rise * 4.2 * t * (1 - t) + rise * 0.25 * (1 - t) - 0.12 * t, Math.sin(way) * (0.1 + reach * t));
+      return new THREE.Vector3(Math.cos(way) * (0.1 + reach * t), 0.1 + rise * 4.2 * t * (1 - t) + rise * 0.25 * (1 - t) - 0.3 * t, Math.sin(way) * (0.1 + reach * t));
     };
     const roll = (random() - 0.5) * 2; // some lie flat over the bush and some stand on edge, so they are seen from beside it too
     const shade = 0.88 + random() * 0.26;
-    for (let j = 0; j < 5; j++) {
-      const [p, q] = [at(0.1 + j * 0.18), at(0.1 + (j + 1) * 0.18)];
+    for (let j = 0; j < 6; j++) {
+      const [p, q] = [at(0.1 + j * 0.16), at(0.1 + (j + 1) * 0.16)];
       const along = q.clone().sub(p);
       const len = along.length();
       along.normalize();
       const across = new THREE.Vector3(-along.z, 0, along.x).normalize();
       const face = new THREE.Vector3().crossVectors(across, along).applyAxisAngle(along, roll);
       if (face.y < 0) face.negate();
-      bushCard(out, p, along, face, len * 1.04, 0.3 * (1 - j * 0.16), [0.005, 0.495], [shade, shade, shade], 0);
+      const wide = 0.28 * (1 - j * 0.13);
+      bushCard(out, p, along, face, len * 1.05, wide, [0.005, 0.495], [shade, shade, shade], 0);
+      bushCard(out, p, along, new THREE.Vector3().crossVectors(along, face), len * 1.05, wide * 0.8, [0.005, 0.495], [shade * 0.9, shade * 0.9, shade * 0.9], 0); // and one across it, so it has leaves from every side
     }
   }
   return bushGeometry(out);

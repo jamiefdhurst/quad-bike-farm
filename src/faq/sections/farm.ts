@@ -144,7 +144,7 @@ export const FARM = {
     },
     {
       q: 'Why have the leaves turned orange, and why is the wood so slippery?',
-      a: `In autumn (September to November on the farm's calendar) the oaks, hazel and hedges turn orange and gold (in the wood the birch yellow, the ash late, and the holly stays green), leaves fall round you under the trees and the floor of the wood is
+      a: `In autumn (September to November on the farm's calendar) the oaks, hazel and hedges turn orange and gold, and the hawthorns round the Old Pit turn too and hang with red haws (in the wood the birch yellow, the ash late, and the holly stays green), leaves fall round you under the trees and the floor of the wood is
           deep in them, with conkers lying round the foot of every oak. Wet leaves are slippery: on the Hollow Run and between the trees you get less grip, a little
           when it is dry and a good deal after rain, so brake early and take the bends gently.`,
       tip: 'On an autumn day the wood is deep in leaves: they are slippery, especially when wet, so take the Hollow Run gently.',
