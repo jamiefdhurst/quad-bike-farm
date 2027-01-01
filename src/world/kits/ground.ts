@@ -347,7 +347,7 @@ export function wetEarthMaterial(): THREE.MeshStandardMaterial {
 let cutEarth: THREE.MeshStandardMaterial | null = null;
 /** A river's cut bank (#563), one shared material: solid, so it needs no place among the water's see-through layers. */
 export function cutBankMaterial(): THREE.MeshStandardMaterial {
-  cutEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('cut'), roughness: 0.95, vertexColors: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  cutEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('cut'), roughness: 0.95, vertexColors: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 }); // (by its slope, each of its triangles met the water at its own height)
   cutEarth.name = 'cut bank';
   return cutEarth;
 }
