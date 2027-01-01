@@ -378,6 +378,11 @@ export class World {
     return this.heights.puddleAt(x, z);
   }
 
+  /** The river's, the brook's, the stream's and the ponds' share of that, and no puddle's. */
+  waterBodyAt(x: number, z: number): number {
+    return this.heights.waterBodyAt(x, z);
+  }
+
   /** The water at (x, z) that is open, 0..1: what isn't under ice (#248). */
   openWaterAt(x: number, z: number): number {
     return this.heights.puddleAt(x, z) * (1 - this.ice.coverAt(x, z));
