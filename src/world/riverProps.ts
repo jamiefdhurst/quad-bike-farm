@@ -171,9 +171,9 @@ function rutTexture() {
       g.lineTo(w * 0.76, y);
       g.stroke();
     }
-    for (let i = 0; i < 9; i++) { // water lying in the bottom in broken lengths, and clods pushed up between them: one line down it all read as a rail
-      const [y, long, wide] = [(i * 97) % h, 9 + ((i * 41) % 23), 4 + ((i * 5) % 5)];
-      g.fillStyle = i % 3 ? 'rgba(118,126,128,0.2)' : 'rgba(92,70,46,0.5)';
+    for (let i = 0; i < 4; i++) { // a little water lying in the bottom here and there: one line of it all the way down read as a rail
+      const [y, long, wide] = [(i * 97) % h, 6 + ((i * 41) % 11), 5 + ((i * 5) % 5)];
+      g.fillStyle = 'rgba(112,118,118,0.14)';
       for (const dy of [-h, 0, h]) {
         g.beginPath();
         g.ellipse(w * (0.44 + ((i * 7) % 12) / 100), y + dy, wide, long, ((i % 5) - 2) * 0.06, 0, Math.PI * 2);

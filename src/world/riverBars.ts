@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { tiled } from './groundDetail.ts';
-import { detailLayerMaterial } from './kits/detailLayer.ts';
+import { detailLayerMaterial, DETAIL_SNOW } from './kits/detailLayer.ts';
 import { stoneTexture, PEBBLE_TILE } from './kits/stone.ts';
 import { siltAt } from './riverPlaces.ts';
 import { streamFor } from './propStreams.ts';
@@ -28,6 +28,8 @@ export function buildRiverBars(brook: Brook, heightAt: (x: number, z: number) =>
   if (!river || !brook.banks) return [];
   const map = stoneTexture(streamFor('riverPebbles'), 'pebble');
   const material = detailLayerMaterial(map, { name: 'riverPebbles', near: 28, far: 65, repeat: SPAN });
+  // A little snow covers pebbles a few centimetres through, so they go under it sooner than the hardcore the layer was made for.
+  Object.defineProperty(material.uniforms.uSnow = { value: 0 }, 'value', { get: () => Math.min(1.1, DETAIL_SNOW.value * 3), enumerable: true });
   const out: THREE.Mesh[] = [];
   const to = Math.min(brook.maxX, river.toX + river.rampOut);
   for (let from = Math.ceil(brook.minX); from < to; from += BAR_STRETCH) {
