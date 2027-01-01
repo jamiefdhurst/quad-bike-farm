@@ -328,7 +328,16 @@ export function buildGritBin({ id = 'lane', ground = () => 0 }: GritBinSpec = {}
   };
   bin.sheet.push(tinted(onFront(pictured(new THREE.PlaneGeometry(0.46, 0.27, 10, 8), 'letters'), -0.03, 0.275, 0.0022), 1));
   bin.sheet.push(tinted(onFront(pictured(new THREE.PlaneGeometry(0.11, 0.073, 8, 6), 'sticker'), 0.27, 0.37, 0.003, 0.03), 0.9));
-  bin.sheet.push(tinted(onFront(pictured(new THREE.PlaneGeometry(0.16, 0.25, 10, 14), 'crack'), 0.305, 0.185, 0.0026), 1));
+  // The crack lies on the dent as it is moulded, which stands out from the dent as it is worked out by more than a crack does.
+  const crack = onFront(pictured(new THREE.PlaneGeometry(0.16, 0.25, 14, 20), 'crack'), 0.305, 0.185, 0);
+  const [body, ray] = [new THREE.Mesh(bin.plastic[0]), new THREE.Raycaster()];
+  const on = crack.getAttribute('position');
+  for (let i = 0; i < on.count; i++) {
+    ray.set(new THREE.Vector3(on.getX(i), on.getY(i), 1), new THREE.Vector3(0, 0, -1));
+    const [hit] = ray.intersectObject(body);
+    if (hit) on.setZ(i, hit.point.z + 0.003);
+  }
+  bin.sheet.push(tinted(crack, 1));
 
   // Stood a little off level, then what lies on the ground about it.
   const lean = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.014 + random() * 0.012, 0, (random() < 0.5 ? -1 : 1) * (0.018 + random() * 0.014)));
