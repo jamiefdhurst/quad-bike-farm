@@ -11,6 +11,8 @@ import { resolveLayout, at, type Anchor } from './layoutAnchors.ts';
 import { MOOR_FEATURES_PLAN, moorLayout } from './moor.ts';
 import { resolveWithBarnLocal } from './layoutBarn.ts';
 import { barnRaw } from './barnPlan.ts';
+import { createRoads, type RoadDef } from './roads.ts';
+import { moorWayPoints } from './laneGateways.ts';
 import { STONE_TRACKS_PLAN, FARM_BRIDGE_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, headlandRing, densify } from './farmTracks.ts';
 import { JOB_FIELDS, fieldWorkPlaces } from './jobFields.ts';
 import { createBrook } from './brook.ts';
@@ -1919,6 +1921,20 @@ function moorGateLayout() {
 }
 
 /**
+ * The way worn from the moor gate across to Back Lane (#1648), as a grass road of the network like the boundary track: two faint ruts with trodden grass between, from the
+ * gate in the pasture's wall to the lane's own edge. `back` is Back Lane, which says where the gate in its hedge is.
+ */
+function moorWayLayout(back: RoadDef): RoadDef {
+  const road = createRoads([{ ...back, junction: undefined }]).road('backLane'); // on its own, so joined to nothing
+  if (!road) throw new TypeError('the layout has no Back Lane');
+  const B = BOUNDARY_TRACK_PLAN;
+  return {
+    id: 'moorWay', name: 'the way out to the Moor', surface: 'grass', halfWidth: B.halfWidth, points: moorWayPoints(road, moorGateLayout()),
+    markings: { centre: 'none' }, verge: B.verge, hedged: false, draw: 'ground',
+  };
+}
+
+/**
  * The farm's tracks, bridge and headlands in game metres (#689): the two stone tracks and the grass boundary track as roads of the network (painted into
  * the ground, so the weather lies on them), the farm bridge where the south track crosses the river's head, and each arable field's headland as `{ field, ring }`
  * (the ring is the strip's inner edge, `width` m in from the field's own edge).
@@ -2010,7 +2026,7 @@ function buildLayout(raw: typeof SOURCE) {
     stewardship: stewardshipLayout(), reserved: reservedLayout(),
     upperThornby: { at: fromPlan(BACK_LANE_PLAN.upperThornby) },
     junctions: JUNCTIONS_PLAN, turnRound: turnRoundLayout(), laneFittings: laneFittingsLayout(), aRoadFittings: { layBy: { ...A_ROAD_PLAN.layBy, z: A_ROAD_PLAN.layBy.z - PLAN_ORIGIN[1] } },
-    ...drive, roads: [...drive.roads, village.street, village.track, neighbour.track, backLaneLayout(), aRoadLayout(), streetStubLayout(), ...tracks.roads], farmBridge: tracks.farmBridge, headlands: tracks.headlands,
+    ...drive, roads: [...drive.roads, village.street, village.track, neighbour.track, backLaneLayout(), aRoadLayout(), streetStubLayout(), ...tracks.roads, moorWayLayout(backLaneLayout())], farmBridge: tracks.farmBridge, headlands: tracks.headlands,
     woods: wood.woods, logYard: wood.logYard, hill, village: village.village, quarry: pit.quarry, gate: { x: hill.lane.x, z: hill.lane.top, side: 'south', width: HILL_PLAN.lane.gateWidth, open: true },
     anchors: { ...farmstead.anchors, village: village.anchor, neighbour: neighbour.anchor, logYard: wood.anchor, pit: pit.anchor, hut: { x: hill.hut.x, z: hill.hut.z, yaw: 0 } }, neighbourFarm: neighbour.neighbourFarm, neighbourLand: neighbourLandLayout(),
     budgetSpots: { ...pit.budgetSpots, junction: junctionSpot(laneRoad.points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 551])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane between the small farm and the houses, the approach in full and the street about 120 m off (#1087, #1520)

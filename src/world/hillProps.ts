@@ -389,6 +389,7 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
   const count = 20000;
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
+  const trodden = new Set<number>();
   // Where they grow and how thick (the fields beside the lane are grazed a little closer).
   const areas: Array<{ r: Hill['laneRect'], k: number, lane?: boolean, in: (x: number, z: number) => boolean }> = [
     { r: hill.laneRect, k: 1, lane: true, in: (x, z) => hill.inLane(x, z) }, { r: hill.pasture, k: 1, in: (x, z) => hill.inPasture(x, z) },
@@ -406,15 +407,19 @@ function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildCo
     const { r, lane: inLane, in: inside } = areas[i];
     const x = r.minX + random() * (r.maxX - r.minX);
     const z = r.minZ + random() * (r.maxZ - r.minZ);
-    if (!inside(x, z) || heights.puddleAt(x, z) > 0 || heights.mudAt(x, z) > 0.2 || hill.inWood(x, z, 2) || hill.nearHut(x, z)) continue;
+    // On the ground worn round the moor gate (#1648) one is still dealt, so the rest stand where they did, and left out at the end.
+    const worn = heights.gateWornAt(x, z) > 0.2;
+    if (!inside(x, z) || heights.puddleAt(x, z) > 0 || (!worn && heights.mudAt(x, z) > 0.2) || hill.inWood(x, z, 2) || hill.nearHut(x, z)) continue;
     // In the lane, on the banks and up the middle between the wheel tracks, not in them: where the farm dealt them (#833).
     if (inLane && inLaneRut(ruts, hill, x, z)) continue;
     const s = 0.7 + random() * 0.8;
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.7), s));
     colors.push(new THREE.Color().setHSL(0.15 + random() * 0.07, 0.3 + random() * 0.2, 0.7 + random() * 0.3));
+    if (worn) trodden.add(matrices.length - 1);
   }
+  const grown = <T>(list: T[]): T[] => list.filter((_, i) => !trodden.has(i));
   const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
-  scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'tussocks' }), 'roughDistance'));
+  scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices), { colors: grown(colors), name: 'tussocks' }), 'roughDistance'));
 }
 
 /**
