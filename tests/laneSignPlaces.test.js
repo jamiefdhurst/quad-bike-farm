@@ -41,7 +41,7 @@ describe("every sign on Back Lane (#1752)", () => {
   });
 
   it('stands in no passing place, nor where one is starting to swing out', () => {
-    for (const s of signs.filter((q) => !q.kind.startsWith('chevron'))) {
+    for (const s of signs) {
       expect(swung(s.s, s.side), name(s)).toBe(false);
       for (const b of road.bays) if (b.side === s.side) expect(Math.abs(s.s - b.s), name(s)).toBeGreaterThan(b.length / 2);
     }

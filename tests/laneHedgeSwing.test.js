@@ -125,6 +125,9 @@ describe('the hedge round a passing place (#1751)', () => {
       for (let i = 1; i < near.length; i++) {
         const [k, l] = [near[i - 1], near[i]];
         expect(Math.abs(k.y - l.y), `the bay at ${b.s} m, ${(l.s - b.s).toFixed(1)} m from its middle`).toBeLessThan(0.15 + 0.6 * Math.hypot(k.x - l.x, k.z - l.z));
+        // And its top as it is drawn, whose blocks are dealt 0.8 to 1.25 of the hedge's height on every stretch: no more between two than that and the slope.
+        const top = (m) => m.y + LANE_HEDGE_HEIGHT * m.tall;
+        expect(Math.abs(top(k) - top(l)), `the top by the bay at ${b.s} m, ${(l.s - b.s).toFixed(1)} m from its middle`).toBeLessThan(0.15 + LANE_HEDGE_HEIGHT * 0.45 + 0.6 * Math.hypot(k.x - l.x, k.z - l.z));
       }
     }
   });

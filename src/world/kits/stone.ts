@@ -13,7 +13,7 @@
 //   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
 //   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 //
-// `roadGritMaterial()` (#1744) is the loose grit along the outer edge of Back Lane's passing places, a strip 0.8 m across.
+// `roadGritMaterial()` (#1744) is the loose grit along the outer edge of Back Lane's passing places with the turf creeping in over it, a strip 0.8 m across.
 
 import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
 import { MeshStandardMaterial, RepeatWrapping, type ShaderMaterial, type CanvasTexture } from 'three';
@@ -771,7 +771,7 @@ export const KIT: Kit = {
       name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp, long }',
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
-    { name: 'roadGritMaterial', about: 'Loose chippings and crumbs of earth gathered along a road\'s edge, see-through between them, one shared material', takes: 'nothing', sample: () => materialBall(roadGritMaterial()) },
+    { name: 'roadGritMaterial', about: 'Loose chippings and crumbs of earth gathered along a road\'s edge with the verge\'s turf creeping in over it, see-through between them, one shared material', takes: 'nothing', sample: () => materialBall(roadGritMaterial()) },
   ],
   helpers: { gritPixels: 'The pixels of `roadGritMaterial`, apart so a test can read them without a canvas', potholeWaterMaterial: 'The water in a stone track\'s pothole (#1447): the farm\'s puddle water, one a pothole for its ice; water, not stone, so it has no sample', hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
 };

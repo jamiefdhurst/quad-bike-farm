@@ -33,16 +33,18 @@ function onRoad(x, z, side, about) {
 
 describe('the tarmac of a passing place (#1744)', () => {
   let bays = [];
+  let grit;
   beforeAll(() => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const scene = new THREE.Scene();
-    const [tarmac, grit] = buildRoadMesh({ scene, road: { ...road, strip: null, markings: {} }, points, heights, texture: null });
+    const meshes = buildRoadMesh({ scene, road: { ...road, strip: null, markings: {} }, points, heights, texture: null });
     vi.unstubAllGlobals();
+    grit = meshes.filter((m) => m.material.name === 'road grit');
+    const tarmac = meshes.filter((m) => !grit.includes(m));
     bays = road.bays.map((b) => {
       const tris = [];
       const verts = [];
-      expect(grit.material.map).not.toBe(tarmac.material.map); // the one other mesh, the grit along the bays' outer edges, which is no tarmac
-      for (const m of [tarmac]) {
+      for (const m of tarmac) {
         const p = m.geometry.getAttribute('position');
         const uv = m.geometry.getAttribute('uv');
         const near = (i) => Math.hypot(p.getX(i) - b.x, p.getZ(i) - b.z) < 20;
@@ -94,6 +96,10 @@ describe('the tarmac of a passing place (#1744)', () => {
         last = out;
       }
     }
+  });
+
+  it('has the grit along all the outer edges in one mesh', () => {
+    expect(grit.length).toBe(1);
   });
 
   it('shows the road\'s own texture at the same place along its inner edge, and its crumbled edge only along its outer side', () => {
