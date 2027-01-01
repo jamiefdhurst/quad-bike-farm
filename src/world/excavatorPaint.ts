@@ -123,11 +123,11 @@ function plate(ctx: Ctx, r: Random, [x0, y0, w, h]: Rect, wear: number, lean: nu
   for (const cx of [x0, x0 + w]) for (const cy of [y0, y0 + h]) soft(cx, cy, Math.min(w, h) * (cy > y0 ? 0.55 : 0.3), '52,44,32', cy > y0 ? 0.6 : 0.35);
   // Rust: soft where it is coming up under the coat, then flakes off it, most of them near an edge.
   for (let i = 0; i < 5 * area * wear + 2; i++) soft(x0 + r() * w, y0 + r() * h, 10 + r() * 38, '140,78,36', 0.2 + r() * 0.25);
-  for (let i = 0; i < 26 * area * wear; i++) {
-    const near = r() < 0.6;
+  for (let i = 0; i < 17 * area * wear; i++) {
+    const near = r() < 0.85;
     const side = r() < 0.5;
-    const inward = r() ** 2 * Math.min(w, h) * 0.3;
-    flake(ctx, r, near && !side ? x0 + (r() < 0.5 ? inward : w - inward) : x0 + r() * w, near && side ? y0 + (r() < 0.5 ? inward : h - inward) : y0 + r() * h, 1.2 + r() ** 3 * 9 * (0.5 + wear), 0.6 + r() * 0.5);
+    const inward = r() ** 2.5 * Math.min(w, h) * 0.3;
+    flake(ctx, r, near && !side ? x0 + (r() < 0.5 ? inward : w - inward) : x0 + r() * w, near && side ? y0 + (r() < 0.5 ? inward : h - inward) : y0 + r() * h, 1 + r() ** 4 * 15 * (0.5 + wear), 0.45 + r() * 0.9);
   }
   const deep = Math.min(13, h * 0.1) * (0.6 + wear);
   wornEdge(ctx, r, x0, y0, 1, 0, 0, 1, w, deep);
@@ -185,11 +185,11 @@ export function scaledRust(r: Random): THREE.CanvasTexture {
         ctx.fillRect(x - size, y - size, size * 2, size * 2);
       });
     }
-    for (let i = 0; i < 420; i++) {
-      const [x, y, s] = [r() * w, r() * h, 1 + r() ** 3 * 9];
+    for (let i = 0; i < 300; i++) { // scale, in uneven patches
+      const [x, y, s, long] = [r() * w, r() * h, 1 + r() ** 4 * 13, 0.5 + r() * 1.3];
       ctx.fillStyle = r() < 0.5 ? `rgba(46,30,24,${0.2 + r() * 0.35})` : `rgba(158,100,62,${0.12 + r() * 0.3})`;
       ctx.beginPath();
-      for (let k = 0; k < 7; k++) ctx.lineTo(x + Math.cos(k * 0.9) * s * (0.6 + r() * 0.6), y + Math.sin(k * 0.9) * s * (0.5 + r() * 0.5));
+      for (let k = 0; k < 7; k++) ctx.lineTo(x + Math.cos(k * 0.9) * s * long * (0.35 + r() * 0.9), y + Math.sin(k * 0.9) * s * (0.3 + r() * 0.8));
       ctx.closePath();
       ctx.fill();
     }
@@ -217,6 +217,45 @@ export function greyedBlack(r: Random): THREE.CanvasTexture {
     for (let i = 0; i < 500; i++) {
       ctx.fillStyle = r() < 0.5 ? 'rgba(122,70,40,0.4)' : 'rgba(126,122,110,0.25)';
       ctx.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 1.5);
+    }
+  });
+}
+
+/** A ram's rod left out for years: the chrome gone dull grey, browned in bands and pitted. */
+export function dulledRod(r: Random): THREE.CanvasTexture {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#77716a';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 34; i++) {
+      const [y, deep] = [r() * h, 2 + r() * 12];
+      ctx.fillStyle = `rgba(104,66,42,${0.08 + r() * 0.2})`;
+      ctx.fillRect(0, y, w, deep);
+    }
+    for (let i = 0; i < 520; i++) {
+      ctx.fillStyle = r() < 0.7 ? `rgba(92,52,32,${0.25 + r() * 0.5})` : `rgba(150,146,138,${0.2 + r() * 0.3})`;
+      ctx.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+    }
+    const end = ctx.createLinearGradient(0, 0, 0, h); // worst where it goes into the gland and the eye
+    for (const [at, a] of [[0, 0.75], [0.16, 0], [0.84, 0], [1, 0.75]]) end.addColorStop(at, `rgba(88,50,32,${a})`);
+    ctx.fillStyle = end;
+    ctx.fillRect(0, 0, w, h);
+  });
+}
+
+/** A lamp's amber lens: moulded in ribs, faded, with years of dirt in them. */
+export function ribbedLens(r: Random): THREE.CanvasTexture {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#8e6130';
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) {
+      ctx.fillStyle = 'rgba(58,38,24,0.55)';
+      ctx.fillRect(x, 0, 5, h);
+      ctx.fillStyle = 'rgba(206,164,104,0.35)';
+      ctx.fillRect(x + 8, 0, 4, h);
+    }
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = `rgba(${r() < 0.6 ? '70,58,42' : '176,160,128'},${0.1 + r() * 0.3})`;
+      ctx.fillRect(r() * w, r() * h, 2 + r() * 9, 2 + r() * 7);
     }
   });
 }
@@ -281,21 +320,21 @@ export function crazedGlass(r: Random, hit: readonly [number, number] = [0.42, 0
         const t = i / n;
         a += (r() - 0.5) * 0.22;
         const [nx, ny] = [x + Math.cos(a) * 16, y + Math.sin(a) * 16];
-        line(x, y, nx, ny, Math.max(0.7, wide * (1 - t * 0.8)), 0.9 - 0.45 * t);
+        line(x, y, nx, ny, Math.max(0.9, wide * (1 - t * 0.7)), 0.95 - 0.4 * t);
         if (forks && r() < 0.09) crack(nx, ny, a + (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.5), len * (1 - t) * 0.6, wide * 0.6, forks - 1);
         [x, y] = [nx, ny];
       }
     };
     const rays = 26;
     const at = Array.from({ length: rays }, (_, i) => ((i + 0.3 + r() * 0.5) / rays) * Math.PI * 2);
-    for (const a of at) crack(cx, cy, a, 330 + r() * 520, 1.6 + r() * 1.3, 2);
+    for (const a of at) crack(cx, cy, a, 620 + r() * 560, 2 + r() * 1.5, 2);
     // The rings, each a chord from one ray to the next, some of them missing, closer together near the hole.
     for (let d = 46; d < 620; d *= 1.17 + r() * 0.1) {
       at.forEach((a, i) => {
-        if (r() < 0.24 + d / 1500) return;
+        if (r() < 0.12 + d / 2400) return;
         const b = at[(i + 1) % rays];
         const [d0, d1] = [d * (0.93 + r() * 0.14), d * (0.93 + r() * 0.14)];
-        line(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0, cx + Math.cos(b) * d1, cy + Math.sin(b) * d1, 0.8 + r() * 0.9, 0.75 - d / 1300);
+        line(cx + Math.cos(a) * d0, cy + Math.sin(a) * d0, cx + Math.cos(b) * d1, cy + Math.sin(b) * d1, 0.8 + r() * 0.9, 0.8 - d / 1500);
       });
     }
   });

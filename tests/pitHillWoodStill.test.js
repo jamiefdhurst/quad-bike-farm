@@ -52,7 +52,7 @@ const BEFORE = {
   // and one far bush's height there follow the ground; nothing of it moved in x or z, and every other piece is main's.
   // #1592 built its excavator again and moved the weeds round its tracks out of the steel: its drawn re-recorded, its colliders main's. Of its 242 meshes only
   // the excavator's and the three the tracks' weeds are batched in (the grass, the nettles and the docks) differ from main's.
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '6e774ea9' },
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '8d0841a2' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the

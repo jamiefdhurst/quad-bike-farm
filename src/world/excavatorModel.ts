@@ -9,7 +9,7 @@ import { TRACK } from './pitGrowth.ts';
 import { seeded, streamFor } from './propStreams.ts';
 import { boltsMesh } from './kits/fixings.ts';
 import { hoseGeometry, sweepGeometry } from './kits/cables.ts';
-import { RUNS, WORN, YELLOW, crazedGlass, greyedBlack, oldPaintDraws, paintPage, runsPage, scaledRust, sheet, type Page, type Rect } from './excavatorPaint.ts';
+import { RUNS, WORN, YELLOW, crazedGlass, dulledRod, greyedBlack, oldPaintDraws, paintPage, ribbedLens, runsPage, scaledRust, sheet, type Page, type Rect } from './excavatorPaint.ts';
 
 type Mat = THREE.MeshStandardMaterial;
 
@@ -46,11 +46,11 @@ export function excavatorMaterials(random: () => number, wear: () => number = ra
     orange: lit({ map: paintPage(paint, WORN, '#a67f3a', 1), roughness: 0.95 }), // the same coat, more of it gone
     rustDark: lit({ map: scaledRust(paint), roughness: 0.92 }),
     dark: lit({ map: greyedBlack(paint), roughness: 0.9 }),
-    chrome: lit({ color: 0x8d8a84, metalness: 0.55, roughness: 0.55 }), // the rams' rods dulled and pitted
+    chrome: lit({ map: dulledRod(paint), metalness: 0.3, roughness: 0.7 }), // the rams' rods, dulled and browned with rust
     glass: new THREE.MeshStandardMaterial({ color: 0x3a4a4c, roughness: 0.3, metalness: 0.1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
     cracked: new THREE.MeshStandardMaterial({ map: crazedGlass(paint), roughness: 0.3, metalness: 0.1, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
     streak,
-    amber: lit({ color: 0xa8702a, roughness: 0.6 }),
+    amber: lit({ map: ribbedLens(paint), roughness: 0.5 }),
   });
 }
 
@@ -147,8 +147,8 @@ class Machine extends Parts {
   }
 
   /** A hose through `points`, a clamp and a crimped steel fitting at each end. */
-  hose(points: readonly Point3[], r: number, sag = 0.02): this {
-    const { hose, clamps } = hoseGeometry(points, r, { sag, steps: 4, radial: 6 });
+  hose(points: readonly Point3[], r: number, sag = 0.02, steps = 4): this {
+    const { hose, clamps } = hoseGeometry(points, r, { sag, steps, radial: 6 });
     this.plain(this.m.dark, hose);
     this.plain(this.m.rustDark, clamps);
     for (const [a, b] of [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]]) {
@@ -161,9 +161,9 @@ class Machine extends Parts {
 
   /** A pin through the side view at [x, y], out to `half` m either side of `z`: its end's collar, the keeper plate bolted over it and its grease nipple. */
   pin([x, y]: readonly number[], z: number, half: number, r: number): this {
-    this.wheel(this.m.dark, r, half * 2, x, y, z, 12);
+    this.wheel(this.m.dark, r, half * 2, x, y, z, 10);
     for (const s of [-1, 1]) {
-      this.wheel(this.m.rustDark, r * 1.5, 0.022, x, y, z + s * (half - 0.016), 12);
+      this.wheel(this.m.rustDark, r * 1.5, 0.022, x, y, z + s * (half - 0.016), 10);
       this.add(this.m.rustDark, new THREE.BoxGeometry(r * 3.4, r * 0.7, 0.012), x + r * 0.6, y + r * 0.5, z + s * (half + 0.004), 0, 0, 0.5); // the keeper across its end
       this.bolts([[x + r * 1.75, y + r * 1.12, z + s * (half + 0.009)]], [0, 0, s], r * 0.5);
       this.wheel(this.m.chrome, 0.008, 0.05, x - r * 0.35, y - r * 0.3, z + s * (half + 0.012), 6);
@@ -256,14 +256,14 @@ function buildTracks(p: Machine, m: ExcavatorMaterials): void {
     for (let i = 0; i < TRACK.shoes; i++) {
       const pt = trackPath(i * TRACK.pitch);
       const at = (along: number, out: number): [number, number] => [pt.x + Math.cos(pt.a) * along + Math.sin(pt.a) * out, pt.y + Math.sin(pt.a) * along - Math.cos(pt.a) * out];
-      p.add(m.rustDark, new THREE.BoxGeometry(TRACK.pitch - 0.018, 0.03, 0.62), pt.x, pt.y, z, 0, 0, pt.a); // a shoe
+      p.plain(m.rustDark, new THREE.BoxGeometry(TRACK.pitch - 0.012, 0.03, 0.62).rotateZ(pt.a).translate(pt.x, pt.y, z)); // a shoe, its rust in metres: one tile stretched along it read as a plank's grain
       for (const [along, h] of [[-0.07, 0.036], [0.045, 0.026]]) { // its two grousers, across it
         const [x, y] = at(along, 0.013 + h / 2);
-        p.add(m.rustDark, without(new THREE.BoxGeometry(0.018, h, 0.606), [0, 1, 0]), x, y, z, 0, 0, pt.a);
+        p.plain(m.rustDark, without(new THREE.BoxGeometry(0.018, h, 0.606), [0, 1, 0]).rotateZ(pt.a).translate(x, y, z));
       }
       const [lx, ly] = at(0.015, -0.05);
-      p.add(m.dark, without(new THREE.BoxGeometry(TRACK.pitch - 0.012, 0.075, i % 2 ? 0.2 : 0.186), [0, -1, 0]), lx, ly, z, 0, 0, pt.a + 0.03); // the chain's link inside it
-      for (const dz of [-0.12, -0.05, 0.05, 0.12]) { // and the bolts that hold it to them
+      p.add(m.dark, without(without(without(new THREE.BoxGeometry(TRACK.pitch - 0.012, 0.075, i % 2 ? 0.2 : 0.186), [0, -1, 0]), [1, 0, 0]), [-1, 0, 0]), lx, ly, z, 0, 0, pt.a + 0.03); // the chain's link inside it
+      for (const dz of pt.y < 0.1 ? [] : [-0.12, -0.05, 0.05, 0.12]) { // and the bolts that hold it to them, but for the run that lies on the ground
         const [x, y] = at(-0.014, 0.019);
         studs.push(new THREE.ConeGeometry(0.02, 0.016, 4, 1, true).rotateZ(Math.PI + pt.a).translate(x, y, z + dz));
       }
@@ -353,14 +353,14 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
   p.extrude(m.rustDark, [[-0.85, 0.56], [0.85, 0.56], [1.0, 0.72], [0.9, 0.98], [-0.9, 0.98], [-1.0, 0.72]], 1.28);
   for (const x of [-0.55, 0.55]) for (const s of [-1, 1]) p.box(m.rustDark, 0.36, 0.2, 0.3, x, 0.67, s * 0.74, 0, 1.2);
   p.add(m.dark, new THREE.CylinderGeometry(0.62, 0.66, 0.08, 20), 0, 1.015, 0);
-  p.add(m.rustDark, new THREE.CylinderGeometry(0.8, 0.8, 0.1, 22), 0, 1.095, 0);
+  p.plain(m.rustDark, new THREE.CylinderGeometry(0.8, 0.8, 0.1, 22).translate(0, 1.095, 0));
   p.panel(m.yellow, 3.05, 0.12, 2.5, -0.175, 1.21, 0, 'top', 'hoodR'); // the deck
   for (const s of [-1, 1]) p.box(m.rustDark, 3.0, 0.05, 0.03, -0.18, 1.165, s * 1.24, 0, 1.2); // the channel along its edge
 
   // The counterweight: two castings, the seam between them, the eyes it was lifted on by, its bolts and the lamps let into it.
   p.slab(m.orange, [[-2.47, 1.17], [-1.45, 1.17], [-1.45, 1.755], [-2.5, 1.755], [-2.5, 1.36]], 2.46, 0, 'tank', { bevel: 0.035, ends: 'back' });
   p.slab(m.orange, [[-2.5, 1.775], [-1.45, 1.775], [-1.45, 2.35], [-2.22, 2.35], [-2.5, 2.06]], 2.46, 0, 'side', { bevel: 0.035, ends: 'back' });
-  p.box(m.dark, 0.95, 0.06, 2.36, -1.95, 1.765, 0);
+  p.box(m.dark, 1.02, 0.06, 2.42, -1.968, 1.765, 0);
   for (const z of [-0.72, 0.72]) {
     p.add(m.rustDark, new THREE.TorusGeometry(0.06, 0.018, 5, 10), -1.9, 2.4, z);
     p.box(m.rustDark, 0.18, 0.025, 0.1, -1.9, 2.355, z);
@@ -395,7 +395,7 @@ function buildHouse(p: Machine, m: ExcavatorMaterials): void {
     p.panel(m.yellow, 0.03, 0.05, 0.54, -0.98 + s * 0.345, 2.093, -0.42);
   }
   for (let i = 0; i < 9; i++) {
-    p.add(m.rustDark, new THREE.BoxGeometry(0.05, 0.008, 0.54), -1.26 + i * 0.07, 2.1, -0.42, 0, 0, 0.5);
+    p.plain(m.rustDark, new THREE.BoxGeometry(0.05, 0.008, 0.54).rotateZ(0.5).translate(-1.26 + i * 0.07, 2.1, -0.42));
     p.tally('louvre');
   }
   // The exhaust: its box, its clamp, its pipe and the rain cap hung at the top; the air cleaner with its bands and its bowl.
@@ -457,12 +457,14 @@ function buildCab(p: Machine, m: ExcavatorMaterials): void {
   // front; the door's pane starred and crazed; the little pane beside the door gone, a few shards on the sill; the back and the right side dirty but whole.
   const rnd = seeded(1003);
   p.add(m.cracked, brokenPaneGeometry(0.82, 1.0, rnd, { hole: [0.42, 0.56], size: 0.62 }), x1 - 0.005, 2.325, cz, 0, Math.PI / 2, 0);
-  p.add(m.glass, shardsGeometry(rnd, 10, 0.18), x1 + 0.12, 1.272, cz - 0.1);
+  p.add(m.glass, shardsGeometry(rnd, 16, 0.2), x1 + 0.12, 1.272, cz - 0.1);
   p.box(m.glass, 0.012, 1.0, 0.82, x0 + 0.005, 2.325, cz, 0);
   p.box(m.glass, 1.2, 1.0, 0.012, cx, 2.325, z1 - 0.005, 0);
   p.add(m.cracked, new THREE.BoxGeometry(0.86, 0.86, 0.012), 0.5, 2.35, z0 + 0.012);
   p.add(m.glass, shardsGeometry(rnd, 3, 0.1), x0 + 0.17, 1.802, z0 + 0.1);
   p.panel(m.yellow, 0.05, 1.0, 0.05, 0.47, 2.33, z1 - 0.03); // the right side's mullion
+  p.panel(m.yellow, 0.05, 0.07, 0.8, x0 + 0.032, 2.833, cz); // the rails over the back and right panes, up into the roof
+  p.panel(m.yellow, 1.26, 0.07, 0.05, cx, 2.836, z1 - 0.034);
   // The seals round the windscreen and the back pane, perished black.
   for (const [x, s] of [[x1, 1], [x0, -1]]) {
     for (const e of [-1, 1]) {
@@ -498,15 +500,19 @@ function buildCab(p: Machine, m: ExcavatorMaterials): void {
   p.add(m.amber, new THREE.SphereGeometry(0.062, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.9, 1), x0 + 0.2, 3.015, cz - 0.15);
   // The seat, the levers and the console inside.
   p.box(m.rustDark, 0.2, 0.35, 0.2, 0.05, 1.975, cz);
-  p.box(m.dark, 0.45, 0.1, 0.45, 0.05, 2.2, cz);
-  p.box(m.dark, 0.08, 0.6, 0.43, -0.18, 2.5, cz);
-  p.box(m.dark, 0.06, 0.18, 0.28, -0.2, 2.88, cz);
+  const cushion = (pts: ReadonlyArray<readonly [number, number]>, w: number) => p.plain(m.dark, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))),
+    { depth: w - 0.07, steps: 1, bevelEnabled: true, bevelSize: 0.03, bevelOffset: -0.03, bevelThickness: 0.035, bevelSegments: 1 }).translate(0, 0, cz - w / 2 + 0.035));
+  cushion([[-0.18, 2.15], [0.24, 2.13], [0.3, 2.19], [0.26, 2.27], [-0.18, 2.25]], 0.47); // the squab, its front edge rolled, and the back leant off it
+  cushion([[-0.16, 2.24], [-0.06, 2.26], [-0.12, 2.56], [-0.16, 2.74], [-0.26, 2.72], [-0.24, 2.4]], 0.44);
   for (const z of [cz - 0.28, cz + 0.28]) {
-    p.box(m.dark, 0.3, 0.06, 0.1, 0.1, 2.33, z);
+    p.rod(m.dark, [-0.16, 2.37, z], [0.24, 2.37, z], 0.03, 0.026, 7); // an armrest, and the post it is held to the squab by
+    p.rod(m.rustDark, [-0.02, 2.2, z], [-0.02, 2.36, z], 0.014, 0.014, 5);
+    p.rod(m.rustDark, [-0.02, 2.2, z], [-0.02, 2.2, cz], 0.014, 0.014, 5);
     p.rod(m.dark, [0.45, 1.8, z], [0.45, 2.2, z], 0.02);
     p.add(m.dark, new THREE.SphereGeometry(0.04, 6, 5), 0.45, 2.22, z);
   }
-  p.box(m.dark, 0.5, 0.34, 0.12, 0.62, 1.97, z1 - 0.1);
+  p.extrude(m.dark, [[0.4, 1.8], [0.86, 1.8], [0.86, 2.06], [0.66, 2.16], [0.4, 2.16]], 0.12, 0, 0, z1 - 0.13); // the console, its dials in its sloped face
+  for (const x of [0.47, 0.57]) p.wheel(m.chrome, 0.034, 0.012, x, 2.07, z1 - 0.191, 10);
   p.box(m.rustDark, 0.06, 0.04, 0.22, 0.85, 1.82, cz);
 }
 
@@ -587,7 +593,7 @@ function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
   // The boom: two box beams meeting at a bend, each with its plates top and bottom standing a little proud, filled round with a boss, then the pins.
   const box = (A: number[], B: number[], h: number, w: number, part: string) => {
     p.girder(m.yellow, A, B, h, w, zc, `${part}L`, { other: `${part}R`, ends: 'top' });
-    for (const s of [-1, 1]) p.girder(m.yellow, along(A, B, 0.02, (s * (h + 0.012)) / 2), along(A, B, 0.98, (s * (h + 0.012)) / 2), 0.022, w + 0.036, zc, 'top', { ends: 'top' });
+    for (const s of [-1, 1]) p.girder(m.yellow, along(A, B, s < 0 && part === 'boom' ? 0.065 : 0.02, (s * (h + 0.012)) / 2), along(A, B, 0.98, (s * (h + 0.012)) / 2), 0.022, w + 0.036, zc, 'top', { ends: 'top' });
   };
   box(P0, M, 0.55, 0.46, 'foot');
   box(M, E, 0.5, 0.44, 'boom');
@@ -673,7 +679,7 @@ function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
     else {
       const away = end === 1 ? 0 : 0.04;
       p.hose([...start, onTop(M, E, 0.15, 0.5, z), onTop(M, E, 0.5, 0.5, z), onTop(M, E, 0.86, 0.5, z + 0.03), [E[0] + 0.3 + away, E[1] + 0.42 + away, z + 0.06], [E[0] + 0.62 + away, E[1] + 0.06, z + 0.02],
-        end === 1 ? [bucketPort[0] + 0.05, bucketPort[1] + 0.05, zc + 0.02] : [bucketPort[0] + 0.1, bucketPort[1] - 0.1, zc + 0.06], end === 1 ? bucketPort : [...along(kTop, hk, 0.5, 0.11), zc]], 0.02, 0.01);
+        end === 1 ? [bucketPort[0] + 0.05, bucketPort[1] + 0.05, zc + 0.02] : [bucketPort[0] + 0.1, bucketPort[1] - 0.1, zc + 0.06], end === 1 ? bucketPort : [...along(kTop, hk, 0.5, 0.11), zc]], 0.02, 0.01, 7);
       if (end === 2) p.rod(m.rustDark, [...along(kTop, hk, 0.5, 0.05), zc], [...along(kTop, hk, 0.5, 0.1), zc], 0.024, 0.024, 8); // the port at the ram's other end
     }
   }
