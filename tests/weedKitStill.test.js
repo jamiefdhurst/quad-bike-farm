@@ -93,7 +93,8 @@ const BEFORE = {
   // #1593 fitted the site cabin together again: re-recorded for it, the weeds and every other mesh as main's.
   // #1594 put the screening plant together again and moved the cabin's pallet: re-recorded for the two of them, the weeds and every other mesh as main's.
   // It then stepped the pallet by the pond off the boulder it was dealt into: the weeds at its foot went with it, the same 55 (weedHash was 6646609a without that).
-  quarry: { weeds: 55, weedHash: '56d25b2b', restHash: '107c9109', next: '-' },
+  // #1595 laid a layer of stones over the heaps and a few at their feet: re-recorded for those two meshes (without them it is 107c9109 still), the weeds where they were.
+  quarry: { weeds: 55, weedHash: '56d25b2b', restHash: '9a2169b3', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 

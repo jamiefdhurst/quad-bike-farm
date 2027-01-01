@@ -51,6 +51,7 @@ import { pitSiteDeal, FENCE_SPAN_HALF, type PitSiteDeal } from './pitPlaces.ts';
 import { takeOldPlantDraws } from './pitOldDraws.ts';
 import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
+import { buildPitHeaps } from './pitHeaps.ts';
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
 import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
@@ -102,6 +103,7 @@ export function buildQuarry(c: BuildContext): THREE.Group {
   buildBoulders(c, quarry, plants, site);
   const relics = buildSite(c, quarry, site);
   buildPitGrowth(c, quarry, site, relics);
+  site.add(buildPitHeaps(c, quarry));
   buildFieldCover(c, quarry, site, relics, kit);
   buildLip(c, quarry, plants, site);
   site.userData.relics = relics; // where each relic stands, for the console's places and the scenes

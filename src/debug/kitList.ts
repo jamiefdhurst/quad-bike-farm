@@ -21,6 +21,7 @@ import { KIT as safetySigns } from '../world/kits/safetySigns.ts';
 import { KIT as stone } from '../world/kits/stone.ts';
 import { KIT as roads } from '../world/kits/roads.ts';
 import { KIT as detailLayer } from '../world/kits/detailLayer.ts';
+import { KIT as heapStone } from '../world/kits/heapStone.ts';
 import { KIT as timber } from '../world/kits/timber.ts';
 import { KIT as walls } from '../world/kits/walls.ts';
 import { KIT as copedWalls } from '../world/kits/copedWall.ts';
@@ -96,6 +97,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/stone.ts', kit: stone },
   { file: 'src/world/kits/roads.ts', kit: roads },
   { file: 'src/world/kits/detailLayer.ts', kit: detailLayer },
+  { file: 'src/world/kits/heapStone.ts', kit: heapStone },
   { file: 'src/world/kits/timber.ts', kit: timber },
   { file: 'src/world/kits/walls.ts', kit: walls },
   { file: 'src/world/kits/copedWall.ts', kit: copedWalls },

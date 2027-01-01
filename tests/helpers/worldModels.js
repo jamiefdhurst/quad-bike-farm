@@ -141,6 +141,8 @@ export async function buildWorldModels() {
   add('setPiece', 'quarrySite', buildQuarry, (b) => (b(c), found('quarrySite')));
   // The pit's relics on their own as well, weathered as they stand there (#1003), so each is held to the test and not only the pit as a whole.
   shared('excavator', 'container', 'siteCabin', 'screeningPlant');
+  const { buildPitHeaps } = await import('../../src/world/pitHeaps.ts');
+  add('world', 'pitHeaps', buildPitHeaps, (b) => b(c, c.fields.quarry)); // the layer over its heaps and the stones at their feet (#1595)
   const { buildPitBoundary } = await import('../../src/world/quarryProps.ts');
   const two = LAYOUT;
   add('setPiece', 'pitFence', buildPitBoundary, (b) => b({ ...c, layout: two })); // the new farm's pit boundary needs the new farm's fields
