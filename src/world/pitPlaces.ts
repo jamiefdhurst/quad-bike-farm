@@ -240,6 +240,8 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
 
 /** What the cabin covers, its door side's clutter and steps with it. */
 const cabinFootprint = (at: XZ, turn: number): Footprint => ({ ...framePoint(at, turn, 0, 0.6), hx: CABIN.length / 2 + 0.05, hz: CABIN.width / 2 + 0.65, turn });
+/** m: how far a heap may fall under a drum or a tyre that is left standing on it. */
+const LEVEL = 0.03;
 const LYING = Math.hypot(DRUM.height / 2, DRUM.radius); // m: as far as a drum on its side reaches, however it is turned
 
 /**
@@ -296,24 +298,43 @@ function clearClimb(deal: PitSiteDeal, quarry: Quarry, groundY: (x: number, z: n
   const pile = deal.debris;
   let debris = pile;
   if (pile) {
-    const all: Array<{ x: number; z: number; r: number }> = Object.values(pile).flat();
+    type Spot = { x: number; z: number; r: number };
+    const all: Spot[] = Object.values(pile).flat();
     const stones = quarryPlants(quarry);
     const stone = ([x = NaN, z = NaN, size = NaN]: number[]): Footprint => ({ x, z, r: size });
     const big = stones.big.map(stone); // nothing moved goes onto a boulder, nor stays where one was stepped to
-    const standing = new Map(all.map((s) => [s, s]));
+    const standing = new Map(all.map((s) => [s, s])); // where each has got to
+    // The heap's own fall under a piece, from its middle and round its edge: what the downhill side of something stood bolt upright would be off the ground.
+    const fallUnder = ({ x, z, r }: Spot): number => {
+      const rises = [quarry.heapRise(x, z), ...Array.from({ length: 12 }, (_, i) => quarry.heapRise(x + Math.cos((i / 12) * TAU) * r, z + Math.sin((i / 12) * TAU) * r))];
+      return Math.max(...rises) - Math.min(...rises);
+    };
+    const clearAt = (s: Spot, p: XZ, r: number): boolean => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
+      && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1);
+    // Each piece with how far it reaches where that is more than it was dealt at, in the order they step.
+    const reaches: Array<[Spot[], number]> = [
+      [pile.pallets, 0.85], [pile.stacks, 0.47], [pile.drums, 0.4], [pile.sideDrums, LYING], [pile.tyres, 0], [pile.rolledDrums, LYING], [pile.rolledTyres, 0],
+    ];
+    const step = (moves: (s: Spot, r: number) => boolean): void => {
+      for (const [list, reach] of reaches) for (const s of list) {
+        const at = standing.get(s) ?? s;
+        const r = Math.max(s.r, reach);
+        if (!moves(at, r)) continue;
+        const to = stepClear(at, (p) => clearAt(s, p, r));
+        if (to) standing.set(s, { ...at, ...to });
+      }
+    };
     // The drums and tyres are dealt without knowing of the boulders, so one that lands in a big one steps off it too (#1593), and so does a pallet (#1594).
-    const clear = <S extends { x: number; z: number; r: number }>(list: S[], reach = 0): S[] => list.map((s) => {
-      const r = Math.max(s.r, reach);
-      if (!blocked({ x: s.x, z: s.z, r }) && !big.some((b) => meets({ x: s.x, z: s.z, r }, b))) return s;
-      const to = stepClear(s, (p) => !blocked({ ...p, r }, KEPT.room) && floor(p.x, p.z, 1) && !big.some((b) => meets({ ...p, r }, b, 0.1))
-        && all.every((o) => o === s || Math.hypot((standing.get(o) ?? o).x - p.x, (standing.get(o) ?? o).z - p.z) >= (standing.get(o) ?? o).r + r + 0.1));
-      const put = to ? { ...s, ...to } : s;
-      standing.set(s, put);
-      return put;
+    step(({ x, z }, r) => blocked({ x, z, r }) || big.some((b) => meets({ x, z, r }, b)));
+    // Nor do they know of the heaps, so one dealt onto a heap's side steps down to the floor (#1647), after the rest, so that none of those moves for it.
+    step((at) => fallUnder(at) > LEVEL);
+    const put = <S extends Spot>(list: S[]): S[] => list.map((s) => {
+      const { x, z } = standing.get(s) ?? s;
+      return x === s.x && z === s.z ? s : { ...s, x, z };
     });
     debris = {
-      pallets: clear(pile.pallets, 0.85), stacks: clear(pile.stacks, 0.47), drums: clear(pile.drums, 0.4), sideDrums: clear(pile.sideDrums, LYING),
-      tyres: clear(pile.tyres), rolledDrums: clear(pile.rolledDrums, LYING), rolledTyres: clear(pile.rolledTyres),
+      pallets: put(pile.pallets), stacks: put(pile.stacks), drums: put(pile.drums), sideDrums: put(pile.sideDrums),
+      tyres: put(pile.tyres), rolledDrums: put(pile.rolledDrums), rolledTyres: put(pile.rolledTyres),
     };
   }
 
