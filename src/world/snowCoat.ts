@@ -127,7 +127,8 @@ function fragBlock(pbr: boolean): string {
   float n1 = snowNoise(vSnowPos * 0.8);
   float n2 = snowNoise(vSnowPos * 5.3);
   float snowPatch = n1 * 0.6 + n2 * 0.4;
-  float snowLay = smoothstep(0.0, 0.3, uSnowTops * 1.6 - (snowPatch - 0.2) * 1.0);
+  // The second part is for no cover at all: the first alone is above 0 wherever the noise is under 0.2, and left white spots once the snow had gone.
+  float snowLay = smoothstep(0.0, 0.3, uSnowTops * 1.6 - (snowPatch - 0.2) * 1.0) * smoothstep(0.0, 0.05, uSnowTops);
   float snowAmt = snowLay * snowUp;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98) * (0.94 + 0.1 * n2), snowAmt * 0.94);
   float snowDamp = uSnowWet * (1.0 - snowAmt) * smoothstep(0.3, 0.7, n1 + 0.25 * (1.0 - snowN.y));
@@ -177,7 +178,10 @@ export function plantSnowShare({ tops, faceUp, lit, rim, noise }: { tops: number
   return Math.max(flat, upright) * ramp(0, 0.1, tops);
 }
 
-/** Marks `material` for the coat as a plant's (`PLANT_SNOW`): for one whose normals were set to light it and do not say which way its leaves face. */
+/**
+ * Marks `material` for the coat as a plant's (`PLANT_SNOW`): for one whose normals were set to light it and do not say which way its leaves face, and for one
+ * of thin blades that arch over (reeds, sedge, grass), which the plain coat turns white from end to end.
+ */
 export function snowPlant<T extends Material>(material: T): T {
   material.userData.snowPlant = true;
   return material;

@@ -71,6 +71,17 @@ describe('the plant\'s snow shader', () => {
       expect(compiled(c).fragmentShader).toContain('float snowUp =');
     }
   });
+  it('lays no snow on a plain material with no cover, where the noise is low too, and from a tenth up just what it did', () => {
+    const line = compiled(coated(new THREE.MeshStandardMaterial())).fragmentShader.match(/float snowLay = (.+);/)[1];
+    const smoothstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const share = new Function('smoothstep', 'uSnowTops', 'snowPatch', `return ${line};`).bind(null, smoothstep);
+    for (let noise = 0; noise <= 1; noise += 0.05) {
+      expect(share(0, noise), `no cover, noise ${noise}`).toBe(0);
+      expect(share(0.01, noise)).toBeLessThan(0.15); // and it comes in gently
+      for (const tops of [0.1, 0.35, 1]) expect(share(tops, noise)).toBeCloseTo(smoothstep(0, 0.3, tops * 1.6 - (noise - 0.2)), 10);
+    }
+  });
+  // Recorded again for one change meant to it: no snow at no cover, where it had left white spots (the test above).
   it('compiles a plain material to what it was before plants had their own', () => {
     const hash = (s) => [...s].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16);
     const added = (m) => { // what the coat adds, and not three's own source, so a new three.js does not fail it
@@ -79,6 +90,6 @@ describe('the plant\'s snow shader', () => {
       m.onBeforeCompile(s, null);
       return hash(s.vertexShader + s.fragmentShader);
     };
-    expect([added(new THREE.MeshStandardMaterial()), added(new THREE.MeshLambertMaterial()), added(new THREE.MeshPhongMaterial())]).toEqual(['a29981d4', 'fab1cc70', 'fab1cc70']);
+    expect([added(new THREE.MeshStandardMaterial()), added(new THREE.MeshLambertMaterial()), added(new THREE.MeshPhongMaterial())]).toEqual(['dcd80cf0', '3ad570c', '3ad570c']);
   });
 });
