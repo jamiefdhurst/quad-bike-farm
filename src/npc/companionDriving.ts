@@ -14,7 +14,7 @@ import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.ts';
 import { onTarmac } from './tarmac.ts';
-import { driveRoute, type FencePlan } from '../world/electricFence.ts';
+import { crossesWire, driveNext, driveRoute, type FencePlan } from '../world/electricFence.ts';
 import { isTail, towedBy } from '../vehicle/trailerObstacle.ts';
 import { pickOuting, roadSpots, type DEFAULT_OUTING_PARAMS, type OutingLayout, type OutingSpot } from './outings.ts';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom, type SightsFound } from './sights.ts';
@@ -1141,7 +1141,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     // Which place she has pulled up at, so what she says fits it: the foot of the hill, the wood's gate or the pit's top (#1202).
     const wait = waitHill ? 'hill' : waitWood ? 'wood' : waitPit ? 'pit' : false;
     const to = waitHill && hill ? hill.waitSpot : waitWood && woods ? woods.waitSpot : waitPit && quarry ? quarry.waitSpot : point;
-    return { point: fields.nextWaypoint(pos, to, 3), wait, to };
+    return { point: driveNext(this.world.layout, pos, fields.nextWaypoint(pos, to, 3)), wait, to }; // round by the gap in the electric fence, if that is between (#1647)
   },
 
   /** Her drive's way of going somewhere now and then (herDriving.js `outing`): a place picked from the farm's, the gateways there and the way back. */
@@ -1193,6 +1193,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
   /** Whether she could drive straight from a to b: inside the farm's hedges, nothing in the way (the hedges between fields included). */
   driveClear(a, b) {
     if (this.world.fields && !this.world.fields.inFarm(b.x, b.z, 6)) return false;
+    if (crossesWire(this.world.layout, a, b)) return false; // the hill's electric fence, which has no collider to meet
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz);

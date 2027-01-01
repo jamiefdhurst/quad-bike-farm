@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ElectricFence, createElectricFence, driveRoute, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
+import { ElectricFence, createElectricFence, crossesWire, driveNext, driveRoute, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
 import { LAYOUT, fromPlan } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -260,7 +260,32 @@ describe('any way a girl drives', () => {
     expect(same).toBeGreaterThan(200);
   });
 
-  it('is asked for by her outings, her parking and her runs, which have no other way of working one out to drive', () => {
+  it('is round by the gap when she follows somebody over, a step at a time, and out the other side without turning back', () => {
+    for (const from of places) {
+      for (const to of places.filter((_, i) => i % 5 === 0)) {
+        const pos = { ...from };
+        let steps = 0;
+        while (Math.hypot(pos.x - to.x, pos.z - to.z) > 0.6) {
+          const next = driveNext(LAYOUT, pos, to);
+          const d = Math.hypot(next.x - pos.x, next.z - pos.z);
+          pos.x += ((next.x - pos.x) / d) * Math.min(0.5, d);
+          pos.z += ((next.z - pos.z) / d) * Math.min(0.5, d);
+          if (f.near(pos.x, pos.z, 1.3)) throw new Error(`by the wire at ${JSON.stringify(f.along(pos.x, pos.z))}`);
+          if (++steps > 2500) throw new Error(`never there: ${JSON.stringify([f.along(from.x, from.z), f.along(to.x, to.z)])}`);
+        }
+      }
+    }
+  });
+
+  it('never has a leg of a loop of her own through the wire', () => {
+    expect(crossesWire(LAYOUT, at(60, -12), at(60, 12))).toBe(true);
+    expect(crossesWire(LAYOUT, at(60, 2), at(120, 12))).toBe(false);
+    expect(crossesWire(LAYOUT, at(f.gap.at, -4), at(f.gap.at, 4))).toBe(false);
+    expect(crossesWire({}, at(60, -12), at(60, 12))).toBe(false);
+    expect(readSource('src/npc/companionDriving.ts')).toMatch(/driveClear\(a, b\) \{[^}]*crossesWire\(this\.world\.layout, a, b\)/);
+  });
+
+  it('is asked for by her outings, her parking and her runs wherever they go by the gateways', () => {
     for (const file of ['src/npc/companionDriving.ts', 'src/npc/timedRunsHost.ts']) {
       const asked = readSource(file).match(/fields\.route\(/g) ?? [];
       expect(asked.length, file).toBe(file.endsWith('timedRunsHost.ts') ? 1 : 0); // the hill climb's, which goes in by the ford first and then by the gap itself

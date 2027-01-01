@@ -9,6 +9,7 @@ import { planLap } from './race.ts';
 import { dragRoute } from './drag.ts';
 import { rampPoint, type Ramp } from './jumps.ts';
 import { stripFrame } from '../world/layout.ts';
+import { roundByGap, type FencedLayout } from '../world/electricFence.ts';
 
 /** Metres behind the start line the girls stage before they come up to the grid. */
 export const RACE_STAGE_BACK = 14;
@@ -76,7 +77,7 @@ interface RacesGame {
   girlUnits: RaceUnit[];
   player: { position: Spot };
   world: {
-    layout: { dragStrip: { x: number, z: number, yaw: number, length: number, runOff: number }, puddleRadius: number };
+    layout: { dragStrip: { x: number, z: number, yaw: number, length: number, runOff: number }, puddleRadius: number } & FencedLayout;
     heights: { puddles?: Spot[] };
     track: Track;
     bogHazards(): { x: number, z: number, radius: number }[];
@@ -321,10 +322,11 @@ export class RacesHost {
     const beside = { x: q.position.x + side.x * 3.2, z: q.position.z + side.z * 3.2 };
     const quad = g.girlUnits.find((u) => u.id === e.pick)?.quad;
     if (!quad) return;
+    const route = roundByGap(g.world.layout, [{ x: quad.position.x, z: quad.position.z }, beside]).slice(1); // not through the hill's electric fence (#1647)
     c.requestDrive(quad, {
       race: {
-        route: [beside],
-        gridIndex: 0,
+        route,
+        gridIndex: route.length - 1,
         cruise: 9,
         throttle: 0.7,
         go: () => false,
