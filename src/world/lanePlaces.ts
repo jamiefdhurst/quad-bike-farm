@@ -113,7 +113,7 @@ export function backLaneThings(road: Road, heightAt: (x: number, z: number) => n
     const { posts, yaw } = laneGatePosts(road, g);
     for (const p of posts) out.push(box('gate', `Back Lane's ${g.id} gatepost`, p.x, p.z, LANE_POSTS.gate, LANE_POSTS.gate, yaw, true, { gate: true }));
   }
-  for (const sg of laneSignSpots(road, heightAt)) out.push(box('prop', `Back Lane's ${sg.kind} sign`, sg.x, sg.z, LANE_POSTS.sign, LANE_POSTS.sign, 0, true));
+  for (const sg of laneSignSpots(road, heightAt)) out.push(box('prop', `Back Lane's ${sg.kind} sign`, sg.x, sg.z, LANE_POSTS.sign, LANE_POSTS.sign, 0, true, sg.kind === 'gauge' ? { water: true } : {})); // the ford's gauge is meant to stand in it
   const fp = laneFingerpost(road);
   if (fp) out.push(box('prop', "Back Lane's fingerpost", fp.x, fp.z, LANE_POSTS.fingerpost, LANE_POSTS.fingerpost, 0, true));
   for (const d of laneDrains(road)) out.push(box('prop', "Back Lane's drain", d.x, d.z, DRAIN.hx, DRAIN.hz, d.yaw, false));
