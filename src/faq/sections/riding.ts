@@ -200,6 +200,11 @@ export const RIDING = {
       tip: 'The river is in Brook Meadow, through the gateway on the stone track\'s way south. Cross it between the white posts.',
     },
     {
+      q: 'Can I tell how deep the water is by looking at it?',
+      a: `Roughly. Where it is shallow you see the gravel through it, and where it is deep it is green-brown to nearly black. Look down into it, not across: from low down the sky's reflection hides the bed however shallow it is. The river, the stream and the ponds all work the same way. The crossing's white posts are marked with the depth too.`,
+      tip: 'Look down into the water, not across it: gravel showing through means it is shallow.',
+    },
+    {
       q: 'Why are the river\'s banks so steep in places?',
       a: `The water sits well below the field, as a real lowland river's does. On the outside of each bend the current has cut the bank into a steep face of bare earth; on the inside it has dropped a low bar of gravel that slopes gently down to the water. So the easy ways down to the water are the crossing, the gravel bars and the cattle's trodden drinking places, and the cut banks are best left alone. The brook it runs on into past the meadow has small steep banks of its own and a stock fence along it, round posts with four plain wires and a barbed one over them, open where the boundary track fords it and at one gap half-way.`,
     },

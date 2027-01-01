@@ -1080,7 +1080,7 @@
   },
   "src/world/hillProps.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 4
     }
   },
   "src/world/hutBuild.ts": {
@@ -1113,7 +1113,7 @@
   },
   "src/world/landmarkProps.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 7
     }
   },
   "src/world/laneFittingsProps.ts": {

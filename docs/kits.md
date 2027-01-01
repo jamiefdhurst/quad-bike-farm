@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 9 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`, `crackWillowModel`, `pollardModel`.
 
-71 kit modules, 369 pieces.
+72 kit modules, 371 pieces.
 
 ## Kits by thing
 
@@ -363,6 +363,15 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 34 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 21 |
 | `ribbonGeometry` | A flat ribbon (webbing, a strap, a conveyor's belt) along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 3 |
+
+### Water
+
+`src/world/kits/water.ts`: The one surface the river, the brook, the stream and the ponds are drawn with, and the order what lies under and over it is drawn in.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `waterMaterial` | Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it | { map, shaded, still } |  |  | 1 | 288 | 1 | 2 |
+| `foamMaterial` | The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen | map |  |  | 1 | 288 | 1 | 1 |
 
 ### Worn steel
 

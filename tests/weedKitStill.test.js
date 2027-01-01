@@ -99,7 +99,8 @@ const BEFORE = {
   // #1596 built the shipping container again: re-recorded for it, the weeds and every other mesh as main's.
   // It then seated the grass and seedlings on the heaps, and the drums' weeds, in the slope: both re-recorded, the same 55 weeds where they were in x and z.
   // #1680 built the reeds, rushes and sedge of the pit's pond again: re-recorded for the three, the weeds and every other mesh as main's.
-  quarry: { weeds: 55, weedHash: 'cbb92aa6', restHash: '59b5a380', next: '-' },
+  // #2300 gave the sedge's flower stems three sides: re-recorded for the sedge, with everything else as main's (tests/pitHillWoodStill.test.js).
+  quarry: { weeds: 55, weedHash: 'cbb92aa6', restHash: '59256506', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 

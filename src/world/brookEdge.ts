@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GroundGrid } from './groundTiles.ts';
 import { wetEarthMaterial } from './kits/ground.ts';
+import { WATER_ORDER } from './kits/water.ts';
 import type { Brook } from './brook.ts';
 
 /** Metres: from how far out from the lane's middle to how far, a step along, how many times its line is smoothed, how far up the bank it fades out,
@@ -102,7 +103,7 @@ export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) =>
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, wetEarthMaterial());
   mesh.receiveShadow = true;
-  mesh.renderOrder = -1; // before the water, which it hides where it stands over it
+  mesh.renderOrder = WATER_ORDER.onBed; // before the water, which it hides where it stands over it
   const z = brook.zAt(laneX);
   mesh.userData.tile = { minX: laneX - BROOK_EDGE.to, maxX: laneX + BROOK_EDGE.to, minZ: z - 8, maxZ: z + 8 };
   const group = new THREE.Group();

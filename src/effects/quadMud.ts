@@ -96,7 +96,13 @@ export interface MuddyVehicle extends SprayVehicle, CoatedVehicle {
 }
 
 /** The world the mud lies on: its ground and its weather's snow cover. */
-export interface MudWorld { groundHeightAt(x: number, z: number): number; weather?: { cover?: number } | null }
+export interface MudWorld { groundHeightAt(x: number, z: number): number; waterBodyAt?(x: number, z: number): number; weather?: { cover?: number } | null }
+
+/**
+ * How much river, stream or pond there is at a wheel (`waterBodyAt`, 0 to 1; the crossing's wade is a third) for it to leave no track: one laid on the bed was
+ * drawn over the water, as tracks are drawn over whatever lies on the ground (#563). A puddle is paint and takes a track as it did.
+ */
+const UNDER_WATER = 0.1;
 
 /** One wheel's rut this step (mudRuts.ts), with its snow chain's share. */
 type RutTrack = RutWheel & { chain: number };
@@ -144,7 +150,7 @@ export class QuadMud {
       quad.wheels[i].object.getWorldPosition(_p);
       r.x = _p.x;
       r.z = _p.z;
-      r.contact = info[i].contact;
+      r.contact = info[i].contact && (this.world.waterBodyAt?.(r.x, r.z) ?? 0) < UNDER_WATER;
       r.mud = Math.min(1, Math.max(info[i].mud, info[i].puddle));
       r.chain = quad.snowChains?.fitted[i] ? (this.world.weather?.cover ?? 0) : 0; // a snow chain's links pressed into the snow (#142)
     }

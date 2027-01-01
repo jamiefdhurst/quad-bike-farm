@@ -171,6 +171,36 @@ describe('a sedge\'s flower heads (#1724)', () => {
   });
 });
 
+describe('a sedge\'s flower stems (#2300)', () => {
+  it('are as wide seen from the side as from the front, from the foot to the head, in no more triangles than the flat ones took', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const geo = sedgeModel(seeded(seed));
+      const [p, c] = [geo.attributes.position, geo.attributes.color];
+      const brown = new THREE.Color('#4a3a24');
+      const isHead = (i) => Math.abs(c.getX(i) - brown.r) + Math.abs(c.getY(i) - brown.g) + Math.abs(c.getZ(i) - brown.b) < 1e-3;
+      const HEAD = 24; // points in a head: eight faces
+      const STEM = 54; // and in its stem just before it: three sides of three pieces
+      let stems = 0;
+      for (let i = STEM; i < p.count; i++) {
+        if (!isHead(i) || isHead(i - 1)) continue;
+        expect(isHead(i + HEAD - 1)).toBe(true);
+        stems++;
+        for (let piece = 0; piece < 3; piece++) {
+          // The three corners of the stem at the foot of this piece, seen from every way round it.
+          const ring = [0, 1, 2].map((side) => new THREE.Vector3().fromBufferAttribute(p, i - STEM + piece * 18 + side * 6));
+          const widths = Array.from({ length: 24 }, (_, k) => {
+            const across = ring.map((v) => v.x * Math.cos((k / 24) * Math.PI) + v.z * Math.sin((k / 24) * Math.PI));
+            return Math.max(...across) - Math.min(...across);
+          });
+          expect(Math.min(...widths), `seed ${seed}, piece ${piece}`).toBeGreaterThan(0.85 * Math.max(...widths));
+          expect(Math.min(...widths)).toBeGreaterThan(0.004);
+        }
+      }
+      expect(stems).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
 describe('Brook Meadow\'s grazing (#999)', () => {
   let c;
   let places;

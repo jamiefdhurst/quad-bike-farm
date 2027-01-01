@@ -24,6 +24,7 @@ import { flutedStem, limb, oakFrame, twigFrom, OAK_CARDS, type BarkColumn } from
 import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
+import { WATER_ORDER, fanWater, waterMaterial } from './kits/water.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
@@ -1070,14 +1071,18 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  const water = mesh(geo, new THREE.MeshStandardMaterial({ color: 0x3a4430, roughness: 0.12, transparent: true, opacity: 0.86, depthWrite: false }), 'pondWater');
+  geo.setAttribute('water', fanWater(pos.map((v, i) => (i % 3 === 2 ? v - cz : v)), Math.min(spotRx, spotRz), POND.water));
+  const water = mesh(geo, waterMaterial({ still: true }), 'pondWater');
+  water.renderOrder = WATER_ORDER.water;
   water.receiveShadow = true;
   body.add(water);
   // The muddy margin round the water, poached and trodden on the south-west side, where the stock come down.
   const origin = { x: cx, y: heights.heightAt(cx, cz), z: cz };
   const margin = groundDisc(heights, origin, spotRx * 1.9, spotRz * 1.9, texturesOf(c).earth, { rings: 5, segs: 32, lift: 0.04 });
+  margin.renderOrder = WATER_ORDER.gravel; // under the water, which it reaches out beneath: drawn in any order it hid the pond from some sides
   group.add(margin);
   const drink = groundDisc(heights, { x: cx - spotRx * 0.9, y: heights.heightAt(cx - spotRx * 0.9, cz + spotRz * 0.8), z: cz + spotRz * 0.8 }, 3.2, 2.4, texturesOf(c).earth, { lift: 0.05 });
+  drink.renderOrder = WATER_ORDER.bars;
   group.add(drink);
   // Reeds on the north and east banks (not the drinking place), tall and stiff.
   const reedGeo = frondGeometry(random, 6, 1.3, 0.035, 0.12);

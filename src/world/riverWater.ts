@@ -11,8 +11,8 @@ type Height = (x: number, z: number) => number;
 
 /** A cross-section of the water: its middle, its level, how dark it is, each side's edge (m from the middle) and how much of it shows at each of `offs` in from that edge and in the middle. */
 export interface WaterSection { x: number; z: number; y: number; shade: number; hn: number; hs: number; n: number[]; s: number[]; offs: number[]; mid: number }
-/** A strip of a section, from `hn` north of its middle to `hs` south of it, with how much shows at each side. */
-export interface WaterStrip { x: number; z: number; y: number; shade: number; hn: number; hs: number; an: number; as: number }
+/** A strip of a section, from `hn` north of its middle to `hs` south of it, with how much shows at each side, and how far out the whole of the water's edges are, `north` and `south`. */
+export interface WaterStrip { x: number; z: number; y: number; shade: number; hn: number; hs: number; an: number; as: number; north: number; south: number }
 
 /** How the water is drawn. */
 export const RIVER_WATER = {
@@ -178,7 +178,7 @@ export function stretchesOf(run: readonly WaterSection[], long: number): WaterSe
 
 /** The water from far off: two strips to a section, from just inside each edge to the middle, all of it showing. */
 export function farWater(run: readonly WaterSection[]): WaterStrip[][] {
-  const strip = (north: boolean): WaterStrip[] => run.map((c) => ({ x: c.x, z: c.z, y: c.y, shade: c.shade, hn: north ? c.hn - 0.3 : 0, hs: north ? 0 : c.hs - 0.3, an: 1, as: 1 }));
+  const strip = (north: boolean): WaterStrip[] => run.map((c) => ({ x: c.x, z: c.z, y: c.y, shade: c.shade, hn: north ? c.hn - 0.3 : 0, hs: north ? 0 : c.hs - 0.3, an: 1, as: 1, north: c.hn, south: c.hs }));
   return [strip(true), strip(false)];
 }
 
@@ -198,7 +198,7 @@ export function drawnEdge(runs: readonly WaterSection[][]): (x: number, side: nu
 export function waterStrips(run: readonly WaterSection[]): WaterStrip[][] {
   const count = run[0]?.offs.length ?? 0;
   const at = (half: number, off: number): number => half - Math.min(off, half * 0.85);
-  const strip = (pick: (c: WaterSection) => Pick<WaterStrip, 'hn' | 'hs' | 'an' | 'as'>): WaterStrip[] => run.map((c) => ({ x: c.x, z: c.z, y: c.y, shade: c.shade, ...pick(c) }));
+  const strip = (pick: (c: WaterSection) => Pick<WaterStrip, 'hn' | 'hs' | 'an' | 'as'>): WaterStrip[] => run.map((c) => ({ x: c.x, z: c.z, y: c.y, shade: c.shade, north: c.hn, south: c.hs, ...pick(c) }));
   const out: WaterStrip[][] = [];
   for (let i = 0; i + 1 < count; i++) {
     const shows = (list: number[], k: number): number => list[k] ?? 1;

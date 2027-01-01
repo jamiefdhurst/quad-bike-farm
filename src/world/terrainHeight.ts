@@ -294,10 +294,16 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     return Math.max(1 - smoothstep(trackHalfWidth * 0.7, trackHalfWidth + 0.6, d), Math.min(1, bogAt(x, z) * 1.5), hill ? hill.mudAt(x, z) : 0, woods ? woods.mudAt(x, z) : 0, quarry ? quarry.mudAt(x, z) : 0, brook ? brook.mudAt(x, z) : 0, GATEWAY_MUD * wornAt(x, z));
   }
 
-  /** 0..1, how much standing water there is here (1 in the middle of a puddle, or in the stream). */
-  function puddleAt(x: number, z: number): number {
+  /** The same for the water that is there whatever the weather: the river, the brook, the stream and the ponds. */
+  function waterBodyAt(x: number, z: number): number {
     let w = Math.max(hill ? hill.waterAt(x, z) : 0, woods ? woods.waterAt(x, z) : 0, quarry ? quarry.waterAt(x, z) : 0, brook ? brook.waterAt(x, z) : 0);
     for (const pond of ponds) w = Math.max(w, pond.waterAt(x, z)); // Far Field's pond is water too, not only a dish (#248)
+    return w;
+  }
+
+  /** 0..1, how much standing water there is here (1 in the middle of a puddle, or in the stream). */
+  function puddleAt(x: number, z: number): number {
+    let w = waterBodyAt(x, z);
     for (const p of puddles) {
       const pd = Math.hypot(x - p.x, z - p.z);
       if (pd < puddleRadius) w = Math.max(w, 1 - smoothstep(puddleRadius * 0.45, puddleRadius * 0.85, pd));
@@ -305,7 +311,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     return w;
   }
 
-  return { heightAt, naturalAt: natural, mudAt, gateWornAt: wornAt, puddleAt, bogAt, puddles, bogs, hill, woods, quarry, brook, moor, slab };
+  return { heightAt, naturalAt: natural, mudAt, gateWornAt: wornAt, puddleAt, waterBodyAt, bogAt, puddles, bogs, hill, woods, quarry, brook, moor, slab };
 }
 
 /**
