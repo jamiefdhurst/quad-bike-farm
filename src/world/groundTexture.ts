@@ -1836,7 +1836,16 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
     }
     for (const h of plan.puddles) puddle(h);
     // The verge: nettles and docks, dark green with the odd paler dock leaf.
-    for (const t of plan.tufts) blot(t.x, t.z, t.r, t.r * 0.7, t.dock ? 'rgba(92,118,50,0.8)' : 'rgba(52,86,40,0.85)', t.r * 5);
+    // Each is a scatter of small leaves thinning to its edge: one dark oval with a clean edge lay on the grass like a hole or a shadow with nothing to cast it (#563).
+    for (const t of plan.tufts) {
+      if (!c.inWin(t.x, t.z, t.r + 0.3)) continue;
+      for (let k = 0; k < 26; k++) {
+        const [turn, out, tone] = [hash(t.r * 91 + k) * Math.PI * 2, Math.sqrt(hash(t.r * 57 + k * 1.7)), hash(t.r * 33 + k * 2.3)];
+        const leaf = Math.max(0.05, t.r * (0.1 + 0.12 * tone));
+        const shows = ((t.dock ? 0.8 : 0.7) * (1 - 0.65 * out)).toFixed(2);
+        blot(t.x + Math.cos(turn) * out * t.r, t.z + Math.sin(turn) * out * t.r * 0.8, leaf * 1.5, leaf * 0.8, t.dock ? `rgba(${86 + tone * 26 | 0},${112 + tone * 22 | 0},52,${shows})` : `rgba(${58 + tone * 24 | 0},${94 + tone * 24 | 0},42,${shows})`, turn * 2);
+      }
+    }
     if (c.fine) {
       const tones = ['rgba(150,144,128,0.85)', 'rgba(104,98,86,0.85)', 'rgba(190,182,160,0.8)'];
       const g = plan.stones;
