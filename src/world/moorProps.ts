@@ -228,7 +228,6 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
   const surface = new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2);
   surface.setAttribute('water', fanWater(Array.from(surface.getAttribute('position').array), 0.7, 0.25));
   const pool = new THREE.Mesh(surface, waterMaterial({ still: true })); // the farm's one water (#563)
-  pool.name = 'springPool';
   pool.renderOrder = WATER_ORDER.water;
   pool.position.set(sx, y + 0.02, sz);
   group.add(pool);

@@ -87,7 +87,9 @@ const BEFORE = {
   // #564 grew its willows and pollards again: the hill's drawn re-recorded, here and in the tests below, its colliders main's, and with those left out every other mesh is main's (the last test).
   // #2300 gave the sedge's flower stems three sides: the hill's and the pit's drawn re-recorded, here and in the tests below, their colliders main's, and with the sedge left
   // out every other mesh is main's (the last test).
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '11bc385a' },
+  // #563 laid its river's steep banks over with earth and turf: the hill's drawn re-recorded, here and in the tests below, its colliders main's, and with the strips left out
+  // every other mesh is main's (the last test).
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '6224bc8d' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ec1a9af1' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
@@ -108,7 +110,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it("draws everything else on the hill as it was before the electric fence's gap was narrowed (#1647)", () => {
-    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '5c25bfe8' });
+    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'f88d7ef7' });
   });
 
   // Main's with the same left out of it, mesh by mesh.
@@ -130,13 +132,17 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it('buildHill: draws everything else as it was before the willows were grown again, and stands them in the same places (#564)', () => {
-    expect(built('buildHill', undefined, ['willows', 'pollards'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '36dbd705' });
+    expect(built('buildHill', undefined, ['willows', 'pollards'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '30f02c50' });
   });
 
   it.each([
-    ['buildHill', ['sedge', 'brookSedge'], { colliders: 559, colliderHash: '785cfdb3', drawnHash: '894ab89b' }],
+    ['buildHill', ['sedge', 'brookSedge'], { colliders: 559, colliderHash: '785cfdb3', drawnHash: '25e5dc46' }],
     ['buildQuarry', ['pit-sedge'], { colliders: 325, colliderHash: '0c586d58', drawnHash: 'a11d81f3' }],
   ])("%s: draws everything but the sedge as it was before its flower stems had three sides (#2300)", (name, without, main) => {
     expect(built(name, undefined, without)).toEqual(main);
+  });
+
+  it("buildHill: draws everything but the river's steep banks as it was before they were laid (#563)", () => {
+    expect(built('buildHill', undefined, 'cutBank')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: '11bc385a' });
   });
 });
