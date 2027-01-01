@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-70 kit modules, 361 pieces.
+70 kit modules, 362 pieces.
 
 ## Kits by thing
 
@@ -253,7 +253,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `tarmacTexture` | A tarmac texture of a kind: the lane's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look, { halfWidth } | lane, drive |  | 1 | 2 | 1 | 2 |
+| `tarmacTexture` | A tarmac texture of a kind: the village street's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look, { halfWidth } | lane, drive |  | 1 | 2 | 1 | 2 |
+| `plainTarmacTexture` | The roads' tarmac: plain stone and binder that tiles with nothing in it to show where, for a road whose own mesh carries its wear and repairs | random |  |  | 1 | 2 | 1 | 1 |
 
 ### Detail layer
 

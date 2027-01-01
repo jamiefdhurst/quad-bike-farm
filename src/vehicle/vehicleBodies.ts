@@ -13,6 +13,8 @@ import { TZ_WHEELS } from './tz65Body.ts';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from './carModel.ts';
 import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from '../world/lorryModel.ts';
 import { buildPickupModel, PICKUP_LAYOUT } from './pickupModel.ts';
+import { CRAG_SPEC, TOR_SPEC, HARTLEY_SPEC, YAK_SPEC, FINCH_SPEC, GRIFFIN_SPEC } from './quadSpecs.ts';
+import { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 import { addPostLivery } from './postLivery.ts';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.ts';
 import type { QuadLook, TrailerLook } from '../world/neighbourFarm.ts';
@@ -64,6 +66,22 @@ export const MODELS: Record<string, ModelSpec> = {
   // The neighbour's farm quad and tipping trailer (#925): parked scenery, worn by what the farm's seed dealt (`look`, neighbourVehicles.ts). Nobody sits in either.
   quad: { build: (c, reg, look) => buildFarmQuad(c, isQuadLook(look) ? look : undefined), layout: FARM_QUAD_LAYOUT, offset: FARM_QUAD_GROUND_OFFSET, seat: { x: 0, y: 0.9, z: -0.1 } },
   tipTrailer: { build: (c, reg, look) => buildFarmTrailer(isTrailerLook(look) ? look : undefined), layout: TIP_TRAILER_LAYOUT, offset: 0, seat: { x: 0, y: 0.58, z: 0 } },
+};
+
+/** How far each model's front wheels turn, in degrees: the farm's own by the vehicle it is (quadSpecs.ts), any other as far as a vehicle does unless it says (vehicleParams.ts). */
+const MAX_STEER_DEG: Record<string, number | undefined> = {
+  crag: CRAG_SPEC.vehicle.maxSteerDeg, passingCrag: CRAG_SPEC.vehicle.maxSteerDeg, visitingCrag: CRAG_SPEC.vehicle.maxSteerDeg, postCrag: CRAG_SPEC.vehicle.maxSteerDeg,
+  tor: TOR_SPEC.vehicle.maxSteerDeg, visitingTor: TOR_SPEC.vehicle.maxSteerDeg, tractor: HARTLEY_SPEC.vehicle.maxSteerDeg, utv: YAK_SPEC.vehicle.maxSteerDeg,
+  finch: FINCH_SPEC.vehicle.maxSteerDeg, griffin: GRIFFIN_SPEC.vehicle.maxSteerDeg,
+};
+
+/** How far a model's front wheels turn, in radians. */
+export const maxSteerOf = (model: string): number => ((MAX_STEER_DEG[model] ?? DEFAULT_VEHICLE_PARAMS.maxSteerDeg) * Math.PI) / 180;
+
+/** How far apart a model's axles are (m): its front wheels to its furthest back. */
+export const wheelbaseOf = (spec: Pick<ModelSpec, 'layout'>): number => {
+  const z = spec.layout.wheels.map((w) => w.z);
+  return Math.max(...z) - Math.min(...z);
 };
 
 /**

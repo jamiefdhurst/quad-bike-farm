@@ -33,7 +33,8 @@ import { buildBrookPipe } from './brookPipe.ts';
 import { buildFarmBridge } from './farmBridge.ts';
 import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
-import { tarmacTexture } from './kits/roads.ts';
+import { tarmacTexture, plainTarmacTexture, onRoad } from './kits/roads.ts';
+import { wearOf } from './roadWear.ts';
 import { Scatter } from './scatter.ts';
 import { layHedge, endGaps, postBoards, postLeaves, bypassPostFace, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
@@ -50,7 +51,7 @@ import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFi
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
 import { fordBed, laneSlows } from './laneSigns.ts';
-import { buildRoadMesh, cutHoles, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { buildRoadMesh, cutHoles, grassStripTexture, inStretches, joiningGiveWays } from './roadMesh.ts';
 import { laneDrains } from './lanePlaces.ts';
 import { drainHole } from './kits/ground.ts';
 import { fieldGatepost, laneGateMaterials } from './laneGateProps.ts';
@@ -580,60 +581,72 @@ export { buildBypassGate as bypassGate, buildQuarryGate as pitFarmGate, buildPit
 
 export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the ground, so things standing on it are lifted by this
 
+let plainRoad: THREE.Texture | null = null;
+/** The one picture of tarmac every road laid as a mesh but the village's shares (#1758). */
+const roadTarmac = (): THREE.Texture => (plainRoad ??= plainTarmacTexture(streamFor('roadTarmac')));
+
+/** The village street's own tarmac, which its end at the A-road carries on. */
+function streetTarmac(): THREE.Texture {
+  const texture = new THREE.CanvasTexture(laneTexture());
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /**
  * The public lane (layout.publicLane) outside the farm's east hedge: its road (world/roads.ts) laid over the ground by the one road mesh builder
  * (world/roadMesh.ts), a worn dashed line down its middle. The only solid things are the invisible walls that shut it in: the ground under it is the terrain's.
  */
-function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
+export function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
   const lane = layout.publicLane;
   if (!lane) return;
   // No invisible walls (#568, #687): the roads end at the A-road's junctions and the lane's southern line, where you are turned round (world/turnRound.ts).
   const net = roadNetwork(layout);
   const road = net.road('lane');
-  const tarmac = new THREE.CanvasTexture(laneTexture());
-  tarmac.wrapS = tarmac.wrapT = THREE.RepeatWrapping;
-  tarmac.colorSpace = THREE.SRGBColorSpace;
+  const tarmac = roadTarmac();
   // One point a metre, as fine as the terrain's own grid, or its bumps show through.
   const points = net.pointsAlong('lane', { step: 1 });
   // Its edge is patched across the village street's mouth as the A-road's is across its side roads' (#2299).
   const opens = road ? junctionMouths(net, road).map((m) => ({ ...m, reach: A_ROAD_PATCH })) : [];
-  buildRoadMesh({ scene, road, points, heights, texture: tarmac, joining: joiningGiveWays(net, 'lane'), mouths: opens });
-  layTarmacOn(scene.getObjectByName('farLand'), 'lane', tarmac); // you are turned round 15 m short of where the far land carries it on
-  // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road in its own newer tarmac and with its edge lines
+  const heightAt = (x: number, z: number): number => heights.heightAt(x, z);
+  const own = onRoad(tarmac, road?.halfWidth ?? lane.halfWidth);
+  const [carriageway] = buildRoadMesh({ scene, road, points, heights, texture: own, joining: joiningGiveWays(net, 'lane'), mouths: opens, wear: wearOf(net, 'lane', heightAt) });
+  inStretches(carriageway);
+  layTarmacOn(scene.getObjectByName('farLand'), 'lane', own); // you are turned round 15 m short of where the far land carries it on
+  // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road with its edge lines
   // broken where a side road opens onto it.
   const a = net.road('aRoad');
   if (a) {
-    const texture = tarmacTexture(null, 'lane', { seed: 421, ...a.texture });
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.colorSpace = THREE.SRGBColorSpace;
     const mouths = junctionMouths(net, a).map((m) => ({ ...m, reach: A_ROAD_PATCH }));
     // Only the side a road opens on breaks its edge line there: the far one runs on past, as on a real road (#1532).
     const edgeBreaks = junctionBreaks(net, a).map((b) => ({ ...b, across: mouths.find((m) => m.from < b.s && m.to > b.s)?.side }));
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks, layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture, mouths });
+    const layBy = layByOf(a, layout.aRoadFittings.layBy);
+    const [main] = buildRoadMesh({
+      scene, road: { ...a, edgeBreaks, layBys: layBy ? [layBy] : [] }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture: onRoad(tarmac, a.halfWidth), mouths, wear: wearOf(net, 'aRoad', heightAt, layBy),
+    });
+    inStretches(main);
   }
   const stub = net.road('streetEnd');
   if (stub) {
     // It starts square to the street's last point, not to its own line, which turns a fifth of a degree there and left a sliver of ground between them (#1531).
     const [first, ...rest] = net.pointsAlong('streetEnd', { step: 1 });
     const last = net.road('street')?.samples.at(-1);
-    buildRoadMesh({ scene, road: stub, points: [last ? { ...first, tx: last.tx, tz: last.tz } : first, ...rest], heights, texture: tarmac });
+    buildRoadMesh({ scene, road: stub, points: [last ? { ...first, tx: last.tx, tz: last.tz } : first, ...rest], heights, texture: streetTarmac() });
   }
 }
 
-/** Back Lane (#686): the single-track loop, in its own worn tarmac with tar-banded cracks and crumbling edges, and the grass down its middle. */
-function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
+/** Back Lane (#686): the single-track loop, its tarmac patched, cracked and eaten at its edges (roadWear.ts), and the grass down its middle. */
+export function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
   const net = roadNetwork(layout);
   const road = net.road('backLane');
   if (!road) return;
-  const tarmac = tarmacTexture(null, 'lane', { seed: 311, ...road.texture });
-  tarmac.wrapS = tarmac.wrapT = THREE.RepeatWrapping;
-  tarmac.colorSpace = THREE.SRGBColorSpace;
   const grass = new THREE.CanvasTexture(grassStripTexture());
   grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
   grass.colorSpace = THREE.SRGBColorSpace;
   const bare = laneSlows(road).map(({ s, facing }) => ({ from: Math.min(s, s + 3 * facing) - 1, to: Math.max(s, s + 3 * facing) + 1 })); // scraped off where SLOW is painted
-  const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
+  const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: onRoad(roadTarmac(), road.halfWidth), wear: wearOf(net, 'backLane', (x, z) => heights.heightAt(x, z)) });
   cutHoles(carriageway.geometry, laneDrains(road).map((d) => ({ x: d.x, z: d.z, yaw: d.yaw, ...drainHole(-d.side) })));
+  inStretches(carriageway);
 }
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */

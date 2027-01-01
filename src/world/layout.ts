@@ -1028,7 +1028,7 @@ function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
 function aRoadLayout(A = A_ROAD_PLAN) {
   return {
     id: 'aRoad', name: `the ${A.number}`, number: A.number, surface: 'tarmac', halfWidth: A.halfWidth, points: A.points.map(fromPlan), markings: { centre: 'dashed', edge: true },
-    dash: A.dash, lineWidth: 0.12, verge: A.verge, hedged: false, draw: 'mesh', lift: 0.07, camber: A.camber, eyes: A.eyes, texture: { patches: 3, bands: 5, crumble: 0.02 },
+    dash: A.dash, lineWidth: 0.12, verge: A.verge, hedged: false, draw: 'mesh', lift: 0.07, camber: A.camber, eyes: A.eyes,
   };
 }
 
@@ -1080,7 +1080,6 @@ function backLaneLayout(B = BACK_LANE_PLAN) {
     cuttings: B.cuttings.map(([from, to]) => ({ from, to })),
     ditch: { ...B.ditch },
     strip: { half: B.strip.half, rects: B.strip.rects.map(([x0, z0, x1, z1]) => [...fromPlan([x0, z0]), ...fromPlan([x1, z1])]) },
-    texture: { patches: 6, bands: 9, crumble: 0.07 },
     gates: B.gates.map((g) => ({ id: g.id, farm: fromPlan(g.farm) })),
     ford: { at: fromPlan(B.ford.at), reach: B.ford.reach },
     moor: { grids: MOOR_FEATURES_PLAN.grids.map((g) => ({ id: g.id, near: fromPlan(g.near) })) }, // where it crosses the common: unhedged on its moor side between the two cattle grids (#713)
