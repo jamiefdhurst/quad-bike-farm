@@ -60,6 +60,29 @@ describe('the far oak', () => {
     expect(a.getCenter(new THREE.Vector3()).distanceTo(b.getCenter(new THREE.Vector3()))).toBeLessThan(sa.y * 0.05);
   });
 
+  it.each(['tree-oak-a', 'tree-oak-b'])('%s keeps its trunk as thick as the near one, and its boughs up into the crown (#1570)', (name) => {
+    const bark = (root) => { root.updateMatrixWorld(true); const m = meshesOf(root).find((o) => !o.material.transparent); return m.geometry.clone().applyMatrix4(m.matrixWorld); };
+    // Its width where planes at a few heights cut its triangles, along x and along z.
+    const widths = (geo, h) => {
+      const at = (i) => new THREE.Vector3().fromBufferAttribute(geo.attributes.position, geo.index ? geo.index.array[i] : i);
+      const box = new THREE.Box3();
+      for (let t = 0; t < tris(geo) * 3; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+        const [p, q] = [at(t + a), at(t + b)];
+        if ((p.y - h) * (q.y - h) < 0) box.expandByPoint(p.lerp(q, (h - p.y) / (q.y - p.y)));
+      }
+      const s = box.getSize(new THREE.Vector3());
+      return [s.x, s.z];
+    };
+    const [near, far] = [bark(models[name]), bark(farTree(models[name]))];
+    const mean = (geo, hs) => hs.flatMap((h) => widths(geo, h)).reduce((a, b) => a + b, 0) / hs.length / 2;
+    const trunk = [0.1, 0.5, 1, 1.5, 2];
+    expect(mean(far, trunk) / mean(near, trunk), 'trunk').toBeGreaterThan(0.9);
+    expect(mean(far, trunk) / mean(near, trunk), 'trunk').toBeLessThan(1.1);
+    const boughs = [3, 3.5, 4, 4.5];
+    expect(mean(far, boughs) / mean(near, boughs), 'boughs').toBeGreaterThan(0.7);
+    expect(tris(far)).toBeLessThanOrEqual(190); // no more than oak b had
+  });
+
   it('keeps the size its leaf cards were grown to as they are fitted to the near crown', () => {
     const leaves = meshesOf(models['tree-oak-a']).find((m) => m.material.transparent);
     const fitted = meshesOf(farTree(models['tree-oak-a'])).find((m) => m.material.transparent);
