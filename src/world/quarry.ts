@@ -425,6 +425,22 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
   };
 
   /**
+   * How much of a heap stands over the ground at (x, z) where the climb's way has raised it by `raised`. A heap stands on the floor, so a side of the
+   * way that reaches one goes up round it rather than lifting it, and one dealt in the way itself is under the ramp, none of it left between the flags.
+   */
+  const heapOver = (x: number, z: number, raised: number): number => {
+    const over = Math.max(0, heapRise(x, z) - raised);
+    return over > 0 ? Math.min(over, Math.max(0, Math.abs(acrossClimb(x, z)) - gateHalf - WAY.verge, -alongClimb(x, z))) : 0;
+  };
+  /** Whether a heap is under the climb's way at (x, z), where it was dealt in the bay beside a buttress, and so isn't there to see. */
+  const heapBuried = (x: number, z: number): boolean => {
+    const { a, s } = polar(x, z);
+    const cut = pit.depth * bankShape((rimAt(a) - s) / runAt(a));
+    const raised = cut - wayCut(x, z, cut);
+    return raised > 0.05 && heapOver(x, z, raised) < 0.02;
+  };
+
+  /**
    * How far down the wall (x, z) is, 0 at the lip to 1 at the foot and more out on the floor, for what the ground is made of there: by the bowl's run,
    * or by its depth where the climb's way has raised or cut it, so the ramp is bank and not floor, and nor is it turf where it is cut through the lip.
    */
@@ -486,11 +502,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     // The screening plant's pad is level: the floor's roughness and the foot of a wall are levelled out under it, and eased back in beyond its edge.
     const flat = plantPadWeight(pit.plant, x, z);
     if (flat > 0) out += (level - pit.depth - out) * flat;
-    // A heap stands on the floor, so a side of the climb's way that reaches one goes up round it rather than lifting it, and one that was dealt in the
-    // way itself is under the ramp, with nothing of it left standing between the flags.
-    let heap = Math.max(0, heapRise(x, z) - filled);
-    if (heap > 0) heap = Math.min(heap, Math.max(0, Math.abs(acrossClimb(x, z)) - gateHalf - 1, -alongClimb(x, z)));
-    return out - pondCut(x, z) + heap + rise;
+    return out - pondCut(x, z) + heapOver(x, z, filled) + rise;
   }
 
   /** 0..1 how much standing water there is at (x, z): the pond, where it is cut deeper than the water stands. */
@@ -582,7 +594,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
 
   return {
     rect, outline, name: q.name, pit, gate, gates, way, pond, waitSpot, climb, held,
-    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, relaid, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
+    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, heapBuried, relaid, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
     bankAt: (x: number, z: number): number => bankAt(x, z, roadNear(x, z)),
     polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, reachMax,
     outside: (x: number, z: number): number => (outline && outlineEdges ? outsidePolygon(outline, x, z, outlineEdges) : outside(rect, x, z)),

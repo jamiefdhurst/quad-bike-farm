@@ -66,6 +66,7 @@ export interface MapWoods {
 /** The gravel pit (world/quarry.ts). */
 export interface MapQuarry {
   name: string, rect: Rect, climb: { points: XZ[] }, pond: MapPond, roadPoints: Point[], rampPoints: Point[], roadHalf: number, pit: { heaps: Disc[] },
+  heapBuried(x: number, z: number): boolean,
   frameAt(a: number, r: number): Point, rimAt(a: number): number, floorEdge(a: number): number,
 }
 /** What the map reads of the farm's fields (world/fields.js createFields). */
@@ -530,7 +531,7 @@ export function quarryOutline(quarry: MapQuarry): QuarryOutline {
     roads: [quarry.roadPoints, quarry.rampPoints].map((pts) => pts.map((p): XZ => [p.x, p.z])),
     roadHalf: quarry.roadHalf,
     pond: quarry.pond,
-    heaps: quarry.pit.heaps.map((h) => ({ x: h.x, z: h.z, r: h.r })),
+    heaps: quarry.pit.heaps.filter((h) => !quarry.heapBuried(h.x, h.z)).map((h) => ({ x: h.x, z: h.z, r: h.r })),
     climb: quarry.climb.points,
   };
 }

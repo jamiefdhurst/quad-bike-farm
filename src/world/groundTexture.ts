@@ -1281,7 +1281,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           const x = h.x - h.r + kx * step;
           const z = h.z - h.r + kz * step;
           const d = Math.hypot(x - h.x, z - h.z) / h.r;
-          if (d > 1) continue;
+          if (d > 1 || quarry.heapBuried(x, z)) continue; // (one under the climb doesn't show through it, #1591)
           const v = hash01(S.heap + hi, kx, kz);
           const m = 0.85 + v * 0.3 + 0.12 * (1 - d);
           let col = sand ? [214 * m, 190 * m, 134 * m] : [138 * m, 135 * m, 130 * m];

@@ -114,6 +114,25 @@ describe("the pit climb's way up the wall (#1591)", () => {
     }
   });
 
+  it('buries a heap that was dealt in the way, and paints none of it on the ramp, and leaves the rest showing', () => {
+    let under = 0;
+    for (const { name, quarry, heightAt } of farms) {
+      const { at, of } = line(quarry);
+      for (const h of quarry.pit.heaps) {
+        const { d, o } = of(h);
+        if (d > 14 && Math.abs(o) < 9) {
+          under++;
+          expect(quarry.heapBuried(h.x, h.z), name).toBe(true);
+          expect(Math.abs(heightAt(h.x, h.z) - heightAt(...at(d, 0))), name).toBeLessThan(0.3);
+        } else if (d < 8) {
+          expect(quarry.heapBuried(h.x, h.z), name).toBe(false);
+          expect(quarry.heapRise(h.x, h.z), name).toBeGreaterThan(1.5);
+        }
+      }
+    }
+    expect(under).toBeGreaterThan(0); // there is such a farm among these
+  });
+
   it('puts a tool left on the wall there back on the ground, and leaves one on the floor as it lay', () => {
     const { quarry, heightAt } = real[0];
     const { at } = line(quarry);
