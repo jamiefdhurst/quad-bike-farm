@@ -245,7 +245,7 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(streamFor('backLaneFordStone'), 'tooled'), roughness: 0.95 });
   const blocks: THREE.Matrix4[] = [];
   // m: where the first block is, one to the next, how high they stand over the ground, and the last two at each end, dropped as a real kerb is.
-  const KERB = { from: 5.4, step: 0.62, up: 0.24, drop: [0.04, 0.14] };
+  const KERB = { from: 5.4, step: 0.62, up: 0.24, drop: [0.03, 0.13] };
   const ground = (x: number, z: number): number => drawnGround(heights.heightAt, x, z); // as it is seen, which cuts across the bank's brow
   for (const side of [1, -1]) {
     const last = Math.floor((2 * KERB.from) / KERB.step);
@@ -255,7 +255,9 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
       const at = (along: number, out: number): number => ground(p.x + p.tx * along - p.tz * out, p.z + p.tz * along + p.tx * out);
       const ends = [-0.27, 0.27].map((d) => [at(d, -0.15), at(d, 0.15)]);
       const mid = ends.map(([a, b]) => (a + b) / 2);
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-p.tz, p.tx) + (random() - 0.5) * 0.1, Math.atan2(mid[1] - mid[0], 0.54), 'YZX'));
+      const lean = [1, 0.5][Math.min(i, last - i)] ?? 0; // the dropped ones lie over with the verge, so the last is flush with it all round
+      const roll = lean * Math.atan2((ends[0][0] + ends[1][0] - ends[0][1] - ends[1][1]) / 2, 0.3);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, Math.atan2(-p.tz, p.tx) + (random() - 0.5) * 0.1, Math.atan2(mid[1] - mid[0], 0.54), 'YZX'));
       const long = 0.5 + random() * 0.1;
       const sunk = random() * 0.05 + Math.max(...ends.map(([a, b]) => Math.abs(a - b) / 2)) + 0.03;
       const up = KERB.drop[Math.min(i, last - i)] ?? KERB.up;

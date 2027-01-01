@@ -178,7 +178,7 @@ const BEFORE = {
   // anew: re-recorded for those signs' posts, and with main's eleven put back every collider is main's 862 and d3319881 (the test below). No chance drawn is another's.
   // #1744, #1751, #1745 and #1752 swung its hedge out further round the passing places, solid in shorter pieces there, moved its signs and seated the ford's kerb ends: re-recorded, and
   // all else that is solid is main's (the test below, by its passing places). No chance drawn is another's.
-  buildBackLaneProps: { colliders: 925, colliderHash: '99f1563a', drawnHash: '43fae0d5' },
+  buildBackLaneProps: { colliders: 925, colliderHash: '99f1563a', drawnHash: '171097cd' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -580,7 +580,7 @@ describe("the small farm's yard things (#1514)", () => {
 // #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
 // #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
 // #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
-const WITH_STILE = { colliders: 926, colliderHash: 'd050fa17', drawnHash: '5686f2d2' };
+const WITH_STILE = { colliders: 926, colliderHash: 'd050fa17', drawnHash: '953c0e1a' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
