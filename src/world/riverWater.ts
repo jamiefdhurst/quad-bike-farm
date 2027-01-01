@@ -4,12 +4,13 @@
 // (riverPlaces.ts), which says where it is a few centimetres deep.
 
 import { waterShade, type FoamSection } from './riverPlaces.ts';
+import { onTriangles } from './groundTiles.ts';
 import type { Brook } from './brook.ts';
 
 type Height = (x: number, z: number) => number;
 
-/** A cross-section of the water: its middle, its level, how dark it is, each side's edge (m from the middle) and how much of it shows at each of `offs` in from that edge. */
-export interface WaterSection { x: number; z: number; y: number; shade: number; hn: number; hs: number; n: number[]; s: number[]; offs: number[] }
+/** A cross-section of the water: its middle, its level, how dark it is, each side's edge (m from the middle) and how much of it shows at each of `offs` in from that edge and in the middle. */
+export interface WaterSection { x: number; z: number; y: number; shade: number; hn: number; hs: number; n: number[]; s: number[]; offs: number[]; mid: number }
 /** A strip of a section, from `hn` north of its middle to `hs` south of it, with how much shows at each side. */
 export interface WaterStrip { x: number; z: number; y: number; shade: number; hn: number; hs: number; an: number; as: number }
 
@@ -22,12 +23,12 @@ export const RIVER_WATER = {
   widen: 0.5, // m either way the widest edge is taken, so the curve never cuts a corner off the water
   smooth: 0.7, // m, how far the curve is smoothed along the line
   step: 0.24, // m the edge may move between two sections before another goes between them
-  offs: [0, 0.5, 1.1, 2], // m in from the edge across the river, where how much shows is set
+  offs: [0, 0.5, 1.1, 2, 3.2], // m in from the edge across the river, where how much shows is set
   brookOffs: [0, 0.5], // and across the brook past it
 };
 
 /**
- * The ground as it is drawn: the terrain's 1 m squares, each split as its finest tiles are (groundTiles.ts `tileIndices`), which is what the water meets, not the
+ * The ground as it is drawn: the terrain's 1 m squares, each split as its finest tiles are (`onTriangles`), which is what the water meets, not the
  * sum behind it. Each corner's height is worked out once.
  */
 export function drawnGround(heightAt: Height): Height {
@@ -42,14 +43,7 @@ export function drawnGround(heightAt: Height): Height {
   };
   return (x, z) => {
     const [x0, z0] = [Math.floor(x), Math.floor(z)];
-    const [u, v] = [x - x0, z - z0];
-    const [b, c] = [corner(x0, z0 + 1), corner(x0 + 1, z0)];
-    if (u + v < 1) {
-      const a = corner(x0, z0);
-      return a + (c - a) * u + (b - a) * v;
-    }
-    const d = corner(x0 + 1, z0 + 1);
-    return d + (b - d) * (1 - u) + (c - d) * (1 - v);
+    return onTriangles(corner(x0, z0), corner(x0, z0 + 1), corner(x0 + 1, z0), corner(x0 + 1, z0 + 1), x - x0, z - z0);
   };
 }
 
@@ -114,7 +108,7 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
       if (underAt(x) || !brook.banks) return 1;
       return smoothstep(0, W.clear, y - ground(x, z + side * Math.max(0, half - Math.min(off, half * 0.85) - W.reach)));
     };
-    return { x, z, y, shade: waterShade(brook, x), hn, hs, n: offs.map((o) => shows(-1, hn, o)), s: offs.map((o) => shows(1, hs, o)), offs };
+    return { x, z, y, shade: waterShade(brook, x), hn, hs, n: offs.map((o) => shows(-1, hn, o)), s: offs.map((o) => shows(1, hs, o)), offs, mid: underAt(x) || !brook.banks ? 1 : smoothstep(0, W.clear, y - ground(x, z)) };
   };
   const moves = (a: WaterSection, b: WaterSection): boolean => Math.max(Math.abs(a.z - a.hn - b.z + b.hn), Math.abs(a.z + a.hs - b.z - b.hs)) > W.step;
   const runs: WaterSection[][] = [];
@@ -151,6 +145,45 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
   return runs;
 }
 
+/** A run with only a section every `every` m and both its ends, for water far off. */
+export function thinned<C extends { x: number }>(run: readonly C[], every: number): C[] {
+  const out: C[] = [];
+  run.forEach((c, i) => {
+    if (i === run.length - 1 || c.x - (out.at(-1)?.x ?? -Infinity) >= every) out.push(c);
+  });
+  return out;
+}
+
+/** A run cut into stretches about `long` m, each beginning on the section the last ended on, so each is only drawn where it is in view. */
+export function stretchesOf(run: readonly WaterSection[], long: number): WaterSection[][] {
+  const out: WaterSection[][] = [];
+  let from = 0;
+  run.forEach((c, i) => {
+    if (i < run.length - 1 && c.x - (run[from]?.x ?? 0) < long) return;
+    if (i > from) out.push(run.slice(from, i + 1));
+    from = i;
+  });
+  return out;
+}
+
+/** The water from far off: two strips to a section, from just inside each edge to the middle, all of it showing. */
+export function farWater(run: readonly WaterSection[]): WaterStrip[][] {
+  const strip = (north: boolean): WaterStrip[] => run.map((c) => ({ x: c.x, z: c.z, y: c.y, shade: c.shade, hn: north ? c.hn - 0.3 : 0, hs: north ? 0 : c.hs - 0.3, an: 1, as: 1 }));
+  return [strip(true), strip(false)];
+}
+
+/** How far the water as it is drawn reaches from its middle at x on `side` (-1 north, 1 south), or null where there is none. */
+export function drawnEdge(runs: readonly WaterSection[][]): (x: number, side: number) => number | null {
+  return (x, side) => {
+    const run = runs.find((r) => x >= (r[0]?.x ?? Infinity) && x <= (r.at(-1)?.x ?? -Infinity));
+    const i = run?.findIndex((c) => c.x >= x) ?? -1;
+    const [b, a] = [run?.[i], run?.[i - 1]];
+    const half = (c: WaterSection): number => (side < 0 ? c.hn : c.hs);
+    if (!b) return null;
+    return a ? half(a) + ((half(b) - half(a)) * (x - a.x)) / (b.x - a.x) : half(b);
+  };
+}
+
 /** A run of sections as strips side by side, each a run of its own two vertices a section, so the rise after rain lifts them all alike. */
 export function waterStrips(run: readonly WaterSection[]): WaterStrip[][] {
   const count = run[0]?.offs.length ?? 0;
@@ -163,7 +196,10 @@ export function waterStrips(run: readonly WaterSection[]): WaterStrip[][] {
     out.push(strip((c) => ({ hn: at(c.hn, off(c, i)), hs: -at(c.hn, off(c, i + 1)), an: shows(c.n, i), as: shows(c.n, i + 1) })));
     out.push(strip((c) => ({ hn: -at(c.hs, off(c, i + 1)), hs: at(c.hs, off(c, i)), an: shows(c.s, i + 1), as: shows(c.s, i) })));
   }
-  out.push(strip((c) => ({ hn: at(c.hn, c.offs.at(-1) ?? 0), hs: at(c.hs, c.offs.at(-1) ?? 0), an: c.n.at(-1) ?? 1, as: c.s.at(-1) ?? 1 })));
+  // And the two either side of the middle, which has a depth of its own: one strip from a bar's shelf to the far side drew the pool between them half clear.
+  const last = (c: WaterSection): number => c.offs.at(-1) ?? 0;
+  out.push(strip((c) => ({ hn: at(c.hn, last(c)), hs: 0, an: c.n.at(-1) ?? 1, as: c.mid })));
+  out.push(strip((c) => ({ hn: 0, hs: at(c.hs, last(c)), an: c.mid, as: c.s.at(-1) ?? 1 })));
   return out;
 }
 
@@ -177,14 +213,17 @@ export function foamStrips(run: readonly FoamSection[]): Array<Array<FoamSection
     return least.map((v, i) => Math.min(pick(run[i] ?? run[0]), ((least[i - 1] ?? v) + 2 * v + (least[i + 1] ?? v)) / 4));
   };
   const [n, s] = [eased((c) => c.hn), eased((c) => c.hs)];
-  const inner = 0.45; // of the way in from each edge to where all of it shows
-  const strip = (pick: (i: number) => [number, number, number, number]): Array<FoamSection & { an: number; as: number }> => run.map((c, i) => {
-    const [hn, hs, an, as] = pick(i);
-    return { ...c, hn, hs, an: an * c.a, as: as * c.a };
-  });
-  return [
-    strip((i) => [n[i] ?? 0, -(n[i] ?? 0) * (1 - inner), 0, 1]),
-    strip((i) => [(n[i] ?? 0) * (1 - inner), (s[i] ?? 0) * (1 - inner), 1, 1]),
-    strip((i) => [-(s[i] ?? 0) * (1 - inner), s[i] ?? 0, 1, 0]),
-  ];
+  const across = [-1, -0.6, -0.25, 0.1, 0.45, 0.7, 1]; // of the way out to each edge
+  /** How much of it shows at `f` of the way across section `i`: gone at the sides and the ends, and broken up into drifts, so it has no outline of its own. */
+  const shown = (i: number, f: number): number => {
+    const c = run[i] ?? run[0];
+    const z = c.z + f * (f < 0 ? n[i] ?? 0 : s[i] ?? 0);
+    const drift = 0.5 + 0.3 * Math.sin(c.x * 1.1 + z * 2.3) + 0.2 * Math.sin(c.x * 2.7 - z * 1.7 + 1.1);
+    return (1 - Math.abs(f) ** 1.5) * c.a ** 2 * (0.25 + 0.75 * drift);
+  };
+  return across.slice(1).map((to, k) => run.map((c, i) => {
+    const from = across[k] ?? -1;
+    const at = (f: number): number => f * (f < 0 ? n[i] ?? 0 : s[i] ?? 0);
+    return { ...c, hn: -at(from), hs: at(to), an: shown(i, from), as: shown(i, to) };
+  }));
 }

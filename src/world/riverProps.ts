@@ -20,7 +20,7 @@ import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { snowPlant } from './snowCoat.ts';
 import { buildCrossingPosts, footSilt, CROSSING_POST, type CrossingPost } from './riverCrossing.ts';
-import { buildRiverBars } from './riverBars.ts';
+import { buildRiverBars, pebblesUnder } from './riverBars.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -183,6 +183,16 @@ function rutTexture() {
   });
 }
 
+/** Lets lying snow cover what is laid on a landing, as it does the bars' pebbles, and leaves it out from over 150 m off, where the mud under it is all you see. */
+function underSnow(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>): void {
+  mesh.geometry.computeBoundingSphere();
+  const [middle, eye] = [mesh.geometry.boundingSphere?.center ?? new THREE.Vector3(), new THREE.Vector3()];
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    mesh.material.opacity = 1 - pebblesUnder();
+    mesh.geometry.setDrawRange(0, eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(middle) < 150 ? Infinity : 0);
+  };
+}
+
 /** The points across a rut, -1 to 1, where how much of it shows is set (`rutOpacity`). */
 const RUT_ACROSS = [-1, -0.5, 0.5, 1];
 
@@ -219,6 +229,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   mesh.name = 'ruts';
+  underSnow(mesh);
   mesh.renderOrder = -1; // over the gravel, which is a step further down, and both under the water
   mesh.receiveShadow = true;
   return mesh;
@@ -408,6 +419,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   // Each pebble is drawn more or less solid, so as the strip fades they drop out one by one (`alphaTest`) rather than all on a line.
   const gravel = new THREE.Mesh(ggeo, new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
   gravel.name = 'gravel';
+  underSnow(gravel);
   gravel.renderOrder = -2;
   gravel.receiveShadow = true;
   group.add(gravel);

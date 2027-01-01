@@ -890,10 +890,10 @@ export function hazardTapeMaterial(): MeshStandardMaterial {
  * The page a depth post is worn and marked with (`depthScaleTexture`), `columns` side by side, each a post's face wide and `high` m tall: the `scale`, whose foot is
  * nought and whose marks end at `marks` m; the `wet` grime, with the water's line `waterAt` m up it; and the `dry` grime of a post on the bank, from its foot.
  */
-export const DEPTH_SCALE = { columns: 3, scale: 0, wet: 1, dry: 2, high: 1.6, marks: 1.04, waterAt: 0.6, every: 0.25 };
+export const DEPTH_SCALE = { columns: 3, scale: 0, wet: 1, dry: 2, high: 1.6, marks: 1.06, waterAt: 0.6, every: 0.25 };
 
 /**
- * A ford post's depth scale and the years on it (#1676), see-through over the post's own white timber: a black bar every 0.25 m with its depth under it in the
+ * A ford post's depth scale and the years on it (#1676), see-through over the post's own white timber: a black bar every 0.25 m with its depth over it, clear of the water in the
  * road signs' figures, some of the paint gone from them; grime thickening to the foot, flakes with the grey wood showing; and on a post in the water a
  * dark wet line with algae below it.
  */
@@ -915,7 +915,7 @@ export function depthScaleTexture(random: () => number): Texture {
       const sw = Math.min(0.0085, 0.07 / wordsWide('0.25')); // all one size, the longest's
       ctx.save();
       ctx.scale(across / m, 1);
-      paintWords(ctx, [{ text: words, x: face / 2 - (wordsWide(words) / 2) * sw, y: up - 0.03 - 5.6 * sw, sw, colour: '#111111' }], (x) => x * m, y, m);
+      paintWords(ctx, [{ text: words, x: face / 2 - (wordsWide(words) / 2) * sw, y: up + 0.014, sw, colour: '#111111' }], (x) => x * m, y, m);
       ctx.restore();
       ctx.fillStyle = '#111111';
     }
@@ -926,6 +926,16 @@ export function depthScaleTexture(random: () => number): Texture {
       ctx.fillRect(D.scale * cw + random() * cw, random() * h, 1 + random() * 2, 2 + random() * 9);
     }
     ctx.globalCompositeOperation = 'source-over';
+    /** Gone by the top of the page, so there is no line where the grime stops. */
+    const gone = (x0: number): void => {
+      const g = ctx.createLinearGradient(0, y(1.15), 0, y(1.57));
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, 0, cw, y(1.15));
+      ctx.globalCompositeOperation = 'source-over';
+    };
     for (const column of [D.wet, D.dry]) {
       const x0 = column * cw;
       const foot = column === D.wet ? D.waterAt : 0;
@@ -950,11 +960,12 @@ export function depthScaleTexture(random: () => number): Texture {
         ctx.fillStyle = 'rgba(52,44,34,0.5)';
         ctx.fillRect(x + wide * 0.4, y(up), 1, tall);
       }
+      gone(x0);
       if (column !== D.wet) continue;
       wash(0, D.waterAt + 0.015, 'rgba(44,52,26,0.97)', 'rgba(62,76,34,0.9)'); // algae, all that is under the water
-      wash(D.waterAt + 0.01, D.waterAt + 0.13, 'rgba(40,40,26,0.88)', 'rgba(70,64,44,0.12)'); // and the wet over it, where the ripples reach
+      wash(D.waterAt + 0.01, D.waterAt + 0.08, 'rgba(40,40,26,0.85)', 'rgba(70,64,44,0.05)'); // and the wet over it, where the ripples reach
       for (let i = 0; i < 90; i++) { // slime hanging in strings from just over the line
-        const [x, top, len] = [x0 + random() * cw, D.waterAt + random() * 0.07, 0.05 + random() * 0.3];
+        const [x, top, len] = [x0 + random() * cw, D.waterAt + random() * 0.04, 0.05 + random() * 0.3];
         ctx.fillStyle = random() < 0.5 ? 'rgba(84,104,42,0.55)' : 'rgba(34,40,20,0.5)';
         ctx.fillRect(x, y(top), 1 + random() * 3, len * m);
       }

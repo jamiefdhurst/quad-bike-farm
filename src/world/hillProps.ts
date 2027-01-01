@@ -14,7 +14,7 @@ import { cairnAt, CAIRN } from './hill.ts';
 import { hillWoodDeal, gorseSpots, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
 import { riffleFoam } from './riverPlaces.ts';
-import { foamStrips, waterSections, waterStrips } from './riverWater.ts';
+import { drawnEdge, farWater, foamStrips, stretchesOf, thinned, waterSections, waterStrips } from './riverWater.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { streamFor } from './propStreams.ts';
@@ -27,12 +27,15 @@ import { snowPlant } from './snowCoat.ts';
 /** The stream's water as the game moves it: its mesh, the frost on it and the rise after rain. */
 export interface StreamView {
   mesh: THREE.Mesh;
+  /** How far the brook's and the river's water is drawn from its middle at x on a side (-1 north, 1 south); null where it isn't. */
+  edgeAt?(x: number, side: number): number | null;
   setFrost(f: number): void;
   update(dt: number, level: number, rise: number, flow: number): void;
 }
 /** A cross-section of a strip of water: its middle, half its width (or each side's), the water's level and how dark it is. */
 interface Section { x: number; z: number; y: number; half?: number; hn?: number; hs?: number; shade?: number }
 
+const RIBBON_FAR = [60, 200] as const; // m off, past which water is drawn plainer, and plainer again
 const WALL_WIDTH = 0.55; // m across the drystone wall's stones, for its far strip
 
 export { matrixAt }; // its home is tiledInstances.ts now; the props that took it from here still can
@@ -102,7 +105,8 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   runs.push(xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) })));
   const brook = heights.brook;
   // The brook's and the river's (riverWater.ts, #1678): each run a few strips side by side, so it thins away over a bar and its edge is a curve.
-  const water = brook ? waterSections(brook, (x, z) => heights.heightAt(x, z)).map(waterStrips) : [];
+  const sections = brook ? waterSections(brook, (x, z) => heights.heightAt(x, z)) : [];
+  const water = sections.flatMap((run) => stretchesOf(run, 120)).map((run) => [waterStrips(run), waterStrips(thinned(run, 2.5)), farWater(thinned(run, 6))]);
   // Peaty, clear-ish moorland water: brown-green, glossy, the bed showing through.
   const map = flowTexture();
   const mat = new THREE.MeshStandardMaterial({ color: STREAM_CLEAR.clone(), map, roughness: 0.12, transparent: true, opacity: 0.86, depthWrite: false, vertexColors: true });
@@ -111,13 +115,14 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const foamRuns = foamMap ? riffleFoam(brook, heights.heightAt) : [];
   const foamMat = foamMap ? new THREE.MeshStandardMaterial({ color: 0xf4f1e8, map: foamMap, roughness: 0.6, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }) : null;
   // Four numbers a colour for both, as a material whose meshes differ in that is fetched again at each.
-  const ribbons = [ribbonMesh(scene, runs, mat, 'stream', (c, v) => [c.x / 6, v], () => [1, 1, 1, 1])];
-  for (const strips of water) {
+  const ribbons = [ribbonMesh(scene, [runs], mat, 'stream', (c, v) => [c.x / 6, v], () => [1, 1, 1, 1])];
+  for (const levels of water) {
+    const [strips] = levels;
     const full = Math.max(0.1, ...strips.flatMap((run) => run.map((c) => Math.abs(c.hn) + Math.abs(c.hs)))); // the streaks laid once across the whole width, as they were on one strip
-    ribbons.push(ribbonMesh(scene, strips, mat, 'brook', (c, v) => [c.x / 6, 0.5 + (v ? c.hs : -c.hn) / full], (c, v) => [c.shade, c.shade, c.shade, v ? c.as : c.an]));
+    ribbons.push(ribbonMesh(scene, levels, mat, 'brook', (c, v) => [c.x / 6, 0.5 + (v ? c.hs : -c.hn) / full], (c, v) => [c.shade, c.shade, c.shade, v ? c.as : c.an]));
   }
   if (foamRuns.length && foamMat) { // (there is foam only with its texture, and so its material)
-    const riffles = ribbonMesh(scene, foamRuns.flatMap(foamStrips), foamMat, 'riffles', (c, v) => [c.x / 2, (v ? c.hs : -c.hn) / 2], (c, v) => [1, 1, 1, v ? c.as : c.an]);
+    const riffles = ribbonMesh(scene, [foamRuns.flatMap(foamStrips), foamRuns.flatMap((run) => foamStrips(thinned(run, 1.5))), foamRuns.map((run) => thinned(run, 2).map((c) => ({ ...c, an: c.a * 0.5, as: c.a * 0.5 })))], foamMat, 'riffles', (c, v) => [c.x / 4, (v ? c.hs : -c.hn) / 4], (c, v) => [1, 1, 1, v ? c.as : c.an]);
     ribbons.push(riffles);
     riffles.mesh.renderOrder = 1; // over the water it lies on, whichever is nearer the camera
   }
@@ -126,13 +131,14 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   let frost = 0;
   return {
     mesh,
+    edgeAt: drawnEdge(sections),
     /** The frost, 0..1: under a hard one the open water reads darker, so it is never taken for ice (#248). */
     setFrost(f: number) {
       frost = f;
     },
     update(dt: number, level: number, rise: number, flow: number) {
       map.offset.x -= dt * 0.12 * flow;
-      if (foamMap) foamMap.offset.x -= dt * 0.35 * flow;
+      if (foamMap) foamMap.offset.x -= dt * 0.175 * flow;
       mat.color.copy(STREAM_CLEAR).lerp(STREAM_SPATE, level).multiplyScalar(1 - 0.5 * frost);
       mat.opacity = 0.86 + 0.1 * level;
       if (Math.abs(rise - lastRise) < 0.003) return;
@@ -152,9 +158,10 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
 /**
  * One mesh of water strips: each run of cross-sections { x, z, half or hn and hs, y } is a strip level across, two vertices a section, so the rise after
  * rain lifts them all alike. `uvAt(c, 0 or 1)` and `colourAt(c, 0 or 1)` (three numbers, or four with how much shows) give each side's texture and colour.
+ * `levels` is the same water from close to, from `RIBBON_FAR[0]` m off and from `RIBBON_FAR[1]`, each of it plainer: only one is drawn, by how far off you are.
  */
 function ribbonMesh<S extends Section>(
-  scene: THREE.Object3D, runs: S[][], material: THREE.Material, name: string, uvAt: (c: S, v: number) => number[], colourAt: (c: S, v: number) => number[],
+  scene: THREE.Object3D, levels: S[][][], material: THREE.Material, name: string, uvAt: (c: S, v: number) => number[], colourAt: (c: S, v: number) => number[],
 ): { mesh: THREE.Mesh, geo: THREE.BufferGeometry, base: number[] } {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -162,18 +169,22 @@ function ribbonMesh<S extends Section>(
   const index: number[] = [];
   const base: number[] = [];
   let at = 0;
-  for (const run of runs) {
-    for (const c of run) {
-      pos.push(c.x, c.y, c.z - (c.hn ?? c.half ?? NaN), c.x, c.y, c.z + (c.hs ?? c.half ?? NaN)); // (each section has one or the other)
-      base.push(c.y);
-      uv.push(...uvAt(c, 0), ...uvAt(c, 1));
-      colour.push(...colourAt(c, 0), ...colourAt(c, 1));
+  const starts: number[] = [];
+  for (const runs of levels) {
+    starts.push(index.length);
+    for (const run of runs) {
+      for (const c of run) {
+        pos.push(c.x, c.y, c.z - (c.hn ?? c.half ?? NaN), c.x, c.y, c.z + (c.hs ?? c.half ?? NaN)); // (each section has one or the other)
+        base.push(c.y);
+        uv.push(...uvAt(c, 0), ...uvAt(c, 1));
+        colour.push(...colourAt(c, 0), ...colourAt(c, 1));
+      }
+      for (let i = 0; i < run.length - 1; i++) {
+        const a = (at + i) * 2;
+        index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+      }
+      at += run.length;
     }
-    for (let i = 0; i < run.length - 1; i++) {
-      const a = (at + i) * 2;
-      index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
-    }
-    at += run.length;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -184,6 +195,17 @@ function ribbonMesh<S extends Section>(
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   mesh.name = name;
+  if (levels.length > 1) {
+    geo.computeBoundingBox();
+    const box = geo.boundingBox ?? new THREE.Box3();
+    const eye = new THREE.Vector3();
+    const show = (level: number): void => geo.setDrawRange(starts[level] ?? 0, (starts[level + 1] ?? index.length) - (starts[level] ?? 0));
+    show(0);
+    mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      const off = box.distanceToPoint(eye.setFromMatrixPosition(camera.matrixWorld));
+      show(off < RIBBON_FAR[0] ? 0 : off < RIBBON_FAR[1] ? 1 : 2);
+    };
+  }
   scene.add(mesh);
   return { mesh, geo, base };
 }
@@ -191,19 +213,22 @@ function ribbonMesh<S extends Section>(
 /** Pale broken water for the riffles (#1000): flecks and short streaks along the flow on nothing, so the water's own colour shows between them. */
 function foamTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 64;
+  const size = canvas.width = canvas.height = 256;
   const g = context2d(canvas, 'the riffles');
-  // Big enough to read from the bank: streaks 10 to 40 cm long and a few cm across, over about half the water (the strip is 2 m to a repeat along it).
-  for (let i = 0; i < 260; i++) {
-    const x = (i * 37) % 128;
-    const y = (i * 23 + ((i * 7) % 11)) % 64;
-    const rx = 3 + ((i * 13) % 10);
-    const ry = 1.2 + ((i * 5) % 4) * 0.6;
-    g.fillStyle = `rgba(255,255,255,${0.45 + ((i * 11) % 7) * 0.08})`;
-    for (const dx of x + rx > 128 ? [0, -128] : [0]) {
+  // 4 m to a repeat: crests 10 to 50 cm long and a few cm across, crooked and of all sizes, thick in some places and gone in others, with flecks of foam
+  // between them. Rows of streaks all one size read as roof tiles (#1678).
+  for (let i = 0; i < 620; i++) {
+    const [u, v] = [(i * 0.61803) % 1, (i * 0.7548 + (i % 13) * 0.031) % 1];
+    const thick = 0.5 + 0.28 * Math.sin(Math.PI * 2 * (u + 2 * v)) + 0.22 * Math.sin(Math.PI * 2 * (3 * u - v) + 2);
+    if (((i * 29) % 100) / 100 > thick) continue;
+    const fleck = i % 3 === 0;
+    const [rx, ry] = fleck ? [0.8 + (i % 4) * 0.4, 0.7 + (i % 3) * 0.3] : [3 + ((i * 13) % 14), 0.7 + ((i * 5) % 5) * 0.3];
+    g.fillStyle = `rgba(255,255,255,${(fleck ? 0.5 : 0.25) + ((i * 11) % 7) * 0.07})`;
+    const [x, y, turn] = [u * size, v * size, (((i * 17) % 11) - 5) * 0.05];
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+      if (x + dx < -rx || x + dx > size + rx || y + dy < -rx || y + dy > size + rx) continue;
       g.beginPath();
-      g.ellipse(x + dx, y, rx, ry, 0, 0, Math.PI * 2);
+      g.ellipse(x + dx, y + dy, rx, ry, turn, 0, Math.PI * 2);
       g.fill();
     }
   }

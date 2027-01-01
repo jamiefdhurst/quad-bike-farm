@@ -300,8 +300,11 @@ export function paintMarks({ samples, heights }: RoadRun, marks: readonly RoadMa
   for (const m of marks) {
     const base = pos.length / 3;
     const [from, to] = [m.s - m.len / 2, m.s + m.len / 2];
-    // Cut at each of the road's own samples, so it lies on the tarmac all the way: laid straight from end to end, one over a rise went under it and left only a stub showing.
-    const cuts = [from, ...samples.map((p) => p.s ?? NaN).filter((s) => s > from + 0.05 && s < to - 0.05), to];
+    // Over a rise it is cut at each of the road's own samples, so it lies on the tarmac all the way: laid straight from end to end it went under and left only a stub showing.
+    const groundAt = (s: number): number => { const p = pointOn(samples, s); return heights.heightAt(p.x, p.z); };
+    const [low, high] = [groundAt(from), groundAt(to)];
+    const between = samples.map((p) => p.s ?? NaN).filter((s) => s > from + 0.05 && s < to - 0.05);
+    const cuts = [from, ...(between.some((s) => groundAt(s) - low - (high - low) * ((s - from) / m.len) > 0.01) ? between : []), to];
     for (const along of cuts) {
       const p = pointOn(samples, along);
       for (const o of [m.a, m.b]) {

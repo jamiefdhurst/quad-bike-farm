@@ -4,7 +4,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { riversidePlaces, waterEdge, fenceStretches } from '../src/world/riverPlaces.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { waterSections, waterStrips, drawnGround } from '../src/world/riverWater.ts';
+import { waterSections, waterStrips, drawnGround, drawnEdge, foamStrips, thinned } from '../src/world/riverWater.ts';
 import { riffleFoam } from '../src/world/riverPlaces.ts';
 
 // The river's banks shaped from its bends, and the brook's past Brook Meadow (#999): a gravel bar inside each bend, a cut bank outside, rushes and sedge at
@@ -176,6 +176,41 @@ describe('the brook past Brook Meadow (#999)', () => {
 describe('the water as it is drawn (#1678)', () => {
   const runs = waterSections(brook, heights.heightAt);
   const ground = drawnGround(heights.heightAt);
+
+  it('shows all of any water over 0.3 m deep, right across, and never a pool half clear between two shallows', () => {
+    const ground = drawnGround(heights.heightAt);
+    for (const run of runs) {
+      const strips = waterStrips(run);
+      run.forEach((c, i) => {
+        if (c.x > brook.river.toX || brook.span() && Math.abs(c.x - brook.span().x) < 6) return;
+        for (const strip of strips) for (const k of [0.25, 0.5, 0.75]) {
+          const s = strip[i];
+          const off = -s.hn + (s.hn + s.hs) * k;
+          if (c.y - ground(c.x, c.z + off) > 0.3 && c.y - ground(c.x, c.z + off * 0.8) > 0.3) expect(s.an + (s.as - s.an) * k, `x ${c.x}, ${off.toFixed(1)} off`).toBeGreaterThan(0.6);
+        }
+      });
+    }
+  });
+
+  it('says where its edge is for the ice along it, and is drawn plainer far off with both its ends kept', () => {
+    const edge = drawnEdge(runs);
+    const c = runs[0][40];
+    expect(edge(c.x, -1)).toBeCloseTo(c.hn, 6);
+    expect(edge(c.x, 1)).toBeCloseTo(c.hs, 6);
+    expect(edge(brook.maxX + 50, 1)).toBeNull();
+    const plain = thinned(runs[0], 6);
+    expect([plain[0], plain.at(-1)]).toEqual([runs[0][0], runs[0].at(-1)]);
+    expect(plain.length).toBeLessThan(runs[0].length / 8);
+  });
+
+  it('breaks the riffles\' white water up, with nothing at its sides or its ends', () => {
+    for (const run of riffleFoam(brook, heights.heightAt)) {
+      const strips = foamStrips(run);
+      for (const c of strips[0]) expect(c.an).toBeLessThan(0.01);
+      for (const c of strips.at(-1)) expect(c.as).toBeLessThan(0.01);
+      for (const s of strips) expect(Math.max(s[0].an, s.at(-1).an)).toBeLessThan(0.01);
+    }
+  });
 
   it('has no step over 0.3 m in either edge between two sections, anywhere along it', () => {
     for (const run of runs) {

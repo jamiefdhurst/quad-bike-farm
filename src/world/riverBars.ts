@@ -10,6 +10,9 @@ import { siltAt } from './riverPlaces.ts';
 import { streamFor } from './propStreams.ts';
 import type { Brook } from './brook.ts';
 
+/** How much of the river's pebbles the snow has covered, 0 to 1: a little of it covers stones a few centimetres through, sooner than it does a track's hardcore. */
+export const pebblesUnder = (): number => Math.min(1, DETAIL_SNOW.value * 3);
+
 /** m of river to one mesh, so only the bars in view are drawn; and m the layer lies over the ground it follows triangle for triangle. */
 export const BAR_STRETCH = 40;
 const LIFT = 0.012;
@@ -28,8 +31,7 @@ export function buildRiverBars(brook: Brook, heightAt: (x: number, z: number) =>
   if (!river || !brook.banks) return [];
   const map = stoneTexture(streamFor('riverPebbles'), 'pebble');
   const material = detailLayerMaterial(map, { name: 'riverPebbles', near: 28, far: 65, repeat: SPAN });
-  // A little snow covers pebbles a few centimetres through, so they go under it sooner than the hardcore the layer was made for.
-  Object.defineProperty(material.uniforms.uSnow = { value: 0 }, 'value', { get: () => Math.min(1.1, DETAIL_SNOW.value * 3), enumerable: true });
+  Object.defineProperty(material.uniforms.uSnow = { value: 0 }, 'value', { get: () => pebblesUnder() * 1.1, enumerable: true });
   const out: THREE.Mesh[] = [];
   const to = Math.min(brook.maxX, river.toX + river.rampOut);
   for (let from = Math.ceil(brook.minX); from < to; from += BAR_STRETCH) {
