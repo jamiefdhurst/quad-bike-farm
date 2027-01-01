@@ -128,13 +128,14 @@ describe('where the plant stands', () => {
 describe('walking on the plant', () => {
   // The plant's colliders in a Rapier world with the player's capsule and controller set up as player.ts does, the ground 6 cm under the pad's top.
   const HALF_HEIGHT = 0.55;
-  const walk = async (from, to, seconds = 10) => {
+  const walk = async (from, to, seconds = 10, { plant = [], crown = null } = {}) => {
     await RAPIER.init();
-    const { boxes } = await build();
+    const { boxes } = await build(...plant);
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     world.createCollider(RAPIER.ColliderDesc.cuboid(300, 0.5, 300).setTranslation(0, -0.56, 0));
     for (const [x, y, z, hx, hy, hz] of boxes) world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z));
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(from[0], -0.01 + HALF_HEIGHT + CAPSULE_RADIUS, from[1]));
+    if (crown !== null) world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.25, 4).setTranslation(from[0], crown - 0.25, 0)); // the top of the heap, as a level step
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(from[0], (crown ?? 0) - 0.01 + HALF_HEIGHT + CAPSULE_RADIUS, from[1]));
     const collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF_HEIGHT, CAPSULE_RADIUS), body);
     const ctl = world.createCharacterController(0.03);
     ctl.setUp({ x: 0, y: 1, z: 0 });
@@ -183,14 +184,27 @@ describe('walking on the plant', () => {
     }
   });
 
-  it('keeps every collider it had, in the order it had them, with the conveyors\' after them, and stops nothing with the heap or the way under the high end (#1594)', async () => {
+  it('stops a walking player on the heap the long conveyor ends over, where it is too low to walk under (#1594)', async () => {
+    const plant = [2.4, 6];
+    const { headX } = await build(...plant);
+    for (const side of [-1, 1]) {
+      const end = await walk([headX - 0.6, side * 2], [headX - 0.6, side * -2], 4, { plant, crown: 2.3 });
+      expect(end.z * side, `from ${side}`).toBeGreaterThan(0.6);
+      expect(end.feet).toBeGreaterThan(2.2); // on the heap still
+    }
+  });
+
+  it('keeps every collider it had, in the order it had them, with the conveyors\' after them, each from its tail to its head (#1594)', async () => {
     const { boxes, headX, headY } = await build();
     const runs = [conveyorBoxes(FIRST_CONVEYOR.tail, FIRST_CONVEYOR.head), conveyorBoxes([PLANT.tailX, PLANT.tailY], [headX, headY])];
     expect(boxes.slice(-runs.flat().length)).toEqual(runs.flat());
     for (const run of runs) for (let i = 1; i < run.length; i++) expect(run[i][0] - run[i][3]).toBeCloseTo(run[i - 1][0] + run[i - 1][3], 6); // no gap along it
-    for (const [, y, , , hy] of runs.flat()) expect(y - hy).toBeLessThan(2.31);
     const last = runs[1].at(-1);
-    expect(last[0] + last[3]).toBeLessThan(headX - 1);
+    expect(last[0] + last[3]).toBeCloseTo(headX, 6); // all the way up
+    for (const [x, y, , hx, hy] of runs[1]) { // and none reaches down past the frame, so the air under it is open
+      const belt = PLANT.tailY + ((headY - PLANT.tailY) * (x - hx - PLANT.tailX)) / (headX - PLANT.tailX);
+      expect(y - hy).toBeGreaterThan(belt - 0.5);
+    }
   });
 
   it('stops a walking player at the hopper, which is solid', async () => {

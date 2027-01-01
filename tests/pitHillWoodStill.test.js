@@ -57,10 +57,10 @@ const BEFORE = {
   // (1 to 2.7 m) and the rolled tyre half a metre off one: both hashes re-recorded, the same count. Piece by piece against main, every other collider and mesh is the same but for what
   // follows them: three loose boulders, the growth on that heap and at the plant, the weeds round the excavator and a few stones of scree.
   // #1593 fitted its site cabin together again: its drawn re-recorded, its colliders main's. With main's cabin put back every other mesh is as it was.
-  // #1594 put its screening plant together again and made the plant's two conveyors solid, and stood the cabin's pallet against its front: both re-recorded, with 19
+  // #1594 put its screening plant together again and made the plant's two conveyors solid, and stood the cabin's pallet against its front: both re-recorded, with 24
   // boxes along the conveyors. Without those its colliders are main's still (the test below), and with main's plant and cabin put back every other mesh is as it was.
   // The pallet by the pond, dealt into a big boulder here, steps off it too, and the growth round its foot goes with it.
-  buildQuarry: { colliders: 320, colliderHash: '9b300c38', drawnHash: '1523c2b6' },
+  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: '1523c2b6' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the

@@ -341,7 +341,7 @@ describe('the pit in the scene (#1004)', () => {
   // Both sums re-recorded when the pit's climb was cleared (after #1591), the counts the same: the plant, the cabin and the excavator stand 2 to 2.7 m from where they
   // did and the rolled tyre half a metre, out of the climb's way; tests/pitHillWoodStill.test.js has the piece by piece comparison with main.
   // #1594 made the plant's conveyors solid: their boxes, the only ones 0.52 m in half their width, are counted apart, and the rest sum as they did.
-  const CONVEYOR_BOXES = 19;
+  const CONVEYOR_BOXES = 24;
   const ofConveyor = (b) => b[5] === 0.52;
   const RELIC_BOXES = { count: 279, sum: 20998.26 };
   const RELIC_BOXES_GAME = { count: 281, sum: 21825.97 };
