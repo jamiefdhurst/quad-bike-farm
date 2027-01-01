@@ -709,11 +709,6 @@
      ]
     ]
    },
-   "texture": {
-    "patches": 6,
-    "bands": 9,
-    "crumble": 0.07
-   },
    "gates": [
     {
      "id": "north",
@@ -885,11 +880,6 @@
    "lift": 0.07,
    "camber": 0.05,
    "eyes": 18,
-   "texture": {
-    "patches": 3,
-    "bands": 5,
-    "crumble": 0.02
-   },
    "number": "A6847"
   },
   {

@@ -1,14 +1,17 @@
 // The farm's tarmac, by kind (#1471): one maker, `tarmacTexture(random, kind)`, for every tarmac a road is laid or painted in, so no place draws its
 // own copy (the rule of two, .claude/rules/looks.md). The pit's broken tarmac (quarryTextures.ts) is a third, still its own.
 //
-//   lane   the lane's, the village street's and the A-road's carriageway: speckle, darker wheel tracks, a pale gritty edge, and a look's repairs,
+//   lane   the village street's carriageway, and the plan's old tarmac: speckle, darker wheel tracks, a pale gritty edge, and a look's repairs,
 //          tar bands and crumbling edges (`tarmacPixels`, roadMesh.ts), seeded by the look rather than drawn from `random`, as it always was
 //   drive  old farm-drive tarmac, a strip across the drive that repeats along it: grey-black chippings in a worn binder, the stones showing where
 //          the wheels have worn it, laid over the drive's and her track's paint as a detail layer (tarmacTracks.ts)
+//
+// Back Lane, the lane and the A-road are laid in `plainTarmacTexture` (#1758): 2 m square of stone and binder, with nothing in it to know it by when it comes
+// round again. What each stretch is known by is on the road's own mesh (roadWear.ts).
 
 import * as THREE from 'three';
-import { canvasTexture } from '../outbuildingProps.ts';
-import { roadTexture, type TarmacLook } from '../roadMesh.ts';
+import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
+import { roadTexture, tarmacPixels, type TarmacLook } from '../roadMesh.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 /** The drive's tarmac's tile in metres along the road before it repeats; across, it is as wide as the road and its broken edges (`TARMAC_EDGE`). */
@@ -133,6 +136,62 @@ function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
   });
 }
 
+/** The plain tarmac's tile (m): square, and stood on a road of any width by `onRoad`. */
+const ROAD_TILE = 2;
+const ROAD_SIZE = 512; // px a side: 4 mm each, so a chipping is three or four
+
+/**
+ * A road's plain tarmac as pixels, `size` square RGBA (#1758): chippings of 8 to 20 mm in mid greys, the odd one warm or white, sat in a dark binder that shows round
+ * them and in a lee at one side of each. They are as thick everywhere, so a tile has no patch, seam or blotch to be known by, and it wraps both ways. Its mean is the
+ * village street's (`tarmacPixels` plain), so the two meet in one tone.
+ */
+export function roadPixels(random: () => number, size = ROAD_SIZE): Uint8ClampedArray {
+  const tone = new Float32Array(size * size).map(() => 47 + (random() - 0.5) * 12);
+  const warm = new Float32Array(size * size);
+  for (let i = 0; i < (size * size) / 16; i++) {
+    const [x, y, r] = [random() * size, random() * size, 1.1 + random() * 1.5];
+    const white = random() < 0.03;
+    const v = white ? 100 + random() * 20 : 56 + random() * 32;
+    const w = random() < 0.15 ? 5 : 0;
+    const [long, turn] = [1 + random() * 0.5, random() * Math.PI];
+    for (let py = Math.floor(y - r * 1.5); py <= y + r * 1.5 + 1; py++) {
+      for (let px = Math.floor(x - r * 1.5); px <= x + r * 1.5 + 1; px++) {
+        const [dx, dy] = [px - x, py - y];
+        const [u, q] = [(dx * Math.cos(turn) + dy * Math.sin(turn)) / long, -dx * Math.sin(turn) + dy * Math.cos(turn)];
+        const d = Math.hypot(u, q) / r;
+        const k = (((py % size) + size) % size) * size + (((px % size) + size) % size);
+        if (d < 1) [tone[k], warm[k]] = [v - 10 * d * d, w];
+        else if (d < 1.5 && dx + dy > 0) tone[k] = Math.min(tone[k], 39);
+      }
+    }
+  }
+  // To the street's own mean, in light as it is drawn rather than in the picture's numbers.
+  const light = (c: number): number => (c / 255) ** 2.2;
+  const plain = tarmacPixels({ size: 128 });
+  let [want, have] = [0, 0];
+  for (let i = 0; i < plain.length; i += 4) want += light(plain[i]) / (plain.length / 4);
+  for (const t of tone) have += light(t) / tone.length;
+  const k = (want / have) ** (1 / 2.2);
+  const data = new Uint8ClampedArray(size * size * 4);
+  tone.forEach((t, i) => data.set([t * k + warm[i], t * k + 1 + warm[i] * 0.5, t * k + 3 - warm[i], 255], i * 4));
+  return data;
+}
+
+/** `texture` (`plainTarmacTexture`) for a road `halfWidth` m each side of its middle, whose mesh counts it once across: its stones as wide as they are long. The picture is shared. */
+export function onRoad(texture: THREE.Texture, halfWidth: number): THREE.Texture {
+  const own = texture.clone();
+  own.repeat.set((2 * halfWidth) / ROAD_TILE, 4 / ROAD_TILE); // a road's mesh counts one along it every 4 m
+  return own;
+}
+
+/** The plain tarmac (`roadPixels`) as a texture, tiling: one picture for every road laid in it, each through `onRoad`. */
+export function plainTarmacTexture(random: () => number): THREE.CanvasTexture {
+  const texture = canvasTexture(ROAD_SIZE, ROAD_SIZE, (ctx) => paintPixels(ctx, ROAD_SIZE, ROAD_SIZE, (data) => data.set(roadPixels(random))));
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 /** The lane's tarmac, as it always was: the look's pixels on a canvas, as a texture. */
 function lane(look: TarmacLook): THREE.CanvasTexture {
   return new THREE.CanvasTexture(roadTexture(look));
@@ -157,8 +216,16 @@ export const KIT: Kit = {
   about: 'The farm\'s tarmac by kind, for the roads laid as meshes and the ones painted into the ground',
   pieces: [
     {
-      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the lane\'s seeded carriageway, or the drive\'s chippings in a worn binder', takes: 'random, kind, look, { halfWidth }', kinds: TARMAC_KINDS,
+      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the village street\'s seeded carriageway, or the drive\'s chippings in a worn binder', takes: 'random, kind, look, { halfWidth }', kinds: TARMAC_KINDS,
       sample: (kind = 'lane') => texturePanel(tarmacTexture(sampleRandom(), kind), 2, 2),
     },
+    {
+      name: 'plainTarmacTexture', about: 'The roads\' tarmac: plain stone and binder that tiles with nothing in it to show where, for a road whose own mesh carries its wear and repairs', takes: 'random',
+      sample: () => texturePanel(plainTarmacTexture(sampleRandom()), 2, 2),
+    },
   ],
+  helpers: {
+    roadPixels: 'the plain tarmac as pixels, which plainTarmacTexture puts on a canvas and the tests read',
+    onRoad: 'the plain tarmac at its real size on a road of a width, sharing the one picture',
+  },
 };

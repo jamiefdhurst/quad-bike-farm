@@ -13,6 +13,8 @@ import { canvasTexture, paintPixels } from './outbuildingProps.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { chippingGeometry } from './kits/nature.ts';
 import { roadGritMaterial } from './kits/stone.ts';
+import { paintTone, layRepairs } from './roadRepairs.ts';
+import type { RoadWear } from './roadWear.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 
@@ -366,9 +368,10 @@ const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits:
  * (the village), through roadStrip and kerbFace above. Adds the meshes to `scene` and returns them.
  */
 export function buildRoadMesh(
-  { scene, road, points, heights, texture, joining = [], mouths = [] }: {
+  { scene, road, points, heights, texture, joining = [], mouths = [], wear = null }: {
     scene: THREE.Object3D, road: MeshRoad | null | undefined, points?: RunPoint[] | null, heights: RoadRun['heights'], texture: THREE.Texture, joining?: readonly JoiningGiveWay[],
     mouths?: ReadonlyArray<{ from: number, to: number, side: number, reach: readonly [number, number] }>, // where side roads laid as meshes open onto it: metres along it, and how far in and out its edge is patched
+    wear?: RoadWear | null, // how it has worn along its length, and its repairs (roadWear.ts, #1758)
   },
 ): THREE.Mesh[] {
   if (!road) throw new TypeError('no road to draw'); // reading it threw
@@ -377,7 +380,7 @@ export function buildRoadMesh(
   const meshes: THREE.Mesh[] = [];
   const lift = road.lift ?? 0.07;
   const crown = road.camber ? { height: road.camber, half: road.halfWidth } : null;
-  const body = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.92, ...POLY });
+  const body = new THREE.MeshStandardMaterial({ map: texture, color: 0xffffff, roughness: 0.92, vertexColors: !!wear, ...POLY });
   const bell = road.bellmouth ?? null;
   const junctionEnds = road.junctions ?? [];
   const bellEnd = bell ? (junctionEnds[0]?.end ?? 'start') : null;
@@ -389,7 +392,7 @@ export function buildRoadMesh(
   const fromMouth = mouth && bellEnd === 'end' ? reversed(run) : run;
   const far = (mouth && road.farMouth) || null; // and a road with one at each end (Back Lane, #1756), from there to there
   if (mouth) meshes.push(mouthedStrip({ samples: fromMouth, heights }, mouth, lift, body, crown, { far, skip: inGap, kerbed: true }));
-  else meshes.push(...asOne(roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown, skip: inGap })));
+  else meshes.push(...asOne(roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown, skip: inGap, cols: wear?.cols ?? 5 })));
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
   const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
@@ -484,6 +487,12 @@ export function buildRoadMesh(
     const kerbs = mouthKerbMeshes(m, heights, lift);
     for (const k of kerbs) k.frustumCulled = true; // the two are a long way apart, so each is drawn only where it is seen
     meshes.push(...kerbs);
+  }
+  // Last, as the paint is laid by the road's own surface: how it has worn, and its repairs let into its one mesh.
+  if (wear) {
+    const way = run.map((p, i) => ({ ...p, s: p.s ?? i }));
+    for (const m of meshes) if (m.material === body) paintTone(m.geometry, way, wear);
+    if (first) layRepairs(first.geometry, way, wear.repairs);
   }
   for (const m of meshes) scene.add(m);
   return meshes;
