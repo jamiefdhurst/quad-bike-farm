@@ -1,0 +1,120 @@
+// The river's steep cut banks as they are drawn (#563). The ground is 1 m triangles, so a steep bank was a folded sheet that met the water in a saw's edge.
+// A strip of earth under its turf is laid over each, as the brook has by the lane's bridge (brookEdge.ts): it comes up out of the water along one smooth line, just
+// in front of the furthest tooth, and climbs the bank on its own even face to the lip. The ground itself, and what drives on it, is as it was. It wears away
+// to nothing where the bank is not steep: the landings, the gravel bars and the drinking places. The heights are pure; `buildRiverBanks` draws them.
+
+import * as THREE from 'three';
+import { edgeGeometry, lift, type EdgeRun } from './brookEdge.ts';
+import { cutBankMaterial } from './kits/ground.ts';
+import type { Brook } from './brook.ts';
+
+type Height = (x: number, z: number) => number;
+
+/** Metres, but for `steep`: how far the ground stands over the water `rise` m up the bank where the strip begins to show and where all of it does; a step along; how
+ * far along the bank its line and its face are evened out; how long a stretch is drawn as one; and how far past the farm bridge it begins. */
+export const RIVER_BANKS = { rise: 0.6, steep: [0.24, 0.42], step: 0.5, even: 1, tile: 40, bridge: 3 } as const;
+/** Its cross-section: metres out from its line, and how far up the picture (kits/ground.ts, `cut`) each is. The first two are under the water. */
+const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.72, 0.56], [1.05, 0.74], [1.5, 0.98]] as const;
+/** Which of them is the waterline. */
+export const BANK_LINE = 2;
+const PICTURE = 5; // m of bank to a picture
+
+const SAMPLE = 0.25; // m along the river between the places the drawn edge is found
+const ease = (a: number, b: number, v: number): number => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** Each of a list evened out with those within `n` of it, the nearest most. */
+const evened = (list: readonly number[], n: number): number[] => list.map((_, i) => {
+  let [sum, all] = [0, 0];
+  for (let k = Math.max(0, i - n); k <= Math.min(list.length - 1, i + n); k++) {
+    const w = n + 1 - Math.abs(k - i);
+    sum += w * (list[k] ?? 0);
+    all += w;
+  }
+  return sum / all;
+});
+/** The most or the least (`pick`) of a list within `n` of each. */
+const within = (list: readonly number[], n: number, pick: (...of: number[]) => number): number[] => list.map((_, i) => pick(...list.slice(Math.max(0, i - n), i + n + 1)));
+
+/** m from the river's middle at x, its water at `level`, to where the drawn ground (`surface`) first stands out of its water on `side`. */
+export function drawnShore(brook: Brook, surface: Height, x: number, side: number, level: number): number {
+  const [z, far] = [brook.zAt(x), brook.halfAt(x) + 3];
+  let r = 0.2;
+  while (r < far && surface(x, z + side * r) < level) r += 0.04;
+  return r;
+}
+
+/** The strips, both banks, a run for each steep stretch: sections of [x, y, z, how much shows] from under the water to over the lip. `surface` is the ground as
+ * it is drawn and `levelAt` the water's. */
+export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number) => number): EdgeRun[] {
+  const [B, river] = [RIVER_BANKS, brook.river];
+  if (!river) return [];
+  const from = river.fromX + B.bridge;
+  const n = Math.round((river.toX - from) / SAMPLE);
+  const xs = Array.from({ length: n + 1 }, (_, i) => from + i * SAMPLE);
+  const reach = Math.round(B.even / SAMPLE);
+  const runs: EdgeRun[] = [];
+  for (const side of [-1, 1]) {
+    const shore = xs.map((x) => drawnShore(brook, surface, x, side, levelAt(x)));
+    const over = (x: number, r: number): number => surface(x, brook.zAt(x) + side * r) - levelAt(x);
+    const steep = evened(within(xs.map((x, i) => ease(B.steep[0], B.steep[1], over(x, (shore[i] ?? 0) + B.rise))), 3, Math.max), 3);
+    // The nearest of the teeth round about, evened out no further than they were looked for, so it is never behind one.
+    const line = evened(within(shore, reach, Math.min), reach).map((r) => r - 0.06);
+    // The bank's height so far out from that line, evened along the river, and never a shelf at the water where the drawn bank stands back.
+    const faces = ACROSS.slice(BANK_LINE).map(([out]) => evened(xs.map((x, i) => Math.max(Math.min(0.3, out * 0.6), over(x, (line[i] ?? 0) + out))), reach));
+    let run: EdgeRun = [];
+    const close = (): void => {
+      if (run.length > 3) {
+        lift(run, surface);
+        runs.push(run);
+      }
+      run = [];
+    };
+    for (let i = 0; i <= n; i += Math.round(B.step / SAMPLE)) {
+      const [x, shows] = [xs[i] ?? NaN, Math.min(steep[i] ?? 0, i / 6, (n - i) / 6)];
+      if (shows < 0.02) {
+        close();
+        continue;
+      }
+      const [z, level, at] = [brook.zAt(x), levelAt(x), line[i] ?? NaN];
+      run.push(ACROSS.map(([out], k) => {
+        const zz = z + side * (at + out);
+        const y = k < BANK_LINE ? Math.min(level + out, surface(x, zz) + 0.3) : level + (k === BANK_LINE ? 0.012 : (faces[k - BANK_LINE]?.[i] ?? 0) + 0.02);
+        return [x, y, zz, shows];
+      }));
+    }
+    close();
+  }
+  return runs;
+}
+
+/** The strips in stretches `RIVER_BANKS.tile` m long, both banks in one mesh, each with its tile for the draw distance. */
+export function buildRiverBanks(brook: Brook, surface: Height, levelAt: (x: number) => number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'riverBanks';
+  const runs = riverBankRuns(brook, surface, levelAt);
+  const tiles = new Map<number, EdgeRun[]>();
+  for (const run of runs) for (let i = 1, from = 0; i < run.length; i++) {
+    const tile = Math.floor((run[i - 1]?.[0]?.[0] ?? 0) / RIVER_BANKS.tile);
+    if (i < run.length - 1 && Math.floor((run[i]?.[0]?.[0] ?? 0) / RIVER_BANKS.tile) === tile) continue;
+    tiles.set(tile, [...(tiles.get(tile) ?? []), run.slice(from, i + 1)]);
+    from = i;
+  }
+  /** How far up the picture a point is, the turf hanging lower in some places than others. */
+  const up = (x: number, side: number, k: number): number => {
+    const v = ACROSS[k]?.[1] ?? 0;
+    return v + 0.09 * ease(0.2, 0.7, v) * (Math.sin(x * 0.83 + side * 2) + 0.6 * Math.sin(x * 2.1 + side));
+  };
+  for (const cut of tiles.values()) {
+    const geo = edgeGeometry(cut, (x, z, k) => [x / PICTURE + (z > brook.zAt(x) ? 0.37 : 0), up(x, Math.sign(z - brook.zAt(x)), k)], (_, x) => 0.92 + 0.08 * Math.sin(x * 0.47) + 0.05 * Math.sin(x * 1.3));
+    const mesh = new THREE.Mesh(geo, cutBankMaterial());
+    mesh.name = 'cutBank';
+    mesh.receiveShadow = true;
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox ?? new THREE.Box3();
+    mesh.userData.tile = { minX: min.x, maxX: max.x, minZ: min.z, maxZ: max.z };
+    group.add(mesh);
+  }
+  return group;
+}

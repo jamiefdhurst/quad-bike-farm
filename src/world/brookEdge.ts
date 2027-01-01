@@ -19,14 +19,14 @@ export type EdgeRun = number[][][];
 
 /** Raises the strip's points until none of the ground comes through between them: each triangle of it, as it is drawn, is looked at every few centimetres, and its corners
  * lifted by what it lacks there, the nearest most. */
-function lift(run: EdgeRun, grid: GroundGrid): void {
-  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < run.length; i++) for (let k = 2; k < ACROSS.length; k++) {
+export function lift(run: EdgeRun, surfaceAt: (x: number, z: number) => number): void {
+  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < run.length; i++) for (let k = 2; k < (run[i]?.length ?? 0); k++) {
     const [a, b, c, d] = [run[i - 1]?.[k - 1], run[i - 1]?.[k], run[i]?.[k - 1], run[i]?.[k]];
     if (!a || !b || !c || !d) continue;
     for (const corners of [[a, b, c], [d, c, b]]) for (let u = 0; u <= 6; u++) for (let v = 0; u + v <= 6; v++) {
       const share = [(6 - u - v) / 6, u / 6, v / 6];
       const [x = NaN, y = NaN, z = NaN] = [0, 1, 2].map((axis) => corners.reduce((t, p, n) => t + (p[axis] ?? NaN) * (share[n] ?? 0), 0));
-      const lacks = grid.surfaceAt(x, z) + 0.006 - y;
+      const lacks = surfaceAt(x, z) + 0.006 - y;
       if (lacks <= 0) continue;
       const whole = share.reduce((t, w) => t + w * w, 0);
       corners.forEach((p, n) => { p[1] = (p[1] ?? NaN) + (lacks * (share[n] ?? 0)) / whole; });
@@ -71,24 +71,24 @@ export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => 
           return [x, y, zz, shows * end];
         });
       });
-      lift(run, grid);
+      lift(run, (x, z) => grid.surfaceAt(x, z));
       runs.push(run);
     }
   }
   return runs;
 }
 
-/** The strips as one mesh, a tile of its own for the draw distance to cut off. */
-export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): THREE.Group {
+/** Runs as one geometry, lit smoothly along each: `uvAt` and `toneAt` (how dark it is) are for its point (x, z), the `k`th of its section up from the water. */
+export function edgeGeometry(runs: readonly EdgeRun[], uvAt: (x: number, z: number, k: number) => [number, number], toneAt: (k: number, x: number) => number): THREE.BufferGeometry {
   const [position, uv, colour, index]: number[][] = [[], [], [], []];
-  for (const run of brookEdgeRuns(brook, heightAt, laneX)) {
+  for (const run of runs) {
     const first = position.length / 3;
-    const wide = ACROSS.length;
+    const wide = run[0]?.length ?? 0;
     const turned = (run[0]?.[1]?.[2] ?? 0) > (run[0]?.[0]?.[2] ?? 0); // up the south bank or the north, so its faces look up on both
     run.forEach((section, i) => section.forEach(([x = NaN, y = NaN, z = NaN, shows = NaN], k) => {
       position.push(x, y, z);
-      uv.push(x, z);
-      const dry = 0.6 + 0.08 * k; // darkest at the water
+      uv.push(...uvAt(x, z, k));
+      const dry = toneAt(k, x);
       colour.push(dry, dry, dry, shows);
       if (!i || !k) return;
       const [a, b, c, d] = [first + (i - 1) * wide + k - 1, first + (i - 1) * wide + k, first + i * wide + k - 1, first + i * wide + k];
@@ -101,6 +101,12 @@ export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) =>
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 4));
   geo.setIndex(index);
   geo.computeVertexNormals();
+  return geo;
+}
+
+/** The strips as one mesh, a tile of its own for the draw distance to cut off. */
+export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): THREE.Group {
+  const geo = edgeGeometry(brookEdgeRuns(brook, heightAt, laneX), (x, z) => [x, z], (k) => 0.6 + 0.08 * k); // darkest at the water
   const mesh = new THREE.Mesh(geo, wetEarthMaterial());
   mesh.receiveShadow = true;
   mesh.renderOrder = WATER_ORDER.onBed; // before the water, which it hides where it stands over it

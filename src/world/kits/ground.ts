@@ -17,8 +17,10 @@
 //     ramp   a packed earth jump's face, tyre tracks worn up it and its lip packed hard (the jump in Home Ground)
 //     bank   rough earth for a bank's sides, a metre a tile
 //     wet    olive mud with a few stones and no grass, a metre a tile (#1535)
+//     cut    a river's cut bank (#563), 5 m along it by the height of it: wet earth at the foot, drier above, and the turf's ragged lip hanging over it, nothing over that
 //     ruts   the two tracks alone, see-through round them, where they run on into the grass
 //   wetEarthMaterial() (#1535): the wet kind, laid over the ground and fading into it by its vertices (the brook's edge by the lane's bridge)
+//   cutBankMaterial() (#563): the cut kind, cut out along its lip, worn away raggedly by its vertices' fourth number (the river's steep banks)
 //
 // A grate is a list of pieces, `{ role, geo }` lying flat in its own frame with the ground at y = 0, each `role` naming a material, as the gates
 // kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
@@ -125,7 +127,7 @@ export function slurrySpillTexture(random: Random): THREE.CanvasTexture {
   });
 }
 
-export const EARTH_KINDS = ['ramp', 'bank', 'ruts', 'wet'];
+export const EARTH_KINDS = ['ramp', 'bank', 'ruts', 'wet', 'cut'];
 
 /** Brown earth's grain over a canvas: mottled light and dark, crumbs, and small stones half in it. */
 function earthGrain(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random, base: string, n: number): void {
@@ -162,6 +164,51 @@ function earthGrain(ctx: CanvasRenderingContext2D, w: number, h: number, random:
   }
 }
 
+/** A river's cut bank (#563), a tile that meets itself along it: the water's side at the canvas's foot, and over the turf's lip nothing at all. */
+function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
+  earthGrain(ctx, w, h, random, '#66512f', 220);
+  /** Where the turf's lip hangs to, `x` along: whole waves of the tile, so its ends meet. */
+  const lip = (x: number): number => h * (0.27 + 0.035 * Math.sin((x / w) * Math.PI * 4 + 1) + 0.03 * Math.sin((x / w) * Math.PI * 10) + 0.018 * Math.sin((x / w) * Math.PI * 26 + 2));
+  for (let i = 0; i < 16; i++) { // faint beds in the earth, level along the river
+    ctx.fillStyle = i % 2 ? 'rgba(44,32,19,0.16)' : 'rgba(154,128,88,0.13)';
+    for (let x = 0, y = h * (0.3 + random() * 0.5), at = random() * 6, tall = 2 + random() * 5; x < w; x += 8) ctx.fillRect(x, y + 3 * Math.sin((x / w) * Math.PI * 6 + at), 8, tall * (0.6 + 0.4 * Math.sin((x / w) * Math.PI * 8 + at)));
+  }
+  const damp = ctx.createLinearGradient(0, h, 0, h * 0.25); // wet at the foot, and in the turf's shade under the lip
+  for (const [at, a] of [[0, 0.8], [0.25, 0.68], [0.45, 0.28], [0.75, 0], [0.9, 0.3], [1, 0.45]] as const) damp.addColorStop(at, `rgba(26,21,13,${a})`);
+  ctx.fillStyle = damp;
+  ctx.fillRect(0, 0, w, h);
+  const blade = (x: number, y: number, long: number, lean: number, colour: string, wide: number): void => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide;
+    for (const dx of [-w, 0, w]) {
+      if (x + dx < -40 || x + dx > w + 40) continue;
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y);
+      ctx.quadraticCurveTo(x + dx + lean * 0.3, y + long * 0.5, x + dx + lean, y + long);
+      ctx.stroke();
+    }
+  };
+  for (let i = 0; i < 70; i++) blade(random() * w, h * (0.3 + random() * 0.12), 14 + random() * 34, (random() - 0.5) * 30, `rgba(${random() < 0.5 ? '128,104,70' : '46,34,21'},0.6)`, 0.8 + random()); // broken roots
+  const grass = (): string => (random() < 0.16 ? `rgba(${140 + random() * 30},${126 + random() * 24},${76 + random() * 16},0.95)` : `rgba(${48 + random() * 38},${78 + random() * 42},${26 + random() * 20},0.95)`);
+  for (let i = 0; i < 9; i++) { // turf slumped down the face
+    const [x, y] = [random() * w, h * (0.42 + random() * 0.26)];
+    for (let k = 0; k < 90; k++) blade(x + (random() + random() - 1) * 46, y + (random() + random() - 1) * 20, 8 + random() * 14, (random() - 0.5) * 12, grass(), 1 + random());
+  }
+  ctx.globalCompositeOperation = 'destination-out'; // a little thinner here and there, never half gone, so that where it wears away it goes in clods
+  for (let i = 0; i < 1024; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${random() * 0.44})`;
+    ctx.fillRect((i % 64) * 16, Math.floor(i / 64) * 16, 16, 16);
+  }
+  ctx.fillStyle = '#000'; // and nothing over the lip
+  for (let x = 0; x < w; x += 2) ctx.fillRect(x, 0, 2, lip(x) - 10);
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 5200; i++) { // the turf itself, lying over the edge, thinning upwards into the field's own
+    const x = random() * w;
+    const back = random() ** 1.6;
+    blade(x, lip(x) - 6 - back * h * 0.2, 12 + random() * 20, (random() - 0.5) * 16, grass(), 1 + random() * 1.3);
+  }
+}
+
 /** Two tyre tracks running down a canvas (its v), at `lanes` across it (0..1), each `width` of it: worn darker and smoother, faint tread across. */
 function tyreTracks(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random, lanes: readonly number[], width: number, alpha = 1): void {
   for (const lane of lanes) {
@@ -193,7 +240,7 @@ function tyreTracks(ctx: CanvasRenderingContext2D, w: number, h: number, random:
  * Earth, by kind (#1358): `ramp` the face of a packed earth jump, one tile over the whole face (u across, v from its foot at the canvas's foot to
  * its lip at the top), smoothed by tyres with two tracks worn darker up it and the lip at the top packed hard, dry and scuffed paler; `bank` rough
  * earth for a bank's sides, clods and roots, a metre a tile; `ruts` the two tracks alone on a transparent ground, to lay where they run on into
- * the grass; `wet` olive mud with a few stones (#1535). Each drawn once from its own stream.
+ * the grass; `wet` olive mud with a few stones (#1535); `cut` a river's cut bank under its turf (#563). Each drawn once from its own stream.
  */
 export function earthTexture(kind = 'ramp'): THREE.CanvasTexture {
   const old = earths.get(kind);
@@ -202,6 +249,8 @@ export function earthTexture(kind = 'ramp'): THREE.CanvasTexture {
   let tex: THREE.CanvasTexture;
   if (kind === 'wet') {
     tex = canvasTexture(256, 256, (ctx, w, h) => earthGrain(ctx, w, h, random, '#665b3b', 70));
+  } else if (kind === 'cut') {
+    tex = canvasTexture(1024, 256, (ctx, w, h) => cutBank(ctx, w, h, random));
   } else if (kind === 'ramp') {
     tex = canvasTexture(256, 512, (ctx, w, h) => {
       earthGrain(ctx, w, h, random, '#6f583a', 90);
@@ -297,6 +346,14 @@ export function wetEarthMaterial(): THREE.MeshStandardMaterial {
   wetEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('wet'), roughness: 0.75, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   wetEarth.name = 'wet earth';
   return wetEarth;
+}
+
+let cutEarth: THREE.MeshStandardMaterial | null = null;
+/** A river's cut bank (#563), one shared material: solid, so it needs no place among the water's see-through layers, and worn away by its vertices' fourth number. */
+export function cutBankMaterial(): THREE.MeshStandardMaterial {
+  cutEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('cut'), roughness: 0.95, vertexColors: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  cutEarth.name = 'cut bank';
+  return cutEarth;
 }
 
 /** Earth's shared material of a kind (`earthTexture`), lit like the ground; `ruts` is see-through round its tracks. Never change or dispose of it. */
@@ -693,6 +750,7 @@ export const KIT: Kit = {
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
     },
     { name: 'wetEarthMaterial', about: 'Wet mud for the water\'s edge, darkened and faded into the ground by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(wetEarthMaterial()) },
+    { name: 'cutBankMaterial', about: 'A river\'s cut bank, wet at the foot with the turf hanging over it, cut out along its lip and worn away by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(cutBankMaterial()) },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
     { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
     { name: 'yellowMarkingMaterial', about: 'The yellow of a road\'s markings, one shared material (the bus stops\' boxes)', takes: 'nothing', sample: () => materialBall(yellowMarkingMaterial()) },
