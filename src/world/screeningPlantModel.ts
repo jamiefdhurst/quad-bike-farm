@@ -11,14 +11,15 @@ import { Parts } from './parts.ts';
 import { FIRST_CONVEYOR, PLANT, conveyorBoxes, plantFootings, secondLegs } from './plantSite.ts';
 import { hardcoreTexture, beltTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { greyedBlack, scaledRust } from './kits/wornSteel.ts';
+import { galvanisedTexture } from './kits/metal.ts';
+import { chippingGeometry } from './kits/nature.ts';
+import { greyedBlack, scaledRust, sheet } from './kits/wornSteel.ts';
 import { cableGeometry } from './kits/cables.ts';
 import { addRustStreaks, streakMaterial, type RustStreak } from './relicKit.ts';
 import { seeded, skipDraws } from './propStreams.ts';
 import { rustDraws } from './pitOldDraws.ts';
 import { conveyor } from './screeningPlantConveyor.ts';
-import { CANOPY, FRAME, MACHINE, bands, bitsTexture, bolts, plantPages, dulledGalvanising, plates, pole, slab, steel, swatch, warningPlate, type Bit, type P3 } from './screeningPlantPaint.ts';
-import { sheet } from './kits/wornSteel.ts';
+import { CANOPY, FRAME, MACHINE, bands, bitsTexture, bolts, plantPages, plates, pole, slab, steel, swatch, warningPlate, type Bit, type P3 } from './screeningPlantPaint.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** The plant's materials (`plantMaterials`). */
@@ -60,7 +61,7 @@ export function plantMaterials(random: Random, wear: Random = random): PlantMate
     dark: lit({ map: greyedBlack(seeded(15943)) }),
     concrete: lit({ map: concreteTexture(seeded(15944), 'poured'), roughness: 1 }),
     red: lit({ map: bitsTexture(seeded(15945)), roughness: 0.75 }), // the stop button and the cable's cores
-    box: lit({ map: dulledGalvanising(seeded(15946)), color: 0xcfcabf, roughness: 0.7, metalness: 0.15 }),
+    box: lit({ map: galvanisedTexture(seeded(15946), 'weathered'), color: 0xcfcabf, roughness: 0.7, metalness: 0.15 }),
     streak: streakMaterial(seeded(15947)),
   };
   m.streak.color.set(0xa08c78); // old runs gone brown
@@ -104,12 +105,15 @@ function pad(m: PlantMaterials): Parts {
     p.add(m.hardcore, geo, x, 0, z);
     for (let i = 0; i < 9 + r * 16; i++) { // and the stones that rolled off it, and lie on it
       const [a, out, size] = [roll() * Math.PI * 2, (0.35 + roll() * 0.85) * r, 0.018 + roll() ** 2 * 0.05];
-      const chip = new THREE.DodecahedronGeometry(size, 0).scale(1, 0.55 + roll() * 0.3, 0.7 + roll() * 0.5).rotateY(roll() * 3);
+      const chip = stone(size).scale(1, 0.55 + roll() * 0.3, 0.7 + roll() * 0.5).rotateY(roll() * 3);
       p.add(m.hardcore, chip, x + Math.cos(a) * out, h * Math.max(0, 1 - out / r) ** 1.25 + size * 0.3, z + Math.sin(a) * out * 0.9);
     }
   }
   return p;
 }
+
+/** A stone of the kit's, `size` its radius, for the spill and what was left lying on the plant. */
+const stone = (size: number): THREE.BufferGeometry => chippingGeometry().scale(size, size, size);
 
 /** A three-cornered plate for the corner of a leg and a beam, its square corner at the origin, reaching along +x (`right`) or -x and up (`up` 1) or down. */
 function gusset(right: boolean, up: number): THREE.BufferGeometry {
@@ -194,7 +198,13 @@ function hopper(m: PlantMaterials, side: number): Parts {
   for (const i of [-5, -4, -3, -2, 0, 1, 2, 3, 4, 5]) steel(p, m.rustDark, FRAME, 'beam', [0.045, 0.06, 2 * hopperAt(2, 3.86) - 0.03], [i * 0.29, 3.868, 0]);
   steel(p, m.rustDark, FRAME, 'beam', [2 * hopperAt(0, 3.815) - 2 * t + 0.016, 0.05, 0.05], [0, 3.815, 0]); // the bar under them that holds them up
   const roll = seeded(15950);
-  for (let i = 0; i < 12; i++) p.add(m.hardcore, new THREE.DodecahedronGeometry(0.145 + roll() * 0.03, 0).scale(1, 0.75, 0.9), (i % 10) * 0.29 - 1.305, 3.9, (roll() - 0.5) * 2.2, roll() * 3, roll() * 3); // lumps stuck in it, where one bar has gone
+  for (const gap of [-4.5, -3.5, -2.5, 0.5, 1.5, 2.5, 3.5, 4.5]) { // lumps stuck between its bars, each as wide as it takes to sit on the two; where one bar has gone they went through
+    const lump = stone(0.14).scale(1, 0.8, 0.9 + roll() * 0.4).rotateX(roll() * 3).rotateY(roll() * 3);
+    lump.computeBoundingBox();
+    const box = lump.boundingBox ?? new THREE.Box3();
+    lump.translate(-(box.min.x + box.max.x) / 2, 0, 0).scale((0.262 + roll() * 0.012) / (box.max.x - box.min.x), 1, 1);
+    p.add(m.hardcore, lump, gap * 0.29, 3.9, (roll() - 0.5) * 2.2);
+  }
   // A ladder up the generator's side from the pad to the rim, stayed to the frame at two heights and to the rim.
   const z = side * (L.z + 0.34);
   for (const dx of [-0.2, 0.2]) {
@@ -340,7 +350,7 @@ function screen(m: PlantMaterials): Parts {
   for (const sz of [-1, 1]) p.box(m.rustDark, mw + 0.05, 0.045, 0.02, mx, 1.95, sz * (mouth.z + 0.01), 0, 1.2);
   for (const x of [mouth.x0 - 0.01, mouth.x1 + 0.01]) p.box(m.rustDark, 0.02, 0.043, mouth.z * 2, x, 1.95, 0, 0, 1.2);
   const roll = seeded(15949);
-  for (let i = 0; i < 9; i++) p.add(m.hardcore, new THREE.DodecahedronGeometry(0.03 + roll() * 0.03, 0).scale(1, 0.7, 0.85), 5.66 + roll() * 0.36, 1.975, (roll() - 0.5) * 1.05, roll() * 3, roll() * 3);
+  for (let i = 0; i < 9; i++) p.add(m.hardcore, stone(0.03 + roll() * 0.03).scale(1, 0.7, 0.85), 5.66 + roll() * 0.36, 1.975, (roll() - 0.5) * 1.05, roll() * 3, roll() * 3);
   // The feed box on the lid under the first conveyor's head: two cheeks and a front, open at the back where the belt comes in.
   for (const sz of [-1, 1]) p.add(m.rust, slab([[5.16, 1.91, sz * 0.75], [6.2, 1.91, sz * 0.75], [6.2, 2.46, sz * 0.75], [5.16, 2.3, sz * 0.75]], [0, 0, sz], 0.02));
   p.add(m.rust, slab([[6.19, 1.904, -0.745], [6.19, 1.904, 0.745], [6.19, 2.48, 0.745], [6.19, 2.48, -0.745]], [1, 0, 0], 0.02));
@@ -526,7 +536,7 @@ export function plantAssemblies(
   for (let i = 0; i < 26; i++) { // stone left lying on the first belt when it stopped
     const [t, size] = [0.14 + roll() * 0.66, 0.02 + roll() ** 2 * 0.035];
     const y = a[1] + (b[1] - a[1]) * t;
-    conveyor1.add(m.hardcore, new THREE.DodecahedronGeometry(size, 0).scale(1, 0.7, 0.85), a[0] + (b[0] - a[0]) * t, y + size * 0.72 + 0.006, (roll() - 0.5) * 0.3, 0, roll() * 3, Math.atan2(b[1] - a[1], b[0] - a[0]));
+    conveyor1.add(m.hardcore, stone(size).scale(1, 0.7, 0.85), a[0] + (b[0] - a[0]) * t, y + size * 0.72 + 0.006, (roll() - 0.5) * 0.3, 0, roll() * 3, Math.atan2(b[1] - a[1], b[0] - a[0]));
   }
   return {
     pad: pad(m), hopper: hopper(m, side), crusher: crusher(m), conveyor1, conveyor2, screen: screen(m), generator: generator(m, g, -side), junctionBox: junctionBox(m, side), streaks: streaks(m, g, side),

@@ -192,6 +192,17 @@ describe("the plant's hopper (#1594)", () => {
     expect(out).toEqual([]);
   });
 
+  it('has every stone in its mouth held by a bar on both sides', () => {
+    const { hopper } = assembled(SHAPES[0]);
+    const bars = hopper.filter((p) => p.name === 'hopper rustDark' && Math.abs(p.box.max.y - 3.898) < 0.002 && p.box.max.x - p.box.min.x < 0.05);
+    const stones = hopper.filter((p) => p.name === 'hopper hardcore');
+    expect([bars.length, stones.length]).toEqual([10, 8]);
+    for (const s of stones) {
+      const held = bars.filter((b) => b.box.max.x > s.box.min.x + 0.002 && b.box.min.x < s.box.max.x - 0.002);
+      expect(held.length, where(s)).toBe(2);
+    }
+  });
+
   it('has none of them run on past a corner', () => {
     const { group } = built(SHAPES[0]);
     const past = pieces(SHAPES[0]).filter((p) => /^(rust|crusher)$/.test(p.name) && p.box.max.y > 3.7 && p.box.min.y > 2 && p.box.max.x - p.box.min.x > 1 && p.box.getCenter(new THREE.Vector3()).length() < 4.2)

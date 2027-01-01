@@ -203,35 +203,6 @@ export function warningPlate(w: number, h: number): THREE.BufferGeometry {
   return geo.rotateY(-Math.PI / 2);
 }
 
-/** Galvanised steel gone dull, one tile half a metre square: an even grey, mottled, freckled and a little dirty, with nothing drawn out along it. */
-export function dulledGalvanising(r: Random): THREE.CanvasTexture {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#868b8b';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) {
-      const [x, y, s] = [r() * w, r() * h, 8 + r() * 26];
-      const colour = r() < 0.5 ? '112,118,120' : '164,168,164';
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
-        const g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, s);
-        g.addColorStop(0, `rgba(${colour},0.3)`);
-        g.addColorStop(1, `rgba(${colour},0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(x + dx - s, y + dy - s, s * 2, s * 2);
-      }
-    }
-    for (let i = 0; i < 1500; i++) {
-      ctx.fillStyle = r() < 0.55 ? `rgba(70,68,62,${0.08 + r() * 0.2})` : `rgba(206,208,200,${0.08 + r() * 0.2})`;
-      ctx.fillRect(r() * w, r() * h, 1 + r() * 1.6, 1 + r() * 1.6);
-    }
-    for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = `rgba(112,70,42,${0.2 + r() * 0.3})`;
-      ctx.beginPath();
-      ctx.arc(r() * w, r() * h, 0.8 + r() * 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-}
-
 /** Gives every corner of `geo` the one colour, a swatch of `bitsTexture`. */
 export function swatch(geo: THREE.BufferGeometry, bit: Bit): THREE.BufferGeometry {
   const p = geo.getAttribute('position');

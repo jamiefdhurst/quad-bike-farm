@@ -177,6 +177,7 @@ describe('walking on the plant', () => {
     }
   });
 
+  // On a heap 5 m high, higher than the pit deals, so its end is well up: what is held is that the boxes are no deeper than the frame. At the pit's own heaps you go round.
   it('lets a walking player under the long conveyor where its high end is over your head (#1594)', async () => {
     for (const side of [-1, 1]) {
       const end = await walk([15.4, side * 2], [15.4, side * -2], 4);

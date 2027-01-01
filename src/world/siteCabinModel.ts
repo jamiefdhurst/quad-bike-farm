@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { concreteTexture } from './kits/concrete.ts';
 import { Parts, placement } from './parts.ts';
-import { cladding, ribbedWall, RIBBED_WALL, rustTexture, plateTexture } from './quarryTextures.ts';
-import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
+import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
+import { galvanisedTexture, paintedSteelTexture, ribbedWall, RIBBED_WALL } from './kits/metal.ts';
 import { timberTexture, plyTexture, boardedWindow, addBoards, addPallet, plank, PALLET } from './kits/timber.ts';
 import { relicMaterials, addFoldingTable, addPlasticChair, addRustStreaks } from './relicKit.ts';
 import { buildAircon, AIRCON } from './siteCabinAircon.ts';
