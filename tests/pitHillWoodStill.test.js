@@ -64,7 +64,8 @@ const BEFORE = {
   // #1595 laid a layer of stones over its heaps and rolled a few to their feet: its drawn re-recorded, its colliders main's. Without those two meshes the drawn
   // hashes as main's, c51d450a (the test below).
   // #1596 built its shipping container's skin, doors, chain and paint again: its drawn re-recorded (and the test below's), its colliders and every other mesh main's.
-  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: 'ab97e358' },
+  // It then seated the grass and seedlings on the heaps' sides, and the weeds round the drums there, in the ground: re-recorded for those.
+  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: '94f34b02' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
@@ -95,6 +96,6 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {
-    expect(built('buildQuarry', undefined, 'pitHeaps')).toEqual({ colliders: 325, colliderHash: '0c586d58', drawnHash: '7d7f1994' }); // c51d450a with the container as it was before #1596
+    expect(built('buildQuarry', undefined, 'pitHeaps')).toEqual({ colliders: 325, colliderHash: '0c586d58', drawnHash: '5a7fd82e' }); // c51d450a with the container and the heaps' growth as they were before #1596
   });
 });
