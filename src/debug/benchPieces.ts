@@ -320,6 +320,9 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'pitBirchFar', (k) => pitTree(k, 'birch', 0, { far: true })),
   piece('world', 'pitGorse', (k) => pitTree(k, 'gorse')),
   piece('world', 'pitBramble', (k) => pitTree(k, 'bramble')),
+  // One of each in a row, which the bare-block check judges: each is a single mesh on its own, as the scatter draws it.
+  piece('world', 'pitTrees', (k) => new THREE.Group().add(...[pitTree(k, 'hawthorn', 0), pitTree(k, 'hawthorn', 1), pitTree(k, 'hawthorn', 2), pitTree(k, 'ash'), pitTree(k, 'birch'), pitTree(k, 'gorse'), pitTree(k, 'bramble')]
+    .map((tree, i) => { tree.position.x = (i - 3) * 9; return tree; }))),
   // The orchard's houses, the neighbour's vehicles and the rolling road.
   piece('world', 'henHouse', (k) => k.trace(buildHenHouse)(k.seeded(61))),
   piece('world', 'pigArk', (k) => k.trace(buildPigArk)(k.seeded(127))),

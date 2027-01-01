@@ -10,6 +10,7 @@
 // walls' foot, textured stones, dead trees with real limbs, tyres with their liners and a pallet built as one is. Each new thing from a stream of its own.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paletteMaterial } from './kits/palette.ts';
 import { weedModel, weedModels, weedMaterial } from './kits/nature.ts';
 import { skipDraws } from './propStreams.ts';
@@ -23,7 +24,7 @@ import { rustTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './qua
 import { concreteTexture } from './kits/concrete.ts';
 import { hawthornShapeAt, pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { HAWTHORN_SHAPES, hawthornModel, ashStandardModel, farCrownTree, deadTreeGeometry } from './landmarkProps.ts';
-import { farTree, farSprayTree, growCards } from './treeFar.ts';
+import { farTree, farSprayTree, growCards, sliceTriangles } from './treeFar.ts';
 import { gorseTexture, gorseBushGeometry, brambleSprayTexture, brambleBushGeometry, hawthornTexture, plantMaterial as leafCardMaterial } from './woodPlants.ts';
 import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.ts';
@@ -123,7 +124,7 @@ export function pitKit(season: 'autumn' | 'winter' | null = null): {
 } {
   const thorn = streamFor('pitHawthorns');
   // Lit from either side by its crown's own shape, as every plant here is: a card's back was lit as if it faced the ground, and came out black.
-  const twigs = litFromAbove(leafCardMaterial(hawthornTexture(streamFor('pitHawthornTwigs'), { haws: season === 'autumn' })));
+  const twigs = snowPlant(litFromAbove(leafCardMaterial(hawthornTexture(streamFor('pitHawthornTwigs'), { haws: season === 'autumn' }))));
   return {
     hawthorns: HAWTHORN_SHAPES.map((_, shape) => hawthornModel(thorn, twigs, { shape, leaf: season ? HAWTHORN_TINTS[season] : undefined })),
     ash: ashStandardModel(streamFor('pitAsh')),
@@ -138,13 +139,22 @@ const BIRCH_GROWN = 3.6;
 /** The triangles of that birch's stem: five stretches of seven sides. */
 const BIRCH_STEM_TRIANGLES = 70;
 
-/** A birch of the scrub (#1004): the plant kit's birch (kits/nature.ts `birchModel`), the slender `mature` one whose twigs hang (#1569), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
+/** A birch of the scrub (#1004): the plant kit's birch (kits/nature.ts `birchModel`), the slender `mature` one whose twigs hang, two stems from one root as they come up in scrub (#1569), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random: () => number): THREE.Group {
-  const geo = birchModel(random, { height: BIRCH_GROWN, mature: true });
-  // Its leaves were sized for a wood's birch of twelve metres and hung as scraps on one of three, so each spray is grown about its middle; and its stem, the
-  // first triangles of it, is kept whole far off (kits/nature.ts `farTreeModel`).
-  growCards(geo, Number(geo.userData.solid), Number(geo.userData.spray), 1.75);
-  geo.userData.trunk = BIRCH_STEM_TRIANGLES;
+  const stems = [{ tall: 1, tip: 0.04, yaw: 0 }, { tall: 0.78, tip: -0.13, yaw: 2.2 }].map(({ tall, tip, yaw }) => {
+    const geo = birchModel(random, { height: BIRCH_GROWN * tall, mature: true, leaf: [0.68, 0.8, 0.62] });
+    const [solid, spray] = [Number(geo.userData.solid), Number(geo.userData.spray)];
+    // Its leaves were sized for a wood's birch of twelve metres and hung as scraps on one of three, so each spray is grown about its middle.
+    growCards(geo, solid, spray, 1.75);
+    geo.rotateY(yaw).rotateZ(tip);
+    return { geo, solid, spray };
+  });
+  // Both stems first, which are kept whole far off (kits/nature.ts `farTreeModel`), then their boughs, then the sprays.
+  const pick = (of: (s: { geo: THREE.BufferGeometry, solid: number }) => [number, number]): THREE.BufferGeometry[] => stems.map((s) => sliceTriangles(s.geo, ...of(s)));
+  const geo = mergeGeometries([
+    ...pick(() => [0, BIRCH_STEM_TRIANGLES]), ...pick((s) => [BIRCH_STEM_TRIANGLES, s.solid]), ...pick((s) => [s.solid, s.geo.getAttribute('position').count / 3]),
+  ]);
+  Object.assign(geo.userData, { solid: stems.reduce((n, s) => n + s.solid, 0), spray: stems[0]?.spray, trunk: BIRCH_STEM_TRIANGLES * stems.length });
   const mesh = new THREE.Mesh(geo.scale(1 / BIRCH_GROWN, 1 / BIRCH_GROWN, 1 / BIRCH_GROWN), snowPlant(litFromAbove(plantMaterial())));
   mesh.name = 'birchScrub';
   const group = new THREE.Group();

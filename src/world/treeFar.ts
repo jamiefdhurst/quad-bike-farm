@@ -123,6 +123,16 @@ export function thinCards(geo: THREE.BufferGeometry, keep = FAR_LEAF_KEEP, grow 
   return out;
 }
 
+/** Triangles `from` to `to` of a plain list of triangles, as a geometry of their own. */
+export function sliceTriangles(geo: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const n of Object.keys(geo.attributes)) {
+    const a = geo.getAttribute(n);
+    g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
+  }
+  return g;
+}
+
 /** The box round the triangles of `geo` from number `from` on. */
 function boxFrom(geo: THREE.BufferGeometry, from: number): THREE.Box3 {
   const box = new THREE.Box3();
@@ -274,14 +284,7 @@ export function farSprayTree(root: THREE.Object3D): THREE.Group {
     let geo: THREE.BufferGeometry;
     if (typeof solid !== 'number') geo = isLeafy(o.material, false) ? thinCards(o.geometry) : simplifyGeometry(o.geometry);
     else {
-      const part = (from: number, to: number): THREE.BufferGeometry => {
-        const g = new THREE.BufferGeometry();
-        for (const n of Object.keys(o.geometry.attributes)) {
-          const a = o.geometry.getAttribute(n);
-          g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
-        }
-        return g;
-      };
+      const part = (from: number, to: number): THREE.BufferGeometry => sliceTriangles(o.geometry, from, to);
       const all = trianglesOf(o.geometry);
       const light: unknown = o.geometry.userData.farStems;
       const stems = light instanceof THREE.BufferGeometry ? light : simplifyGeometry(part(0, solid), 40).toNonIndexed();

@@ -247,7 +247,7 @@ export function hawthornTexture(random: Random, { haws = false }: { haws?: boole
     const between = (a: number, b: number): number => a + (b - a) * random();
     // The bark.
     const wide = 0.11 * w;
-    ctx.fillStyle = 'rgb(98,82,66)';
+    ctx.fillStyle = 'rgb(106,91,76)';
     ctx.fillRect(0, 0, wide, h);
     for (let i = 0; i < 46; i++) {
       const x0 = between(0, wide);
@@ -266,9 +266,9 @@ export function hawthornTexture(random: Random, { haws = false }: { haws?: boole
         ctx.quadraticCurveTo(x0 - half - grow, y0 + long * 0.15, x0, y0);
         ctx.fill();
       };
-      strip(2.2, random() < 0.3 ? 'rgb(122,76,44)' : 'rgb(50,40,32)'); // the crack round it
-      strip(0, `rgb(${Math.round(128 * g)},${Math.round(115 * g)},${Math.round(99 * g)})`);
-      strip(-1.6, `rgba(${Math.round(160 * g)},${Math.round(150 * g)},${Math.round(134 * g)},0.55)`);
+      strip(2.2, random() < 0.3 ? 'rgb(124,88,60)' : 'rgb(74,61,50)'); // the crack round it
+      strip(0, `rgb(${Math.round(122 * g)},${Math.round(110 * g)},${Math.round(95 * g)})`);
+      strip(-1.6, `rgba(${Math.round(144 * g)},${Math.round(133 * g)},${Math.round(117 * g)},0.5)`);
     }
     for (let i = 0; i < 60; i++) {
       ctx.fillStyle = random() < 0.5 ? 'rgba(150,158,120,0.5)' : 'rgba(44,36,30,0.5)'; // lichen, and pits
@@ -323,9 +323,9 @@ export function hawthornTexture(random: Random, { haws = false }: { haws?: boole
         tufts.push([nx, Math.max(34, ny)]);
         [x, y] = [nx, ny];
       }
-      for (const [count, light] of [[4, 0.62], [4, 0.9], [3, 1.16]] as const) { // the leaves at the back, then those over them
+      for (const [count, light] of [[8, 0.62], [7, 0.9], [5, 1.16]] as const) { // the leaves at the back, then those over them
         for (const [tx, ty] of tufts) {
-          for (let k = 0; k < count; k++) leaf(inside(tx + between(-13, 13)), Math.max(34, Math.min(h - 8, ty + between(-13, 13))), between(25, 36), between(-2.3, 2.3), light * between(0.86, 1.14));
+          for (let k = 0; k < count; k++) leaf(inside(tx + between(-13, 13)), Math.max(34, Math.min(h - 8, ty + between(-13, 13))), between(18, 27), between(-2.3, 2.3), light * between(0.86, 1.14));
         }
       }
       if (!haws) continue;
@@ -515,7 +515,7 @@ export function brambleSprayTexture(random: Random): THREE.CanvasTexture {
 }
 
 /**
- * A bramble bush (#1569) for waste ground, a metre and a half across and two thirds of a metre high at scale 1: a mound of leaves with nine long canes out of it,
+ * A bramble bush (#1569) for waste ground, a metre and a half across and two thirds of a metre high at scale 1: a mound of leaves with seven long canes out of it,
  * each arching over to touch the ground where it would root. `brambleGeometry` is the thin trail's-edge one. Its foot at the origin; its texture is `brambleSprayTexture`.
  */
 export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
@@ -530,10 +530,10 @@ export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
     const k = (0.68 + 0.36 * way.y) * (0.88 + random() * 0.24);
     bushCard(out, foot, along, face, long, long, [0.505, 0.995], [k, k, k], 0);
   }
-  const canes = 9;
+  const canes = 7;
   for (let i = 0; i < canes; i++) {
     const a = i * 2.4 + random() * 0.5;
-    const reach = 0.62 + random() * 0.42;
+    const reach = 0.6 + random() * 0.36;
     const rise = 0.3 + random() * 0.26;
     const turn = a + (random() - 0.5) * 0.8; // it swings round a little as it goes out
     const at = (t: number): THREE.Vector3 => {
@@ -550,7 +550,7 @@ export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
       const across = new THREE.Vector3(-along.z, 0, along.x).normalize();
       const face = new THREE.Vector3().crossVectors(across, along).applyAxisAngle(along, roll);
       if (face.y < 0) face.negate();
-      bushCard(out, p, along, face, len * 1.04, 0.36 * (1 - j * 0.07), [0.005, 0.495], [shade, shade, shade], 0);
+      bushCard(out, p, along, face, len * 1.04, 0.3 * (1 - j * 0.16), [0.005, 0.495], [shade, shade, shade], 0);
     }
   }
   return bushGeometry(out);
