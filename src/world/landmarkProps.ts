@@ -341,13 +341,15 @@ export function hawthornModel(
     for (let j = 0; j < 11; j++) {
       const p = at.clone().add(near(random, new THREE.Vector3(), 1).multiplyScalar(reach.x * (0.16 + random() * 0.28)));
       const e = p.clone().sub(mid).divide(reach);
-      const most = j % 4 ? 0.95 : 1 + random() * 0.14; // one in four stands out of the crown, so its edge is twiggy and not clipped round
-      if (e.length() > most || j % 4 === 0) p.copy(e.setLength(most)).multiply(reach).add(mid);
+      const shoot = j % 4 === 0; // one in four grows straight out of the crown from inside it, so its edge is twiggy and not clipped round
+      const most = shoot ? 0.84 + random() * 0.14 : 0.95;
+      if (shoot || e.length() > most) p.copy(e.setLength(most)).multiply(reach).add(mid);
       const deep = Math.min(1, e.length());
       const facing = near(random, e.clone().divide(reach).normalize(), 0.55);
       facing.y *= 0.7;
       facing.normalize();
-      const along = near(random, e.clone().normalize().addScaledVector(UP, 0.5), 0.7);
+      const along = near(random, e.clone().normalize().addScaledVector(UP, shoot ? 0.2 : 0.5), shoot ? 0.25 : 0.7);
+      if (shoot) facing.cross(along).normalize(); // side on to the crown's own face, or a card that points out would be laid flat against it
       along.addScaledVector(facing, -along.dot(facing)).normalize();
       const len = (0.95 + random() * 0.35) * k;
       const light = (0.5 + 0.5 * deep) * (0.84 + 0.16 * Math.max(-1, Math.min(1, e.y))) * (0.9 + random() * 0.2) * tone;
@@ -441,7 +443,7 @@ export function scrubBirchGeometry(random: () => number): THREE.BufferGeometry {
 }
 
 /**
- * One of the nature kit's trees from far away, the ash standard or the scrub's birch: its stem, and half its sprays grown to fill, fitted to the near crown's own
+ * The ash standard or the scrub's birch from far away: its stem, and half its sprays grown to fill, fitted to the near crown's own
  * box so nothing jumps where the two change over.
  */
 export function farCrownTree(root: THREE.Object3D): THREE.Group {

@@ -346,7 +346,7 @@ export function hawthornTexture(random: Random, { haws = false }: { haws?: boole
   });
 }
 
-/** The middles of a clump's `count` cards over a dome, as ways out from its foot: round and up it by the golden angle, so no side of it is left thin. */
+/** The middles of a clump's `count` cards over a dome, as ways out from its foot: round and up it by the golden angle, so no side of it is left thin. `lowest` below 0 carries it under the ground, which falls away on one side by the lip. */
 function domeWays(random: Random, count: number, lowest: number): THREE.Vector3[] {
   return Array.from({ length: count }, (_, i) => {
     const up = lowest + (1 - lowest) * ((i + random() * 0.7) / count);
@@ -382,6 +382,8 @@ function bushGeometry(b: { pos: number[], uv: number[], nrm: number[], col: numb
 
 /** Triangles in one gorse bush, at most (#1004): the pit's field has a hundred or so of them. */
 export const GORSE_TRIANGLES = 200;
+/** Of its sprays, how many stand upright round its foot, deep in the ground, so there is no gap under it on a slope (#1569). */
+const GORSE_SKIRT = 14;
 
 /**
  * Gorse, 512 by 256 (#1004, painted again in #1569), in its own colours, clear between: two sprays side by side, each several stiff shoots from one foot bristling
@@ -439,7 +441,7 @@ export function gorseTexture(random: Random): THREE.CanvasTexture {
  */
 export function gorseBushGeometry(random: Random, { sprays = 96, flowering = 0.45 }: { sprays?: number, flowering?: number } = {}): THREE.BufferGeometry {
   const out = { pos: [], uv: [], nrm: [], col: [] };
-  for (const way of domeWays(random, sprays, 0.02)) {
+  for (const way of domeWays(random, sprays - GORSE_SKIRT, -0.05)) {
     const level = way.clone().setY(0).normalize();
     const along = new THREE.Vector3(0, 0.75, 0).addScaledVector(level, 0.25 + 0.6 * (1 - way.y)).add(new THREE.Vector3(random() - 0.5, 0, random() - 0.5).multiplyScalar(0.7)).normalize();
     const face = way.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.9));
@@ -451,11 +453,17 @@ export function gorseBushGeometry(random: Random, { sprays = 96, flowering = 0.4
     const k = (0.72 + 0.3 * way.y) * (0.88 + random() * 0.24);
     bushCard(out, foot, along, face, long, long * 1.05, random() < flowering * (0.5 + way.y) ? [0.005, 0.495] : [0.505, 0.995], [k, k, k * 0.95], 0.2);
   }
+  for (let i = 0; i < GORSE_SKIRT; i++) {
+    const a = ((i + random() * 0.4) / GORSE_SKIRT) * Math.PI * 2;
+    const away = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const k = 0.66 + random() * 0.16;
+    bushCard(out, away.clone().multiplyScalar(0.5 + random() * 0.1).setY(-0.32), new THREE.Vector3(0, 1, 0).addScaledVector(away, 0.3).normalize(), away, 0.8, 0.6, i % 4 ? [0.505, 0.995] : [0.005, 0.495], [k, k, k * 0.95], 0.2);
+  }
   return bushGeometry(out);
 }
 
 /** Triangles in one of the pit's bramble bushes, at most (#1569): it has forty in its field and some round each relic. */
-export const BRAMBLE_BUSH_TRIANGLES = 250;
+export const BRAMBLE_BUSH_TRIANGLES = 280;
 
 /**
  * Bramble, 512 by 256 (#1569), in its own colours, clear between: on the left a length of arching cane, purple-red and thorny, with its leaves out to both sides,
@@ -520,7 +528,7 @@ export function brambleSprayTexture(random: Random): THREE.CanvasTexture {
  */
 export function brambleBushGeometry(random: Random): THREE.BufferGeometry {
   const out = { pos: [], uv: [], nrm: [], col: [] };
-  for (const way of domeWays(random, 64, 0.03)) {
+  for (const way of domeWays(random, 78, -0.3)) {
     const face = way.clone().add(new THREE.Vector3(random() - 0.5, random() - 0.3, random() - 0.5).multiplyScalar(0.8)).normalize();
     const along = new THREE.Vector3(random() - 0.5, 0.7, random() - 0.5);
     along.addScaledVector(face, -along.dot(face)).normalize();
