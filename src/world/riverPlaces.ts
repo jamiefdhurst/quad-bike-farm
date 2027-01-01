@@ -10,6 +10,7 @@ import { bridgePier } from './brook.ts';
 import type { Brook, CrossingPlace } from './brook.ts';
 
 type Pt = number[];
+type XZ = { x: number; z: number };
 /** A plant or stone by the water. */
 export interface RiversidePlant { x: number; z: number; s: number; yaw: number; water: boolean }
 /** The stock fence along the brook (`brookFence`). */
@@ -38,8 +39,8 @@ export interface RiversidePlaces {
   /** The cobbles and the grass on the gravel bars, from their own stream (`barPlaces`, #1678). */
   barStones: RiversidePlant[];
   barTufts: RiversidePlant[];
-  tussocks: RiversidePlant[];
   ruts: Array<{ x: number; from: number; to: number; width: number }>;
+  tussocks: RiversidePlant[];
   thistles: RiversidePlant[];
   docks: RiversidePlant[];
   dung: RiversidePlant[];
@@ -154,8 +155,8 @@ function barPlaces(brook: Brook, clear: (x: number, z: number) => boolean): { ba
   return { barStones, barTufts };
 }
 
-export const RIVER_GATE_POST = 0.13;
 /** m: half the square section of a river gate's post (riverProps.ts builds them 26 cm). */
+export const RIVER_GATE_POST = 0.13;
 
 /**
  * Where a post of the fence stands against the north post of the river gate at `x`, on its `side` (-1 west, 1 east): the gate fills its boundary's own gap there

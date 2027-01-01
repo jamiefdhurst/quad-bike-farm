@@ -119,9 +119,9 @@ export function reedGeometry(random: Random, { height = 1.6, blades = 14, seeds 
  */
 function gravelTexture(random: Random): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
+  canvas.width = canvas.height = 512;
   const g = context2d(canvas, 'the shallows\' gravel');
-  // Grey-brown and buff, smaller and closer than they were (#999: up the landings in the sun the old ones read as white blotches).
+  const k = canvas.width / 128; // laid out on the 128 px it was first drawn at
   for (let i = 0; i < 1300; i++) {
     const l = 78 + Math.floor(random() * 60);
     const solid = 0.55 + random() * 0.45;
@@ -143,6 +143,7 @@ function gravelTexture(random: Random): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -178,6 +179,7 @@ const RUT_ACROSS = [-1, -0.5, 0.5, 1];
 function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'heightAt'>): THREE.Mesh {
   const pos: number[] = [];
   const uv: number[] = [];
+  const colour: number[] = [];
   const index: number[] = [];
   for (const r of ruts) {
     const base = pos.length / 3;
@@ -191,15 +193,16 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
         uv.push((across + 1) / 2, z / 1.6);
         colour.push(1, 1, 1, rutOpacity(x, z, across, Math.min(z - r.from, r.to - z)));
       }
-      if (i < n) {
-        const a = base + i * 2;
-        index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      for (let k = 0; i < n && k + 1 < RUT_ACROSS.length; k++) {
+        const a = base + i * RUT_ACROSS.length + k;
+        index.push(a, a + RUT_ACROSS.length, a + 1, a + 1, a + RUT_ACROSS.length, a + RUT_ACROSS.length + 1);
       }
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 4));
   geo.setIndex(index);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
@@ -214,25 +217,26 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
  */
 function buildRiversideCover(
   { scene, layout, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
+  posts: readonly CrossingPost[],
 ): void {
   const random = streamFor('riversideModels');
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   const [rush, blades, own] = [rushModel(random), sedgeModel(random), streamFor('brookBankModels')]; // the drifts past the village are tinted from their own stream (#1535)
+  const bars = streamFor('riverBarTufts');
   const kinds: [string, THREE.BufferGeometry, RiversidePlant[], () => THREE.Color, number][] = [
     ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), 0.02],
     ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), 0.02],
-  posts: readonly CrossingPost[],
     ['meadowTussocks', tussockModel(random), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), 0.02],
     ['thistles', thistleModel(random), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.8 + random() * 0.15), 0.01],
     ['docks', dockModel(random), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.75 + random() * 0.2), 0.01],
     ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), 0.005],
     ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), 0.04],
     ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), 0.05],
+    ['barTufts', tussockModel(bars), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), 0.02], // on the gravel bars (#1678)
   ];
   const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
   for (const [name, geo, spots, colour, sink] of kinds) {
     if (!spots.length) continue;
-    ['barTufts', tussockModel(bars), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), 0.02], // on the gravel bars (#1678)
     const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
     scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: name === 'cowpats' ? solid : material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
@@ -287,6 +291,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     posts.push({ x: p.x, z: p.z, bed, tall: top - bed, water: water - bed, facing: -p.line, draw: random() });
     physics.createCollider(RAPIER.ColliderDesc.cuboid(0.08, (top - foot) / 2, 0.08).setTranslation(p.x, foot + (top - foot) / 2, p.z));
   }
+  group.add(buildCrossingPosts(posts, streamFor('crossingWeed'), snowPlant(plantMaterial())));
 
   // The river gates, wherever the river crosses a boundary: a water gate as the farm would put one in (#998, Natural England's FG15): two stout
   // sawn posts in the banks with iron caps, a peeled pole slung between them on iron straps, and a row of sawn droppers hung from it on loops of
@@ -296,7 +301,6 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const iron = paletteMaterial('castIron');
   for (const h of river.hurdles(fields.gateways)) {
     const base = surface(h.x, h.z);
-  group.add(buildCrossingPosts(posts, streamFor('crossingWeed'), snowPlant(plantMaterial())));
     const span = h.half * 2;
     // The pole 1.25 m over the water, or a metre over the bank at a post where the bank stands higher, as the fence beside it does: straight between.
     const ends = [-1, 1].map((sgn) => Math.max(base + 1.25, heights.heightAt(h.x, h.z + sgn * h.half) + 1));
@@ -355,14 +359,16 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const wide = cx.half + (shaped ? GRAVEL_FADE / 2 : -0.3); // (m to each side) half a metre past the posts, as it thins away over its last metre (#1677)
   const gpos = [];
   const guv = [];
+  const gcol = [];
   const gidx = [];
-  const cols = 8;
+  const cols = 18;
   const half0 = brook.halfAt(cx.x);
-  const rowsAt = shaped ? Array.from({ length: Math.ceil((half0 * 2 + landing * 1.7) / 0.5) + 1 }, (_, i) => -(half0 + landing * 0.85) + i * 0.5) : [-(half0 + 0.5), half0 + 0.5];
+  const ends = half0 + landing * 0.85 + GRAVEL_FADE; // and a metre further up each landing, for the same reason
+  const rowsAt = shaped ? Array.from({ length: Math.ceil((ends * 2) / 0.5) + 1 }, (_, i, n = Math.ceil((ends * 2) / 0.5)) => -ends + (ends * 2 * i) / n) : [-(half0 + 0.5), half0 + 0.5];
   for (const dz of rowsAt) {
     // Up the landing the strip narrows to 3 m wide by the top, where the field takes over.
     const up = Math.max(0, Math.abs(dz) - half0) / Math.max(1, landing * 0.85);
-    const w = (gx1 - gx0) / 2 * (1 - up * 0.62);
+    const w = wide * (1 - Math.min(1, up) * 0.5);
     for (let i = 0; i <= cols; i++) {
       const x = cx.x + (i / cols - 0.5) * 2 * w;
       const zc = brook.zAt(x);
@@ -370,19 +376,20 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
       const y = surface(x, zc) - 0.03;
       gpos.push(x, Math.max(y, heights.heightAt(x, z) + 0.02), z);
       guv.push(x / 3, z / 3);
+      gcol.push(1, 1, 1, shaped ? gravelOpacity(x, z, Math.min(i, cols - i) * ((2 * w) / cols), ends - Math.abs(dz), Math.min(1, up)) : 1);
     }
   }
   for (let r = 0; r + 1 < rowsAt.length; r++) {
     for (let i = 0; i < cols; i++) {
       const a = r * (cols + 1) + i;
       const b = a + cols + 1;
-      gcol.push(1, 1, 1, shaped ? gravelOpacity(x, z, Math.min(i, cols - i) * ((2 * w) / cols), ends - Math.abs(dz), Math.min(1, up)) : 1);
       gidx.push(a, b, a + 1, a + 1, b, b + 1);
     }
   }
   const ggeo = new THREE.BufferGeometry();
   ggeo.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3));
   ggeo.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
+  ggeo.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 4));
   ggeo.setIndex(gidx);
   ggeo.computeVertexNormals();
   // Each pebble is drawn more or less solid, so as the strip fades they drop out one by one (`alphaTest`) rather than all on a line.

@@ -1,4 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
+import { DrawDistance } from '../src/world/tiledInstances.ts';
+import { headlessContext } from './helpers/worldModels.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';

@@ -6,7 +6,7 @@ import { crownJewels, crownShape, relief } from './castRelief.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
 import { DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type CanvasTexture } from 'three';
-import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
+import { materialBall, sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 type Ctx = CanvasRenderingContext2D;
@@ -16,6 +16,7 @@ import { BADGE } from './carPark.ts';
 import { streamFor } from './propStreams.ts';
 import { paintLimitDisc } from './limitDiscs.ts';
 import { paintWarningFace } from './warningFaces.ts';
+import { paintWords, wordsWide } from './directionFaces.ts';
 export type { Bay };
 
 const grain = (ctx: Ctx, w: number, h: number, random: () => number, n: number, alpha = 0.08): void => {
@@ -878,7 +879,6 @@ export function reflectiveTapeTexture(kind = 'hazard'): Texture {
   });
 }
 
-/**
 let hazardTape: MeshStandardMaterial | null = null;
 /** Red and white tape round a post for the lamps, one shared material. Never change or dispose of it. */
 export function hazardTapeMaterial(): MeshStandardMaterial {
@@ -969,6 +969,7 @@ export function depthScaleMaterial(): MeshStandardMaterial {
   return depthScale;
 }
 
+/**
  * An old works-entrance board gone faded (#1002): the operator's name white on a washed-out blue band, `lines` under it in black and the last in red
  * on a cream face gone chalky, rust weeping from the four fixings, lichen at the foot and the paint flaking at the edges. 512 by 341, the board's 3:2.
  */
@@ -1298,10 +1299,10 @@ export const KIT: Kit = {
     { name: 'reflectorPostTexture', about: 'A roadside reflector post', takes: 'random', sample: () => panelOf(reflectorPostTexture(sampleRandom()), 0.2) },
     { name: 'shopGoodsMaterial', about: 'What the shop sells outside, off one sheet, tinted by its vertices', takes: 'the sheet', sample: () => tinted(panelOf(noticeTexture(sampleRandom(), 'FOR SALE', 4), 0.6)) },
     { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
-    { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
     { name: 'hazardTapeMaterial', about: 'The red and white tape as one shared material', takes: 'nothing', sample: () => materialBall(hazardTapeMaterial()) },
     { name: 'depthScaleTexture', about: 'A ford post\'s depth scale, 0.25 to 1.0 m, and the grime, flakes and algae on it, see-through over the post\'s own paint', takes: 'random', sample: () => panelOf(depthScaleTexture(sampleRandom()), 1.6) },
     { name: 'depthScaleMaterial', about: 'The depth scale and grime as one shared material', takes: 'nothing', sample: () => materialBall(depthScaleMaterial()) },
+    { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
     { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },
     { name: 'postboxTexture', about: 'A postbox face, the whole face one tile: a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering', takes: 'random', sample: () => panelOf(postboxTexture(sampleRandom()), 0.4) },
     { name: 'heightPlateTexture', about: 'A height barrier\'s plate with its limit', takes: 'text', sample: () => panelOf(heightPlateTexture('2.1m'), 0.5) },

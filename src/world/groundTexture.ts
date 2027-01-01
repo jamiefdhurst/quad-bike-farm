@@ -11,6 +11,7 @@ import { inVillage, type VillageShapeLayout } from './village.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { roadNetwork, pointAt, filletOutline, filletDistance, type RoadDef, type RoadSample } from './roads.ts';
 import { paintMoor } from './moorPaint.ts';
+import { overWater, siltAt } from './riverPlaces.ts';
 import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
 import { pitRide } from './pitScrub.ts';
@@ -718,7 +719,11 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
         const [px, pz] = c.toPx(x + ss * (0.2 + v * 0.6), z + ss * (0.8 - v * 0.6));
         const rad = ss * s * (0.55 + v * 0.4);
         if (bar >= 0.1) {
-          ctx.fillStyle = `rgba(${150 + v * 35},${138 + v * 28},${112 + v * 22},${Math.min(0.9, bar * 0.95)})`;
+          // The bar's own tone under its pebbles (riverBars.ts, #1678): dark and damp by the water, paler and drier up it, and sand where silt has settled.
+          const dry = smoothstep(-0.02, 0.28, overWater(brook, x, z));
+          const silt = siltAt(x, z) * 0.7;
+          const tone = [[74, 134, 158], [66, 126, 142], [50, 110, 108]].map(([damp = 0, top = 0, sand = 0]) => (damp + (top - damp) * dry) * (1 - silt) + sand * (0.6 + 0.4 * dry) * silt + v * 14);
+          ctx.fillStyle = `rgba(${tone[0]},${tone[1]},${tone[2]},${Math.min(0.92, bar * 0.95)})`;
           ctx.beginPath();
           ctx.ellipse(px, pz, rad, rad * 0.8, v * 3, 0, Math.PI * 2);
           ctx.fill();

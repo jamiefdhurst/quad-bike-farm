@@ -448,6 +448,57 @@ function gravel(random: () => number): Texture {
   });
 }
 
+/** m to one tile of the river's pebbles. */
+export const PEBBLE_TILE = 1.6;
+
+/**
+ * A river bar's pebbles and cobbles as seen from above (#1678), `PEBBLE_TILE` m a tile: rounded, from a fingernail to a fist and the odd one bigger, grey, buff,
+ * rust-stained and nearly white, packed on coarse sand with the dark between them and the light from one side. Drawn to tile both ways.
+ */
+function pebble(random: () => number): Texture {
+  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#6a6252';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5200; i++) {
+      ctx.fillStyle = random() < 0.5 ? rgba(44, 39, 31, 0.45) : rgba(158, 146, 120, 0.4);
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1 + random() * 1.5);
+    }
+    const TONES = [[132, 130, 124], [116, 114, 110], [156, 142, 116], [146, 130, 102], [142, 100, 70], [92, 90, 88], [178, 172, 158]];
+    const n = 1500;
+    for (let i = 0; i < n; i++) {
+      const t = i / n; // the smallest first, the few big ones lying on them
+      const rx = 3 + t ** 2.5 * 9 + (t > 0.985 ? 8 : 0) * (0.5 + random() * 0.5);
+      const ry = rx * (0.6 + random() * 0.32);
+      const [cx, cy, turn, shade] = [random() * w, random() * h, random() * Math.PI, 0.82 + random() * 0.34];
+      const [r = 0, g = 0, b = 0] = TONES[Math.floor(random() * TONES.length)] ?? [];
+      const vein = random();
+      for (const x of [cx, cx - Math.sign(cx - w / 2) * w]) {
+        for (const y of [cy, cy - Math.sign(cy - h / 2) * h]) {
+          if (x < -24 || x > w + 24 || y < -24 || y > h + 24) continue;
+          const oval = (dx: number, dy: number, k: number, colour: string): void => {
+            ctx.fillStyle = colour;
+            ctx.beginPath();
+            ctx.ellipse(x + dx, y + dy, rx * k, ry * k, turn, 0, Math.PI * 2);
+            ctx.fill();
+          };
+          oval(1, 1.6, 1.08, rgba(26, 22, 17, 0.72));
+          oval(0, 0, 1, rgb(r * shade * 0.8, g * shade * 0.8, b * shade * 0.8));
+          oval(-rx * 0.08, -ry * 0.1, 0.84, rgb(r * shade, g * shade, b * shade));
+          oval(-rx * 0.2, -ry * 0.28, 0.5, rgba(255, 248, 232, 0.16));
+          if (rx > 7 && vein < 0.35) { // a quartz vein across one of the bigger ones
+            ctx.strokeStyle = rgba(214, 208, 194, 0.55);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x - rx * 0.6 * Math.cos(turn + 1), y - ry * 0.6 * Math.sin(turn + 1));
+            ctx.lineTo(x + rx * 0.6 * Math.cos(turn + 1), y + ry * 0.6 * Math.sin(turn + 1));
+            ctx.stroke();
+          }
+        }
+      }
+    }
+  });
+}
+
 /**
  * A weathered field stone (#899), one tile about a metre across, for the hill's stones (the flask rock, its cairn, the hut's drawbar stone): grey
  * sandstone in beds a few centimetres thick, each its own shade with a fine dark line where it parts from the next and a fine grain along it,
@@ -752,7 +803,7 @@ export function roadGritMaterial(): MeshStandardMaterial {
 }
 let roadGrit: MeshStandardMaterial | null = null;
 
-const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, gravel, field, hardcore };
+const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, gravel, field, hardcore, pebble };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */

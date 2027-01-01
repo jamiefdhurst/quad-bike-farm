@@ -4,6 +4,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { riversidePlaces, waterEdge, fenceStretches } from '../src/world/riverPlaces.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { waterSections, waterStrips, drawnGround } from '../src/world/riverWater.ts';
+import { riffleFoam } from '../src/world/riverPlaces.ts';
 
 // The river's banks shaped from its bends, and the brook's past Brook Meadow (#999): a gravel bar inside each bend, a cut bank outside, rushes and sedge at
 // the wet edges, a field that comes back to the land's own lie, drinking places a cow walks down to, and the brook's reeds and stock fence to the lane.
@@ -168,5 +170,64 @@ describe('the brook past Brook Meadow (#999)', () => {
     }
     expect(places.fence.gaps.length).toBeGreaterThanOrEqual(3); // the track, the farm's east hedge and the gap
     expect(places.fence.gaps.some(([a, b]) => b - a >= 4.9)).toBe(true);
+  });
+});
+
+describe('the water as it is drawn (#1678)', () => {
+  const runs = waterSections(brook, heights.heightAt);
+  const ground = drawnGround(heights.heightAt);
+
+  it('has no step over 0.3 m in either edge between two sections, anywhere along it', () => {
+    for (const run of runs) {
+      for (let i = 1; i < run.length; i++) {
+        const [a, b] = [run[i - 1], run[i]];
+        expect(Math.abs(a.z - a.hn - (b.z - b.hn)), `north, x ${b.x}`).toBeLessThanOrEqual(0.3);
+        expect(Math.abs(a.z + a.hs - (b.z + b.hs)), `south, x ${b.x}`).toBeLessThanOrEqual(0.3);
+      }
+    }
+  });
+
+  it('runs the length it did, its edge never short of the water\'s, and the foam of the riffles inside it', () => {
+    expect(runs[0][0].x).toBe(brook.minX + 3);
+    expect(runs.at(-1).at(-1).x).toBeGreaterThan(brook.maxX - 1.5);
+    const at = (x) => runs.flat().reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    for (let x = brook.minX + 3; x < 240; x += 1) {
+      const s = at(x);
+      for (const [side, half] of [[-1, s.hn], [1, s.hs]]) expect(half, `${x}, ${side}`).toBeGreaterThan(waterEdge(brook, s.x, side) - 0.25);
+    }
+    for (const c of riffleFoam(brook, heights.heightAt).flat()) {
+      const s = at(c.x);
+      expect(c.hn, `foam at ${c.x}`).toBeLessThan(s.hn + 0.05);
+      expect(c.hs, `foam at ${c.x}`).toBeLessThan(s.hs + 0.05);
+    }
+  });
+
+  it('thins away to nothing over a bar and shows in full in the middle and up against a cut bank', () => {
+    for (const b of brook.bends()) {
+      const s = runs.flat().reduce((a, c) => (Math.abs(c.x - b.x) < Math.abs(a.x - b.x) ? c : a));
+      const [bar, bank] = b.out < 0 ? [s.s, s.n] : [s.n, s.s];
+      expect(bar[0], `bar at ${b.x}`).toBeLessThan(0.3);
+      expect(bar.at(-1)).toBeGreaterThan(bar[0]);
+      expect(bank[1], `bank at ${b.x}`).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('is laid as strips side by side that meet, two points a section', () => {
+    const run = runs[0];
+    const strips = waterStrips(run);
+    expect(strips).toHaveLength((run[0].offs.length - 1) * 2 + 1);
+    const mid = strips.at(-1);
+    expect(strips.at(-3)[5].hs).toBeCloseTo(-mid[5].hn, 6);
+    expect(-strips.at(-2)[5].hn).toBeCloseTo(mid[5].hs, 6);
+    expect(Number.isFinite(ground(0.3, 200.7))).toBe(true);
+  });
+});
+
+describe('the gravel bars (#1678)', () => {
+  it('have cobbles, the biggest at the head, and grass only on the part that stands clear of the water', () => {
+    expect(places.barStones.length).toBeGreaterThan(80);
+    expect(places.barTufts.length).toBeGreaterThan(20);
+    for (const p of [...places.barStones, ...places.barTufts]) expect(brook.barAt(p.x, p.z), `${p.x}, ${p.z}`).toBeGreaterThan(0.1);
+    for (const p of places.barTufts) expect(heights.heightAt(p.x, p.z), `${p.x}, ${p.z}`).toBeGreaterThan(surface(p.x) + 0.05);
   });
 });

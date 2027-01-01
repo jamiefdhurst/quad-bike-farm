@@ -13,7 +13,8 @@ import { buildHut, type BuiltHut } from './hutBuild.ts';
 import { cairnAt, CAIRN } from './hill.ts';
 import { hillWoodDeal, gorseSpots, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
-import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
+import { riffleFoam } from './riverPlaces.ts';
+import { foamStrips, waterSections, waterStrips } from './riverWater.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { streamFor } from './propStreams.ts';
@@ -93,34 +94,15 @@ const STREAM_SPATE = new THREE.Color(0x5a4a34); // after rain it runs browner wi
  */
 function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const p = hill.pasture;
-  // Each ribbon is a run of cross-sections { x, z, half, y }; the pasture's stream is one, and the brook beyond the hedge is one or more (it
-  // is left out where it goes under the lane in a culvert, and runs on under a bridge).
+  // The pasture's stream is a run of cross-sections { x, z, half, y }; the brook beyond the hedge is one or more (it is left out where it goes under the
+  // lane in a culvert, and runs on under a bridge).
   const runs: Section[][] = [];
   const xs: number[] = [];
   for (let x = (hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) + 3 : p.minX - 3); x <= p.maxX + 3; x += 1) xs.push(x); // west to Back Lane's ford (#686)
   runs.push(xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) })));
   const brook = heights.brook;
-  if (brook) {
-    let run: Section[] = [];
-    const arch = brook.span();
-    for (let x = brook.minX + 3; x <= brook.maxX; x += 1) {
-      // Under the lane's bridge (#1724) the ground has no channel, but the water runs on between the arch's feet.
-      const under = arch && Math.abs(x - arch.x) < arch.face + 0.6 ? arch : null;
-      const wd = brook.waterDepthAt(x);
-      if (wd < 0.04 && !under) {
-        if (run.length > 1) runs.push(run);
-        run = [];
-        continue;
-      }
-      const z = under ? under.z + under.slope * (x - under.x) : brook.zAt(x);
-      // With shaped banks (#999) each side reaches its own water's edge and a hand under the bank, so a bend's bar stands out of the water and the
-      // water meets the foot of its cut bank.
-      const hn = under ? under.open + 0.1 : brook.banks ? waterEdge(brook, x, -1) + 0.15 : brook.halfAt(x) * 0.95;
-      const hs = under ? hn : brook.banks ? waterEdge(brook, x, 1) + 0.15 : hn;
-      run.push({ x, z, half: brook.halfAt(x) * 0.95, hn, hs, y: under ? brook.levelAt(x) : heights.heightAt(x, z) + wd, shade: waterShade(brook, x) }); // dark over a pool, pale over a riffle (#1000)
-    }
-    if (run.length > 1) runs.push(run);
-  }
+  // The brook's and the river's (riverWater.ts, #1678): each run a few strips side by side, so it thins away over a bar and its edge is a curve.
+  const water = brook ? waterSections(brook, (x, z) => heights.heightAt(x, z)).map(waterStrips) : [];
   // Peaty, clear-ish moorland water: brown-green, glossy, the bed showing through.
   const map = flowTexture();
   const mat = new THREE.MeshStandardMaterial({ color: STREAM_CLEAR.clone(), map, roughness: 0.12, transparent: true, opacity: 0.86, depthWrite: false, vertexColors: true });
@@ -128,9 +110,14 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const foamMap = brook?.steps ? foamTexture() : null;
   const foamRuns = foamMap ? riffleFoam(brook, heights.heightAt) : [];
   const foamMat = foamMap ? new THREE.MeshStandardMaterial({ color: 0xf4f1e8, map: foamMap, roughness: 0.6, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }) : null;
-  const ribbons = runs.map((run, n) => ribbonMesh(scene, [run], mat, n === 0 ? 'stream' : 'brook', (c, v) => [c.x / 6, v], (c) => [c.shade ?? 1, c.shade ?? 1, c.shade ?? 1]));
+  // Four numbers a colour for both, as a material whose meshes differ in that is fetched again at each.
+  const ribbons = [ribbonMesh(scene, runs, mat, 'stream', (c, v) => [c.x / 6, v], () => [1, 1, 1, 1])];
+  for (const strips of water) {
+    const full = Math.max(0.1, ...strips.flatMap((run) => run.map((c) => Math.abs(c.hn) + Math.abs(c.hs)))); // the streaks laid once across the whole width, as they were on one strip
+    ribbons.push(ribbonMesh(scene, strips, mat, 'brook', (c, v) => [c.x / 6, 0.5 + (v ? c.hs : -c.hn) / full], (c, v) => [c.shade, c.shade, c.shade, v ? c.as : c.an]));
+  }
   if (foamRuns.length && foamMat) { // (there is foam only with its texture, and so its material)
-    const riffles = ribbonMesh(scene, foamRuns, foamMat, 'riffles', (c, v) => [c.x / 2, (v * (c.hn + c.hs)) / 2], (c) => [1, 1, 1, c.a]);
+    const riffles = ribbonMesh(scene, foamRuns.flatMap(foamStrips), foamMat, 'riffles', (c, v) => [c.x / 2, (v ? c.hs : -c.hn) / 2], (c, v) => [1, 1, 1, v ? c.as : c.an]);
     ribbons.push(riffles);
     riffles.mesh.renderOrder = 1; // over the water it lies on, whichever is nearer the camera
   }
@@ -164,10 +151,10 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
 
 /**
  * One mesh of water strips: each run of cross-sections { x, z, half or hn and hs, y } is a strip level across, two vertices a section, so the rise after
- * rain lifts them all alike. `uvAt(c, 0 or 1)` and `colourAt(c)` (three numbers, or four with how much shows) give each side's texture and colour.
+ * rain lifts them all alike. `uvAt(c, 0 or 1)` and `colourAt(c, 0 or 1)` (three numbers, or four with how much shows) give each side's texture and colour.
  */
 function ribbonMesh<S extends Section>(
-  scene: THREE.Object3D, runs: S[][], material: THREE.Material, name: string, uvAt: (c: S, v: number) => number[], colourAt: (c: S) => number[],
+  scene: THREE.Object3D, runs: S[][], material: THREE.Material, name: string, uvAt: (c: S, v: number) => number[], colourAt: (c: S, v: number) => number[],
 ): { mesh: THREE.Mesh, geo: THREE.BufferGeometry, base: number[] } {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -180,8 +167,7 @@ function ribbonMesh<S extends Section>(
       pos.push(c.x, c.y, c.z - (c.hn ?? c.half ?? NaN), c.x, c.y, c.z + (c.hs ?? c.half ?? NaN)); // (each section has one or the other)
       base.push(c.y);
       uv.push(...uvAt(c, 0), ...uvAt(c, 1));
-      const k = colourAt(c);
-      colour.push(...k, ...k);
+      colour.push(...colourAt(c, 0), ...colourAt(c, 1));
     }
     for (let i = 0; i < run.length - 1; i++) {
       const a = (at + i) * 2;

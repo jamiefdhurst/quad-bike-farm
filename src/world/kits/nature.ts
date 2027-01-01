@@ -2081,7 +2081,7 @@ function withWet(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
 
 /**
  * The rocks' material (#1004): the stone texture of `kind` (kits/stone.ts) under each rock's own tint, lit like the world, with moss on its north
- * side (#899). One for every stone in a place.
+ * side (#899), or `river` for stones water has worn clean: no moss, and glossy where its tint is dark with wet (#1679). One for every stone in a place.
  */
 export function rockMaterial(random: Random = streamFor('pitStoneTexture'), kind = 'pit', river = false): THREE.MeshStandardMaterial {
   return (river ? withWet : withMoss)(new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 }));
