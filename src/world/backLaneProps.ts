@@ -321,9 +321,10 @@ export function layHedges(c: BuildContext, road: Road, runs: HedgeRun[], name: s
       matrices.push(matrixAt(b.x, b.y, b.z, b.spin, b.width / hedgeSize.x, (H / hedgeSize.y) * b.tall, b.width / hedgeSize.z));
       blocks.push({ s: b.s, x: b.x, z: b.z, top: b.y + H * b.tall * FAR_HEDGE_TOP, width: b.width * FAR_HEDGE_WIDTH });
     }
+    for (const e of lay.ends) matrices.push(matrixAt(e.x, e.y, e.z, e.spin, e.width / hedgeSize.x, (H / hedgeSize.y) * e.tall, e.deep / hedgeSize.z)); // into a gate's post (#1748)
     blocks.forEach((b, i) => {
-      const from = i ? (blocks[i - 1].s + b.s) / 2 : b.s - FAR_HEDGE_END;
-      const to = i < blocks.length - 1 ? (blocks[i + 1].s + b.s) / 2 : b.s + FAR_HEDGE_END;
+      const from = i ? (blocks[i - 1].s + b.s) / 2 : run.posts?.from ? run.from : b.s - FAR_HEDGE_END;
+      const to = i < blocks.length - 1 ? (blocks[i + 1].s + b.s) / 2 : run.posts?.to ? run.to : b.s + FAR_HEDGE_END;
       const a = at(from);
       const e = at(to);
       const len = Math.hypot(e.x - a.x, e.z - a.z) || 1;
