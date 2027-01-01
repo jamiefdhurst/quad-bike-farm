@@ -125,16 +125,16 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `twineTie` | Baler twine wound twice round a gate's stile and its stake, its ends hanging from the knot | parts, material, x, y, z, how long and deep what it goes round is |  |  | 1 | 816 | 1 | 1 |
+| `twineTie` | Baler twine wound twice round a gate's stile and its stake, its ends hanging from the knot | parts, material, x, y, z, how long and deep what it goes round is |  |  | 1 | 816 | 1 | 2 |
 | `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 9 |
 | `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir, latch } | five-bar, field, yard, steel, garden |  | 11 | 132 | 1 | 7 |
 | `gateStrapPieces` | A leaf's two strap hinges, bolted through, for one held shut without a latch (a latched leaf has its own), as pieces for `addPieces` | the leaf's kind | five-bar, field, garden |  | 1 | 1,048 | 1 | 1 |
 | `gateHookPieces` | The two hooks out of a hinge post that a latched leaf's straps hang on, as pieces for `addPieces` | the leaf's kind, how far its hinge line is off the post | five-bar, field, garden |  | 1 | 112 | 1 | 6 |
 | `gateCatchPieces` | The catch on a shutting post that a latched leaf's bolt shuts into, wrapped round the post's corner, as pieces for `addPieces` | the leaf's kind, { post, side } | five-bar, field, garden |  | 3 | 1,676 | 3 | 5 |
 | `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 10 |
-| `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 4 |
+| `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 3 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir, latch } | five-bar, field, yard, steel, garden |  | 11 | 132 | 1 | 5 |
-| `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
+| `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 2 |
 | `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 6 | 1,824 | 2 | 2 |
 
 ### Ground
@@ -204,13 +204,13 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 4 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 5 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings | random, { folded } | lumpy, folded |  | 1 | 72 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 6 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
-| `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 7 |
-| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 5 |
-| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 3 |
+| `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |
+| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 6 |
+| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 4 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 3 |
 | `hedgeAshModel` | An ash standing in a hedge, about 15 m: a short trunk and a full domed crown of the lone ash's leaves | random, { height } |  | farTreeModel | 1 | 4,380 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
@@ -236,7 +236,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 73 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 74 |
 
 ### Stone
 
@@ -282,7 +282,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `plyTexture` | A whole sheet of weathered ply, one tile the sheet | random |  |  | 1 | 2 | 1 | 1 |
 | `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 3 |
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
-| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
+| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 3 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
 | `sawnTimber` | A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest | w, h, d, tile |  |  | 1 | 12 | 1 | 4 |
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 16 |
@@ -388,7 +388,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `linkChainGeometry` | The links along a polyline as one geometry, each turned a quarter from the one before | points, { link, wire, normal } |  |  | 1 | 552 | 1 | 2 |
+| `linkChainGeometry` | The links along a polyline as one geometry, each turned a quarter from the one before | points, { link, wire, normal } |  |  | 1 | 552 | 1 | 3 |
 | `forgedHook` | A forged eye hook with a sprung safety latch, its finish worn to steel at the saddle and tip, the eye at its origin | { paint, steel }, { size } |  |  | 5 | 988 | 1 | 2 |
 
 ## Buildings
@@ -423,7 +423,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 53 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 54 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 55 |
 

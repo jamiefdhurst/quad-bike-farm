@@ -12,8 +12,8 @@ export const JUNCTION_OPEN = 9;
 
 /** A break in the hedge: `half` m either side of `s`, on `side` or both. */
 export interface HedgeGap { s: number; half: number; side?: number; kind?: string; id?: string }
-/** A stretch of hedge on one side, in metres along the road. */
-export interface HedgeRun { side: number; from: number; to: number }
+/** A stretch of hedge on one side, in metres along the road; `posts` says which of its ends is at a gate, whose post it runs into (#1748). */
+export interface HedgeRun { side: number; from: number; to: number; posts?: { from: boolean; to: boolean } }
 /** The footpath's stile (`laneStile`). */
 export interface LaneStile { s: number; side: number; x: number; z: number; yaw: number; hedged: boolean; box: { x: number; y: number; z: number; hx: number; hy: number; hz: number; turn: number } }
 
@@ -37,15 +37,17 @@ export function laneHedgeRuns(road: Pick<Road, 'length'>, gaps: HedgeGap[] = [])
   for (const side of [1, -1]) {
     const cuts = gaps
       .filter((g) => g.side === undefined || g.side === side)
-      .map((g) => [g.s - g.half, g.s + g.half])
-      .concat([[-1, JUNCTION_OPEN], [road.length - JUNCTION_OPEN, road.length + 1]] satisfies number[][])
-      .sort((a, b) => a[0] - b[0]);
+      .map((g) => ({ a: g.s - g.half, b: g.s + g.half, gate: g.kind === 'gate' }))
+      .concat([{ a: -1, b: JUNCTION_OPEN, gate: false }, { a: road.length - JUNCTION_OPEN, b: road.length + 1, gate: false }])
+      .sort((a, b) => a.a - b.a);
     let at = 0;
-    for (const [a, b] of cuts) {
-      if (a > at) runs.push({ side, from: at, to: a });
-      at = Math.max(at, b);
+    let gate = false; // whether the cut the next run starts from is a gate
+    const add = (from: number, to: number, atGate: boolean): void => void runs.push({ side, from, to, ...(gate || atGate ? { posts: { from: gate, to: atGate } } : {}) });
+    for (const c of cuts) {
+      if (c.a > at) add(at, c.a, c.gate);
+      if (c.b > at) [at, gate] = [c.b, c.gate];
     }
-    if (at < road.length) runs.push({ side, from: at, to: road.length });
+    if (at < road.length) add(at, road.length, false);
   }
   return runs;
 }

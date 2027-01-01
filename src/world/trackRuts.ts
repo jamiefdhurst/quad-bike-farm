@@ -83,14 +83,16 @@ export function rutLine(random: Random, length: number, { closed = false, room =
     if (s + run < length) dry.push({ s, length: run, wheel }); // ending before the track does, so a loop's end runs into its start
   }
   const crossings: RutCrossing[] = [];
-  for (let s = between(random, [10, R.crossEvery[0]]); s < length - R.crossLength[1]; s += between(random, R.crossEvery)) {
+  const cross = (s: number, gapMax: number = R.gapMax): void => {
     const side = random() < 0.5 ? -1 : 1;
-    const gap = R.gapMin + random() * (R.gapMax - R.gapMin);
+    const gap = R.gapMin + random() * (gapMax - R.gapMin);
     // It slides across as far as the track has room for it, never up a bank (as wide as a lane's ruts are drawn).
     const reach = Math.max(0, crossRoom - R.wander - gap / 2 - R.widthMax * 0.75);
     const shift = (): number => Math.min(reach, gap * (0.55 + random() * 0.35));
     crossings.push({ s, length: between(random, R.crossLength), from: side * shift(), to: -side * shift(), gap, depth: 0.35 + random() * 0.3, width: between(random, [R.widthMin, 0.45]) });
-  }
+  };
+  for (let s = between(random, [10, R.crossEvery[0]]); s < length - R.crossLength[1]; s += between(random, R.crossEvery)) cross(s);
+  if (length < R.crossEvery[0] && !crossings.length) cross(length * 0.3, R.gapMin); // a way between two gates is too short to be dealt one: a tractor swings in across it (#1648)
   // A whole number of wobbles, so a loop's last runs into its first with no step.
   const count = Math.max(1, Math.round(length / R.wobbleStep));
   const wobble = new Float32Array(2 * (count + 1));

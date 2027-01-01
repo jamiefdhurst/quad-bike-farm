@@ -28,6 +28,7 @@ import { createOutbuildings } from './outbuildings.ts';
 import { createBrook } from './brook.ts';
 import { villageShape, type VillageShapeLayout } from './village.ts';
 import { roadNetwork } from './roads.ts';
+import { createLaneGateways, gatewayWorn } from './laneGateways.ts';
 import { createCattleGrid } from './cattleGrid.ts';
 import { createLandform } from './landform.ts';
 import { pondsOf, pondShape, type LandmarkPlace } from './fieldLandmarks.ts';
@@ -43,6 +44,9 @@ export const HILL_FADE_ON_LANDFORM = 160;
 const PONDS_EASE_TO = 2.5;
 /** m either side of a drive's middle that its ramp's fill can reach: its tarmac, its verge and a side of about 1 in 6.4 down 4 m of fill (yardSlab.ts). */
 export const DRIVE_REACH = 35;
+
+/** 0..1 how muddy the worn ground in Back Lane's gateways is at its barest, as the paddocks' gateways are (hill.ts `mudAt`). */
+const GATEWAY_MUD = 0.6;
 
 /** A bog in the layout: `track` of the way round the Home Loop, or where it is. */
 type BogPlan = { track: number, radius: number } | { track?: undefined, x: number, z: number, radius: number };
@@ -161,6 +165,17 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     return h;
   }
 
+  // The ground through Back Lane's gates (#1749), worked out from the land as it lies there with the lane laid across it and its ditch cut.
+  const backLaneRoad = backLane ? roads.road('backLane') : null;
+  const gateways = backLaneRoad ? createLaneGateways(backLaneRoad, (x, z) => {
+    const h = natural(x, z);
+    const laid = roads.levelAt(x, z, lie, natural);
+    return (laid ? h + (laid.level - h) * laid.k : h) - roads.ditchAt(x, z);
+  }) : null;
+  const laneWorn = backLaneRoad ? gatewayWorn(backLaneRoad) : () => 0;
+  const moorGate = roads.road('moorWay')?.samples[0]; // the gate in the pasture's wall, worn a little way either side (#1648)
+  const wornAt = (x: number, z: number): number => Math.max(laneWorn(x, z), moorGate ? 1 - smoothstep(3, 6.5, Math.hypot(x - moorGate.x, z - moorGate.z)) : 0);
+
   function heightAt(x: number, z: number): number {
     let h = pondBowls.length ? pondLevelled(x, z, natural(x, z)) : natural(x, z);
 
@@ -175,6 +190,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     const laid = roads.levelAt(x, z, lie, natural);
     if (laid) h += (laid.level - h) * laid.k;
     h -= roads.ditchAt(x, z); // the ditch along the low side of Back Lane (#686)
+    if (gateways?.near(x, z)) h = gateways.groundAt(x, z, h); // and the ground through each of its gates graded (#1749)
 
     // The yard: the farmstead's slab laid to its plane, its banks meeting the land beyond; on a farm with no slab, flattened round the barn.
     if (slab) {
@@ -275,7 +291,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
   /** 0..1, how muddy the surface is here (1 on the track centre, and in a bog). */
   function mudAt(x: number, z: number): number {
     const d = track.distanceTo(x, z, trackReach);
-    return Math.max(1 - smoothstep(trackHalfWidth * 0.7, trackHalfWidth + 0.6, d), Math.min(1, bogAt(x, z) * 1.5), hill ? hill.mudAt(x, z) : 0, woods ? woods.mudAt(x, z) : 0, quarry ? quarry.mudAt(x, z) : 0, brook ? brook.mudAt(x, z) : 0);
+    return Math.max(1 - smoothstep(trackHalfWidth * 0.7, trackHalfWidth + 0.6, d), Math.min(1, bogAt(x, z) * 1.5), hill ? hill.mudAt(x, z) : 0, woods ? woods.mudAt(x, z) : 0, quarry ? quarry.mudAt(x, z) : 0, brook ? brook.mudAt(x, z) : 0, GATEWAY_MUD * wornAt(x, z));
   }
 
   /** 0..1, how much standing water there is here (1 in the middle of a puddle, or in the stream). */
@@ -289,7 +305,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     return w;
   }
 
-  return { heightAt, naturalAt: natural, mudAt, puddleAt, bogAt, puddles, bogs, hill, woods, quarry, brook, moor, slab };
+  return { heightAt, naturalAt: natural, mudAt, gateWornAt: wornAt, puddleAt, bogAt, puddles, bogs, hill, woods, quarry, brook, moor, slab };
 }
 
 /**

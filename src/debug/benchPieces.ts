@@ -21,6 +21,7 @@ import { buildRollingRoadModel } from '../visitors/rollingRoadModel.ts';
 import { buildBundle } from '../items/brushwood.ts';
 import { buildTrigPillar, buildCairn } from '../world/moorProps.ts';
 import { buildBridleGate } from '../world/kits/gates.ts';
+import { buildLaneGate, laneGateMaterials } from '../world/laneGateProps.ts';
 import * as signs from '../world/roadSigns.ts';
 import { buildDirectionSign } from '../world/directionSigns.ts';
 import { directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT } from '../world/aRoadFittings.ts';
@@ -352,6 +353,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'trigPillar', (k) => k.trace(buildTrigPillar)(k.random)),
   piece('world', 'cairn', (k) => k.trace(buildCairn)(k.random)),
   piece('world', 'bridleGate', (k) => k.trace(buildBridleGate)(k.random)),
+  piece('world', 'backLaneGate', (k) => k.trace(buildLaneGate)({ id: 'moor', side: 1, ground: () => 0 }, laneGateMaterials())),
   piece('world', 'ladderStile', (k) => k.trace(signs.buildLadderStile)(k.random)),
   // The yard's barn wall gear and the floodlight's pole (#1405).
   piece('world', 'barnGear', (k) => k.trace(buildBarnGear)()),

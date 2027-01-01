@@ -224,7 +224,7 @@ export const RIDING = {
     },
     {
       q: 'Can I get off Back Lane into the farm\'s fields?',
-      a: `Yes, through its field gates: there is one across from each of the farm's gateways along the north and west, standing open. A ditch runs along the low side of the west stretch at the foot of the hedge, but it is piped under each gateway, as a real one is, so you drive straight off the tarmac and through the gate with no drop on the way. The ditch and the hedge also swing out round each passing place, and the passing places are laid level with the road, so pulling into one is as smooth as staying on the road.`,
+      a: `Yes, through its field gates: there is one across from each of the farm's gateways along the north and west, standing open. A ditch runs along the low side of the west stretch at the foot of the hedge, but it is piped under each gateway, as a real one is, so you drive straight off the tarmac and through the gate with no drop on the way. The ground through each is graded no steeper than 1 in 5, the Moor's gate through its bank too, and from that one a worn way crosses to the gate in Hill Pasture's wall. The ditch and the hedge also swing out round each passing place, and the passing places are laid level with the road, so pulling into one is as smooth as staying on the road.`,
       tip: 'Back Lane\'s ditch is piped under its field gates: drive straight off the tarmac and through.',
     },
     {

@@ -27,6 +27,7 @@ const KNOWN_PLAIN = {};
  * (tests/helpers/worldModels.js) instead; this is only for what has none, and a name here must still exist and must not be built there.
  */
 const NOT_MODELS = {
+  'world/laneGateProps.ts: buildGatewayMud': 'the mud on the tarmac outside Back Lane\'s gates, laid over the road as a strip; no model of its own (its look is tests/laneGateways.test.js and the shots) (#1747)',
   'workshop/newParts.ts: NewParts': 'not a model: a new part off the spares shelf, held, lying or in the toolbox, drawn with clones of the racks\' own units made at load (#2189)',
   'workshop/oldParts.ts: OldParts': 'not a model: where the old parts a job takes off are (on the bench, in your pocket, in the bin), pure, no Three.js (#2190)',
   'workshop/scrapBin.ts: ScrapBin': 'its model is buildScrapBin\'s, built here as scrapBin; the class stands it by the bench in a game with a barn and draws copies of the held parts\' models (#2190)',

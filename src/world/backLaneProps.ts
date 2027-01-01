@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { roadNetwork, type Road, type RoadSample } from './roads.ts';
-import { laneHedgeRuns, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.ts';
+import { laneHedgeRuns, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile } from './laneHedges.ts';
 import { fordBed, laneSlows, sAlong } from './laneSigns.ts';
 import { laneTreeSpots, laneGatePosts, laneSignSpots, laneFingerpost, laneDrains, LANE_POSTS, LANE_TRUNK, type LaneTreeSpot } from './lanePlaces.ts';
 import * as kit from './roadSigns.ts';
@@ -14,12 +14,11 @@ import { leafReach } from './hedgeSolid.ts';
 import { layLaneHedge } from './hedgeLay.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
-import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePost } from './kits/gates.ts';
-import { Parts } from './parts.ts';
-import { HINGE_OFF, LATCH_GAP } from './gates.ts';
+import { buildGatewayMud, buildLaneGate, gatewayMudMaterial, laneGateMaterials, type LaneGateMaterials } from './laneGateProps.ts';
+import { gatewayWorn } from './laneGateways.ts';
 import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
-import { crownAt, roadStrip, washTexture } from './roadMesh.ts';
+import { crownAt, roadStrip, type RoadRun } from './roadMesh.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { mergeInto } from './villageProps.ts';
 import { streamFor } from './propStreams.ts';
@@ -38,61 +37,25 @@ type GroupAt = (s: number) => THREE.Group;
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
 export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.ts'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
 
-function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, group: THREE.Group, points: RoadSample[]): void {
+/** One of Back Lane's field gates (laneGateProps.ts), stood in the hedge's gap with its posts' colliders, and the mud carried out through it on to the tarmac. */
+function buildGate(road: Road, g: { id: string, s: number, side: number }, c: BuildContext, group: THREE.Group, run: RoadRun, mats: LaneGateMaterials, mudMaterial: THREE.Material): void {
   const { heights, fixedBox, random } = c;
-  const off = hedgeOffset(road, g.s, g.side);
-  const mid = sidePoint(road, g.s, g.side, off);
-  const yaw = Math.atan2(mid.tx, mid.tz); // the leaf lies along +z: turn it to lie along the road
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
-  const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
-  const along = (d: number) => ({ x: mid.x + mid.tx * d, z: mid.z + mid.tz * d });
-  for (const q of laneGatePosts(road, g).posts) { // lanePlaces.ts, which the farm's list of placed things reads (#1228)
-    const py = heights.heightAt(q.x, q.z);
-    const p = gatePost('capped', { post, cap: iron });
-    p.position.set(q.x, py, q.z);
-    p.rotation.y = yaw;
-    group.add(p);
-    fixedBox(q.x, py + 0.7, q.z, LANE_POSTS.gate, 0.95, LANE_POSTS.gate, yaw);
+  const mid = sidePoint(road, g.s, g.side, hedgeOffset(road, g.s, g.side));
+  const { posts, yaw } = laneGatePosts(road, g); // lanePlaces.ts, which the farm's list of placed things reads (#1228)
+  for (let i = 0; i < 2; i++) timberTexture(random, 'bare').dispose(); // the two it was made of before #1747, still drawn so all that is dealt after stays where it was
+  for (const q of posts) fixedBox(q.x, heights.heightAt(q.x, q.z) + 0.7, q.z, LANE_POSTS.gate, 0.95, LANE_POSTS.gate, yaw);
+  const y = heights.heightAt(mid.x, mid.z);
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  const ground = (x: number, z: number): number => drawnGround(heights.heightAt, mid.x + x * cos + z * sin, mid.z - x * sin + z * cos) - y;
+  const gate = buildLaneGate({ id: g.id, side: g.side, ground }, mats);
+  gate.position.set(mid.x, y, mid.z);
+  gate.rotation.y = yaw;
+  gate.updateMatrix();
+  for (const o of [...gate.children]) { // its parts straight into the stretch's group, where they have always been
+    o.applyMatrix4(gate.matrix);
+    group.add(o);
   }
-  // Mud and gravel washed out across the gateway onto the road, from the tarmac to a metre past the gate.
-  const wash = washTexture({ seed: 21 + Math.round(g.s) });
-  wash.wrapS = wash.wrapT = THREE.ClampToEdgeWrapping;
-  const mat = new THREE.MeshStandardMaterial({ map: wash, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const inner = road.halfWidth - 0.3;
-  const outer = off + 1.6;
-  const [a, b] = g.side > 0 ? [-outer, -inner] : [inner, outer]; // roadStrip's offsets run the other way round from sidePoint's sides
-  for (const m of roadStrip({ samples: points, heights }, a, b, 0.07, mat, { from: Math.floor(g.s - GATE_HALF - 0.5), to: Math.ceil(g.s + GATE_HALF + 0.5), cols: 4 })) {
-    m.renderOrder = 2;
-    // The strip's own uv repeats every 4 m along the road; the wash is one patch, its edges fading at the ends too, so it takes 0..1 along its length.
-    const uv = m.geometry.getAttribute('uv');
-    const rows = uv.count / 4;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), Math.floor(i / 4) / Math.max(1, rows - 1));
-    group.add(m);
-  }
-  // Hung from the hinge post and swung open back along the hedge, as a gate left open for the tractor.
-  const hinge = along(-GATE_HALF + 0.1 + LANE_POSTS.gate + HINGE_OFF);
-  const pivot = new THREE.Group();
-  pivot.position.set(hinge.x - mid.tz * g.side * 0.0, heights.heightAt(hinge.x, hinge.z) + 0.02, hinge.z);
-  pivot.rotation.y = yaw;
-  // Its leaf the length that shuts to the far post, with the latch and catch it would shut on (#1492), the latch on the side it swings away from.
-  const [hung, shut] = laneGatePosts(road, g).posts;
-  if (!hung || !shut) throw new TypeError('a lane gate with no posts');
-  const reach = Math.hypot(shut.x - hinge.x, shut.z - hinge.z) - LANE_POSTS.gate - LATCH_GAP;
-  const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', reach, { latch: -g.side })).build();
-  leaf.name = 'gateLeaf';
-  // The post's irons, about the shutting post: its catch, and the hooks on the other the leaf hangs from.
-  const irons = addPieces(new Parts(), { iron }, gateCatchPieces('five-bar', { post: LANE_POSTS.gate, side: -g.side }));
-  const caught = addPieces(irons, { iron }, gateHookPieces('five-bar', HINGE_OFF), 0, 0, -Math.hypot(shut.x - hinge.x, shut.z - hinge.z)).build();
-  caught.name = 'gateCatch';
-  caught.position.set(shut.x, pivot.position.y, shut.z);
-  caught.rotation.y = yaw;
-  group.add(caught);
-  const swing = new THREE.Group();
-  swing.add(leaf);
-  swing.rotation.y = g.side * 1.35;
-  pivot.add(swing);
-  group.add(pivot);
+  group.add(buildGatewayMud(road, g, run, mudMaterial));
 }
 
 /** What each kind of sign is made with: a builder, and how high it stands off the verge's ground. */
@@ -321,9 +284,10 @@ export function layHedges(c: BuildContext, road: Road, runs: HedgeRun[], name: s
       matrices.push(matrixAt(b.x, b.y, b.z, b.spin, b.width / hedgeSize.x, (H / hedgeSize.y) * b.tall, b.width / hedgeSize.z));
       blocks.push({ s: b.s, x: b.x, z: b.z, top: b.y + H * b.tall * FAR_HEDGE_TOP, width: b.width * FAR_HEDGE_WIDTH });
     }
+    for (const e of lay.ends) matrices.push(matrixAt(e.x, e.y, e.z, e.spin, e.width / hedgeSize.x, (H / hedgeSize.y) * e.tall, e.deep / hedgeSize.z)); // into a gate's post (#1748)
     blocks.forEach((b, i) => {
-      const from = i ? (blocks[i - 1].s + b.s) / 2 : b.s - FAR_HEDGE_END;
-      const to = i < blocks.length - 1 ? (blocks[i + 1].s + b.s) / 2 : b.s + FAR_HEDGE_END;
+      const from = i ? (blocks[i - 1].s + b.s) / 2 : run.posts?.from ? run.from : b.s - FAR_HEDGE_END;
+      const to = i < blocks.length - 1 ? (blocks[i + 1].s + b.s) / 2 : run.posts?.to ? run.to : b.s + FAR_HEDGE_END;
       const a = at(from);
       const e = at(to);
       const len = Math.hypot(e.x - a.x, e.z - a.z) || 1;
@@ -388,13 +352,14 @@ export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], he
   const stretches = furnitureGroups(road);
   const { near, far } = layHedges(c, road, laneHedgeRuns(road, laneGaps(road)), 'backLaneHedgesFar');
   const points = net.pointsAlong('backLane', { step: 1 });
-  for (const g of laneGates(road)) buildGate(road, g, c, stretches.at(g.s), points);
+  const [gateMats, mud] = [laneGateMaterials(), gatewayMudMaterial(road)];
+  for (const g of laneGates(road)) buildGate(road, g, c, stretches.at(g.s), { samples: points, heights: c.heights }, gateMats, mud);
   buildFurniture(road, c, stretches.at);
   buildFord(road, c, stretches.at, points);
   laneTreesAt(c, laneTreeSpots(road, random, laneGaps(road))); // where they stand: lanePlaces.ts, which the farm's list of placed things reads (#1228)
   // The verge: bare at the gates, any stile and the ford, where it is trampled or washed.
   const gaps = laneGaps(road);
-  buildVerge(c, road, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)));
+  buildVerge(c, road, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)), gatewayWorn(road));
   const groups = stretches.used();
   scene.add(...groups);
   return { groups, hedgeSwap: new HedgeSwap(near, far), road };

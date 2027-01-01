@@ -14,6 +14,8 @@
     "stain"
   ],
   "allowed": [
+    { "file": "src/world/laneGateProps.ts", "name": "buildLaneGate", "why": "Back Lane's gate put together from the kit's latched five-bar leaf, hooks, catch and chamfered post (kits/gates.ts), with its chain, twine, stone and nettles from theirs (#1747)" },
+    { "file": "src/world/laneGateProps.ts", "name": "laneGateMaterials", "why": "the kits' timber, rust, twine, stone and nettle materials that gate is made of; makes none of its own (#1747)" },
     { "file": "src/world/landDressing.ts", "name": "buildLandGate", "why": "the neighbour's field gate put together from the kit's posts and field leaf (kits/gates.ts), with its chain or its twine; builds no post or leaf of its own" },
     { "file": "src/world/neighbourLand.ts", "name": "landGatePlan", "why": "where such a gate stands in its gap; builds nothing" },
     { "file": "src/world/neighbourLandProps.ts", "name": "buildLaneFieldGate", "why": "hangs the kit's five-bar leaf on its capped posts, latched, for the neighbour's two gates on the lane (#1492); builds no post or leaf of its own" },

@@ -744,6 +744,7 @@ export function trackBreak(t: Placed, ctx: Pick<PlacementContext, 'roads'>): str
   const tb = boundsOf(t.corners);
   const near = ctx.roads.roads.filter((r: { id: string, name?: string }) => {
     const b = ctx.roads.boundsOf(r.id, 0);
+    if (t.gate && r.id === 'moorWay') return false; // the two gates the way out to the Moor goes through (#1648)
     return b && !(tb.maxX < b.minX || tb.minX > b.maxX || tb.maxZ < b.minZ || tb.minZ > b.maxZ);
   });
   if (!near.length) return null;

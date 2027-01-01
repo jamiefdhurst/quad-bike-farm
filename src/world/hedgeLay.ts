@@ -1,7 +1,7 @@
 // One hedge line laid out as numbers (#829): its leafy blocks and the boxes that are solid, so a test can check the boxes cover the leaves.
 // props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
 import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth, widestBlock } from './hedgeSolid.ts';
-import { sidePoint, hedgeOffset } from './laneHedges.ts';
+import { sidePoint, hedgeOffset, type HedgeRun } from './laneHedges.ts';
 import { streamFor } from './propStreams.ts';
 
 const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first block a metre short of it and a block's leaves up to about 1.3 m, its box 2 m
@@ -204,6 +204,10 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
   return { blocks, colliders: ends.length ? colliders.flatMap(cut) : colliders, pointAt };
 }
 
+const END_OPEN = 0.25; // m of a lane hedge's end at a gate that may have no dealt block's leaves over it before one more stands there (#1748)
+const END_BACK = 0.1; // m that block's leaves keep back from the run's end, which the leaves into the post cover
+const END_PAST = 0.02; // m past the run's end that the gate's post's hedge-side face is (lanePlaces.ts: a post 0.24 m wide, 0.1 m in from the gap's edge)
+const END_TALL = 0.86; // of the hedge's height that the leaves into the post stand, cut a little lower where they are trimmed off the gate
 const LANE_CHUNK = 6; // m a lane hedge's collider is at longest
 const LANE_BOW = 0.2; // m the hedge's line may stand off its collider's middle before the collider is laid in shorter pieces (#1751)
 const LANE_STEP = [1.1, 0.5]; // m from one of a lane hedge's blocks to the next on a straight: the least, and how much more it may be
@@ -215,11 +219,13 @@ const LANE_SLACK = 0.1; // m more than that two may be along a gentle bend befor
  * Its blocks are dealt along the road, and where its own line is the longer, swinging out round a passing place or round the outside of a bend, one more stands
  * between any two that would be further apart along it than on a straight (#1751), from a stream of its own so every other stands where it was dealt. A road
  * with no passing places (the A-road) has none such: its bends are too gentle to open its hedge.
- * Returns its blocks, its solid boxes (`s0` to `s1` m along) and `at(s, across)`, the point on the run's line.
+ * Where an end of the run is at a gate (`posts`, #1748) the hedge runs into the gate's post, drawn and solid: a block stands right up to the run's end where the dealt
+ * ones stop short of it, from a stream of its own, and `ends` has the leaves carried on into the post itself (`postLeaves`, as at the farm's own gates).
+ * Returns its blocks, its solid boxes (`s0` to `s1` m along), its `ends` and `at(s, across)`, the point on the run's line.
  */
-export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: { from: number, to: number, side: number }, { T, H, heightAt, random, blockReach }: {
+export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: HedgeRun, { T, H, heightAt, random, blockReach }: {
   T: number, H: number, heightAt: At, random: () => number, blockReach: number,
-}): { blocks: HedgeBlock[], colliders: HedgeCollider[], at(s: number, across?: number): { x: number, z: number } } {
+}): { blocks: HedgeBlock[], colliders: HedgeCollider[], ends: LaneHedgeEnd[], at(s: number, across?: number): { x: number, z: number } } {
   const at = (s: number, across = 0): { x: number, z: number } => sidePoint(road, s, run.side, hedgeOffset(road, s, run.side) + across);
   const blocks: HedgeBlock[] = [];
   const [least, more] = LANE_STEP;
@@ -240,6 +246,28 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
     if (road.bays.length && last && s - last.s <= least + more && lineLength(at, last.s, s) > least + more + LANE_SLACK) blocks.push(block((last.s + s) / 2, between));
     blocks.push(next);
   }
+  const ends: LaneHedgeEnd[] = [];
+  for (const which of ['from', 'to'] as const) {
+    if (!run.posts?.[which]) continue;
+    const own = streamFor('laneHedgeEnd:' + run.side + ':' + run[which].toFixed(1));
+    const dir = which === 'from' ? 1 : -1; // into the hedge
+    const end = run[which];
+    const last = which === 'from' ? blocks[0] : blocks[blocks.length - 1];
+    const open = last ? (last.s - end) * dir - blockReach * last.width : Infinity;
+    if (open > END_OPEN) {
+      const b = block(end, own);
+      const s = end + dir * (blockReach * b.width + END_BACK);
+      const p = at(s, b.across);
+      const filled = { ...b, s, x: p.x, z: p.z, y: heightAt(p.x, p.z) - 0.2 };
+      if (which === 'from') blocks.unshift(filled);
+      else blocks.push(filled);
+    }
+    // The post stands across the run's end, its far face END_PAST into the hedge.
+    const [face, on] = [at(end + dir * END_PAST), at(end + dir * (END_PAST + 1))];
+    const len = Math.hypot(on.x - face.x, on.z - face.z);
+    const leaves = postLeaves(face, { x: (on.x - face.x) / len, z: (on.z - face.z) / len }, blockReach, T);
+    ends.push({ ...leaves, s: end, face, y: Math.min(heightAt(face.x, face.z), heightAt(leaves.x, leaves.z)) - 0.2, tall: END_TALL * (0.94 + own() * 0.12) });
+  }
   // Colliders: straight boxes of at most LANE_CHUNK m along the curve, shorter where it bends away from them (`pieces`), each as high as the ground under it
   // climbs, overlapping the next by 0.2 m either side so the hedge has no seam, but ending at the run's own ends, not 0.2 m into the gap beyond (#1187).
   const colliders: HedgeCollider[] = [];
@@ -254,7 +282,7 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
     const hi = Math.max(heightAt(a.x, a.z), heightAt(mid.x, mid.z), heightAt(b.x, b.z));
     colliders.push({ s0, s1, x: mid.x, z: mid.z, y: (lo + hi) / 2 + H / 2 - 0.3, hx: len / 2, hy: (hi - lo) / 2 + H / 2, hz: HEDGE_SOLID_HALF, turn: Math.atan2(-(b.z - a.z), b.x - a.x) });
   }
-  return { blocks, colliders, at };
+  return { blocks, colliders, ends, at };
 }
 
 type OnLine = (s: number) => { x: number, z: number };
@@ -266,7 +294,7 @@ function lineLength(at: OnLine, a: number, b: number): number {
 }
 
 /** The stretches, [from, to] m along, a lane hedge's run is solid in: LANE_CHUNK m each, in two or three where its line bows more than LANE_BOW m off the straight between their ends. */
-function pieces(at: OnLine, run: { from: number, to: number }): Array<[number, number]> {
+function pieces(at: OnLine, run: HedgeRun): Array<[number, number]> {
   const bow = (a: number, b: number): number => {
     const [p, q] = [at(a), at(b)];
     const len = Math.hypot(q.x - p.x, q.z - p.z) || 1;
@@ -277,8 +305,9 @@ function pieces(at: OnLine, run: { from: number, to: number }): Array<[number, n
   };
   const out: Array<[number, number]> = [];
   for (let s = run.from; s < run.to; s += LANE_CHUNK) {
-    const e = Math.min(run.to, s + LANE_CHUNK);
+    let e = Math.min(run.to, s + LANE_CHUNK);
     if (e - s < 0.5) continue;
+    if (run.posts?.to && run.to - e < 0.5) e = run.to; // a last bit too short for a box of its own goes with the one before, so it is solid up to the gate's post (#1748)
     const split = (n: number): Array<[number, number]> => Array.from({ length: n }, (_, i) => [s + ((e - s) * i) / n, s + ((e - s) * (i + 1)) / n]);
     out.push(...(split(1).every(([a, b]) => bow(a, b) <= LANE_BOW) ? split(1) : split(2).every(([a, b]) => bow(a, b) <= LANE_BOW) ? split(2) : split(3)));
   }
@@ -291,6 +320,9 @@ const BOARD_TALL = 0.25; // m each board's height, edge to edge with the next, c
 const BOARD_FIRST = 0.03; // m the lowest board's foot stands off the post's ground, the grass hiding the rest
 const BOARD_COUNT = 7; // boards, up to 1.78 m, just under the post's top, under the leaves carried to it
 export const BOARD_THICK = 0.035; // m each board's thickness across the hedge
+
+/** A lane hedge's leaves carried into a gate's post (#1748): `postLeaves` of them, the run's end `s` they are at, the post's `face`, the foot they stand on and their height, of the hedge's. */
+export interface LaneHedgeEnd extends PostLeaves { s: number; face: { x: number, z: number }; y: number; tall: number }
 
 /** A gate post's hedge-side face, the way along the line into the hedge and `ground`, the height the post stands on. */
 export interface PostFace { face: { x: number, z: number }; into: { x: number, z: number }; ground: number }
