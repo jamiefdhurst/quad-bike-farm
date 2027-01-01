@@ -347,12 +347,12 @@ export const FARM = {
     },
     {
       q: 'What is the ticking fence on the hill, and what happens if I touch it?',
-      a: `It is an electric fence across the hill pasture, two strands of white tape on white plastic tread-in posts, with a gap in it for you to ride through (look for the pair of stout posts, each with a yellow WARNING ELECTRIC FENCE sign on both faces). The box on the hedge at the end of the wire ticks and blinks. Touch the tape with the front or back of a quad, or walk into it, and it jolts you: the view shakes, you lose some speed, and whoever is on the quad yelps. A girl who sees it will say something about it. It only zaps once for each brush, so you won't be stuck in a loop. The sheep keep to their side of it and never cross the tape.`,
-      tip: 'The fence across the hill pasture is live. Go through the gap by the sign, not the tape.',
+      a: `It is an electric fence across the hill pasture, two strands of white tape on white plastic tread-in posts, with a gap in it for you to ride through (look for the pair of stout posts, each with a yellow WARNING ELECTRIC FENCE sign on both faces). The box at the top end of the wire, by the south hedge, ticks and blinks. Touch the tape with the front or back of a quad, or walk into it, and it jolts you: the view shakes, you lose some speed, and whoever is on the quad yelps. A girl who sees it will say something about it. It only zaps once for each brush, so you won't be stuck in a loop. The sheep keep to their side of it and never cross the tape.`,
+      tip: 'The fence across the hill pasture is live. Go through the gap between the signs, not the tape.',
     },
     {
       q: 'How do I get past the electric fence?',
-      a: `Ride through the gap between the two stout posts, the one with the sign. It is wide enough for a quad, and it is where the hill climb goes. The tape runs from the wood in the west to the hedge in the east, so use the gap.`,
+      a: `Ride through the gap between the two stout posts, the ones with the yellow signs. It is at the foot of the hill, where the boundary track goes through, and wide enough for a quad with room to spare. The tape runs all the way from the stream to the hedge at the top of the hill, so use the gap to get from the ford to the hill climb.`,
     },
     {
       q: 'Why is Jess daring me to do things?',

@@ -1,6 +1,6 @@
 // Draws the electric fence (the line and the numbers are in electricFence.js): tread-in plastic posts every few metres, two strands of white
 // polytape sagging between them through the posts' clips, a stout timber post either side of the gap with a warning sign on each face, and the
-// battery energiser on the east hedge with a red light that blinks with each tick, its leads to the tape and its earth stake. All procedural, from
+// battery energiser on the south hedge with a red light that blinks with each tick, its leads to the tape and its earth stake. All procedural, from
 // the fencing kit (#1358).
 
 import * as THREE from 'three';
@@ -152,7 +152,7 @@ export function buildElectricFence({ scene, layout, heights }: Pick<BuildContext
     group.add(sign);
   }
 
-  // The energiser: a dark green battery box on a timber post at the east end, its hinged lid scuffed and dusty, the warning label on its front, the
+  // The energiser: a dark green battery box on a timber post at the south end, its hinged lid scuffed and dusty, the warning label on its front, the
   // red light beside it, a red terminal with the lead up to the tape and a green one with the earth lead down to its galvanised stake.
   const [ex, ez] = fence.to;
   const eg = ground({ x: ex, z: ez });
