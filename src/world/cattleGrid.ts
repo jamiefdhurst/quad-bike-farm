@@ -2,6 +2,9 @@
 // the vehicle. Pure logic, no Three.js; the pit and its bars are built in props.ts, the shake is in vibration/vibrationModel.js and the
 // sound in audio/rideAudio.ts.
 
+import { gridWidth, moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorPlaces.ts';
+import type { Road } from './roads.ts';
+
 /**
  * The grid as a rectangle on the ground, or null if the layout has none. It sits across the drive by the lane, the
  * bars lying across the road (along z) with `pitch` metres from one to the next, and `margin` of pit either side of the tarmac.
@@ -67,6 +70,16 @@ export function createLaneGrid({ id, x, z, tx, tz, length, width, pitch }: {
       return Math.abs(bar(b.u) - bar(a.u));
     },
   };
+}
+
+/**
+ * The Moor's grids on Back Lane as the wheels meet them (#821, #1090), each the size it is built (moorProps.ts `buildMoorGrid`): what the world rattles a quad over, and
+ * where the ground and the tarmac are not drawn, for the pits under them (#1760). None without the lane. `roads` is the layout's `roadNetwork`.
+ */
+export function laneGridsFor(layout: Parameters<typeof moorGrids>[1], roads: { road(id: string): Road | null | undefined }): LaneGrid[] {
+  const lane = roads.road('backLane');
+  if (!lane) return [];
+  return moorGrids(lane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: gridWidth(lane), pitch: MOOR_GRID_PITCH }));
 }
 
 /** The grid nearest (x, z) of `grids` that is within `reach` metres of its middle, or null. */

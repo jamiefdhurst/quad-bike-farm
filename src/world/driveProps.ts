@@ -12,8 +12,7 @@ import { buildCattleGridSign } from './roadSigns.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
-import { cattleGridPieces, pitMaterial } from './kits/ground.ts';
-import { paletteMaterial } from './kits/palette.ts';
+import { cattleGridMaterials, cattleGridPieces } from './kits/ground.ts';
 import { streamFor } from './propStreams.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { CattleGrid } from './cattleGrid.ts';
@@ -72,17 +71,7 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   const tex = texturesOf(c);
   const length = grid.maxX - grid.minX;
   const width = grid.maxZ - grid.minZ;
-  const paint = std(tex.concrete, { color: 0xd8d6cc, roughness: 0.85 }); // white paint over the concrete, worn to its grain (#1480)
-  const wall = std(tex.concrete, { vertexColors: true }); // darker and damper down into the pit (kits/ground.ts `cattleGridPieces`)
-  const mats: Record<string, THREE.Material | THREE.Material[]> = {
-    kerb: [paint, paint, paint, wall, wall, wall], // the tops and ends painted white
-    wall,
-    floor: paletteMaterial('concrete', { colour: 0x35332e }), // damp, and in shadow under the bars
-    steel: paletteMaterial('galvanised'),
-    bearer: paletteMaterial('rust', { colour: 0x4a3a2e }), // dark under the bars, not bright galvanised (#1480)
-    silt: paletteMaterial('concrete', { colour: 0x5a4630 }),
-    leaves: pitMaterial(),
-  };
+  const mats = cattleGridMaterials(tex.concrete);
 
   const group = new THREE.Group();
   group.name = 'cattleGrid';

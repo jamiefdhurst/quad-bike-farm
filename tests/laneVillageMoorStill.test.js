@@ -115,6 +115,20 @@ function withMainsGreen(boxes) {
   back(memorial, [1025.2, 707.8], 1.3, 0.8, 0.8);
 }
 
+/** Main's boxes, by where each came among its builder's, round the two bridle gates in Back Lane's hedge and the short stretch of hedge between each and its grid (#1760). */
+const MAINS_GRID_BOXES = {
+  buildBackLaneProps: [[612, [-457.83688654793036, 26.069149925263115, -329.2160433761834, 1.199819642894075, 1.3158576128392738, 1.3, -2.7217158119051983]], [613, [-539.3223364042442, 36.40982842375918, 448.3267545911545, 1.1609655144915645, 1.4251495455253682, 1.3, -2.4176447306034836]]],
+  buildMoorProps: [[301, [-455.9466402158459, 25.605787816618843, -330.05299559861425, 0.75, 0.6, 0.08, -2.7315210612053877]], [306, [-540.8279629707446, 36.36167751576266, 449.6538248059815, 0.75, 0.6, 0.08, -2.4211683282226915]]],
+};
+/** Puts them back: in the lane's hedge in place of the stretch that is there now, and on the Moor in place of each grid's gate and its three lengths of rail. */
+function withMainsGrids(name, boxes) {
+  const took = name === 'buildMoorProps' ? 4 : 1;
+  for (const [i, box] of MAINS_GRID_BOXES[name]) {
+    if (took === 4) expect(boxes.slice(i, i + 4).map((b) => b[5])).toEqual([0.08, 0.07, 0.07, 0.07]);
+    boxes.splice(i, took, box);
+  }
+}
+
 /**
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
  * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from; `putBack(boxes)` changes the boxes alone.
@@ -148,6 +162,7 @@ function built(name, alter = null, random = streamFor(name), putBack = null) {
   if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
   if (alter && name === 'buildVillage') withMainsCastings(boxes); // (it finds the shop's pillar box where it is now, so after that)
   if (alter && name === 'buildVillage') withMainsKiosk(boxes); // (#1545)
+  if (alter && MAINS_GRID_BOXES[name]) withMainsGrids(name, boxes); // (#1760)
   putBack?.(boxes);
   alter?.(scene, boxes);
   scene.updateMatrixWorld(true);
@@ -183,7 +198,9 @@ const BEFORE = {
   // were and as wide; only the height of the ten gateposts and of the twelve lengths of hedge beside them went with the ground. No chance drawn is another's.
   // #1756, #1759 and #1753 stood give-way signs and their warnings at its two ends in place of the national limit discs, and built its drains and the fingerpost again: re-recorded, and with
   // the two discs' posts put back for those four every collider is main's (`withMainsEnds`, in the test of its signs below). No chance drawn is another's.
-  buildBackLaneProps: { colliders: 927, colliderHash: '22a2c5a8', drawnHash: 'd6ebfedf' },
+  // #1760 grew its hedge over the gaps of the Moor's two bridle gates and stopped it short of their grids: re-recorded for those two lengths, and with main's two put back every
+  // collider is main's (`withMainsGrids`, in every test below). No chance drawn is another's.
+  buildBackLaneProps: { colliders: 927, colliderHash: 'afa1461a', drawnHash: 'e3c7f0a9' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -199,7 +216,9 @@ const BEFORE = {
   // #1752 moved its grid and sheep sign at the south grid out of a passing place and the chevrons: re-recorded for their posts, and all else is main's (the test below, by the lane's passing places).
   // The spring's pool laid in a lip of wet earth and its stones bedded in the slope: drawn re-recorded, its colliders main's, and with the spring left out every other mesh is
   // main's (the test at the end).
-  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: 'b2749a88' },
+  // #1760 sank its two grids, hung each bridle gate in its grid's line and railed the rest of it: re-recorded for those, and with main's two gates put back in place of the two and
+  // the six lengths of rail every collider is main's (`withMainsGrids`, in every test below), and with the grids, gates and rails left out every other mesh is (the test at the end).
+  buildMoorProps: { colliders: 369, colliderHash: '0bda8c07', drawnHash: '1aca4a49' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -600,7 +619,8 @@ describe("the small farm's yard things (#1514)", () => {
 // #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
 // #1749, #1748 and #1747 graded, closed and rebuilt its gateways: re-recorded the same way.
 // #1756, #1759 and #1753 changed its end signs, its drains and its fingerpost: re-recorded the same way.
-const WITH_STILE = { colliders: 928, colliderHash: 'd20cf2b1', drawnHash: '2cedd77c' };
+// #1760 grew its hedge over the Moor's bridle gates' gaps: its drawn re-recorded the same way, and with main's two lengths back the colliders are main's still.
+const WITH_STILE = { colliders: 928, colliderHash: 'd20cf2b1', drawnHash: 'f986acb2' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
@@ -825,13 +845,13 @@ describe("the Moor's spring", () => {
     const chance = streamFor('buildMoorProps');
     const [sx, sz] = LAYOUT.moor.spring.at;
     const without = (scene) => {
-      const its = [];
+      const its = ['moorGrid', 'bridleGate', 'moorGridRails'].flatMap((n) => scene.getObjectsByProperty('name', n)); // rebuilt since (#1760): left out of main's too, whose hash was c548d915 with them
       scene.updateMatrixWorld(true);
       scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && Math.hypot(o.matrixWorld.elements[12] - sx, o.matrixWorld.elements[14] - sz) < 1.2 && !its.includes(o)) its.push(o); });
       const lip = scene.getObjectByName('springLip'); // laid out where it is, so its own place is the farm's middle
       for (const o of [...its, lip]) o?.removeFromParent();
     };
     const now = built('buildMoorProps', without, chance);
-    expect([now.colliders, now.colliderHash, now.drawnHash, chance()]).toEqual([363, '029fb73f', 'c548d915', 0.26137244027235773]);
+    expect([now.colliders, now.colliderHash, now.drawnHash, chance()]).toEqual([363, '029fb73f', 'bb2d623c', 0.26137244027235773]);
   });
 });

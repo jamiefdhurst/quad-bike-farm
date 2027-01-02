@@ -15,8 +15,8 @@ import { streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
 import {
-  moorGrids, stileAlong, bridleGateAt, gridSigns, TRIG_HALF, CAIRN_SOLID, GRID_SILL, GRID_KERB, BRIDLE_SOLID, GRID_SIGN, ROCK_SOLID, MOOR_GRID_LENGTH, MOOR_GRID_PITCH,
-  type MoorGridPlace,
+  moorGrids, stileAlong, bridleGateAt, gridRails, railBox, gridSigns, TRIG_HALF, CAIRN_SOLID, BRIDLE_SOLID, GRID_RAIL, GRID_SIGN, ROCK_SOLID, MOOR_GRID_LENGTH, MOOR_GRID_PITCH,
+  type GridRail, type MoorGridPlace,
 } from './moorPlaces.ts';
 export { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH, type MoorGridPlace } from './moorPlaces.ts'; // where the grids are: pure, so the farm's list reads them (#1228)
 import { moorColours } from './moorCover.ts';
@@ -28,7 +28,9 @@ import { placeInNumbers } from './kits/inNumbers.ts';
 import { buildBridleGate } from './kits/gates.ts';
 import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
-import { wetEarthMaterial } from './kits/ground.ts';
+import { GRID_BAR, cattleGridMaterials, cattleGridPieces, gridBarGeometry, gridBarPlaces, wetEarthMaterial } from './kits/ground.ts';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { WATER_ORDER, fanWater, waterMaterial } from './kits/water.ts';
 import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { Moor } from './moor.ts';
@@ -50,11 +52,12 @@ interface MoorPlants { mats: PlantMaterials; cottonGroup: THREE.Object3D | null;
 /** Where the plants must not grow. */
 type Bare = (x: number, z: number) => boolean;
 
+/** m the grids' decks are under the ground's height, so their bars' tops lie level with the tarmac's crown and their sills a few millimetres over it (#1760). */
+const GRID_SUNK = 0.015;
 const WALL_HEIGHT_FALLBACK = 1.35;
 const WHITE = new THREE.Color(0xffffff);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.92, metalness: 0, ...extra });
 /** A weathered grey-brown for a lit-white stone: its lightness between `l0` and `l1` (the hill's wall is 0.2 to 0.34). */
 const grey = (random: () => number, l0 = 0.2, l1 = 0.36): THREE.Color => new THREE.Color().setHSL(0.09 + random() * 0.04, 0.05 + random() * 0.08, l0 + random() * (l1 - l0));
 
@@ -185,37 +188,69 @@ export function buildCairn(random: () => number, radius = 1.5, height = 1.6): TH
 }
 
 /**
- * A cattle grid across the lane, its deck along the road: steel bars over a pit between concrete sills, kerbs painted white on top (the bridle gate and the signs are placed
- * round it in `buildMoorProps`). Local +x is the way along the road and the grid's middle is the origin.
+ * A cattle grid across the lane (#1760), its deck along the road: the Ground kit's, as the drive's is (#1480), steel bars kerb to kerb over a pit, its walls the concrete
+ * sills and the kerbs, painted white on top. Local +x is the way along the road and the grid's middle is the origin, the road's surface. `pit` deals what lies in it.
+ * The ground and the tarmac are not drawn over the pit (terrain.ts, props.ts `buildBackLane`), but the height everything rolls and stands on is as it was.
  */
-export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number): THREE.Group {
+export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number, pit: () => number = streamFor('moor grid pit')): THREE.Group {
   const { random } = c;
   const group = new THREE.Group();
   group.name = 'moorGrid';
-  const length = MOOR_GRID_LENGTH;
-  const width = 2 * halfRoad + 0.5;
-  const pitch = MOOR_GRID_PITCH;
-  const concrete = std(concreteTexture(random, 'poured'));
-  const steel = std(galvanisedTexture(random, 'bright'), { metalness: 0.65, roughness: 0.42 });
-  const pitMat = std(concreteTexture(random, 'poured'), { color: 0x2a2926, roughness: 1 });
-  const paint = new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.85 });
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    group.add(m);
-    return m;
-  };
-  add(worldBox(length, 0.02, width - 0.1, 1), pitMat, 0, 0.065, 0); // the pit's floor, dark under the bars
-  for (const sx of [-1, 1]) add(worldBox(0.1, 0.07, width - 0.1, 0.5), steel, sx * (length / 2 - 0.22), 0.1, 0); // the bearers
-  const n = Math.floor(length / pitch);
-  const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, width - 0.12, 8).rotateX(Math.PI / 2), steel, n);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) bars.setMatrixAt(i, m.makeTranslation(-length / 2 + (i + 0.5) * pitch, 0.14, 0));
+  const size = { length: MOOR_GRID_LENGTH, width: 2 * halfRoad + 0.5, pitch: MOOR_GRID_PITCH };
+  const mats = cattleGridMaterials(concreteTexture(random, 'poured'));
+  galvanisedTexture(random, 'bright').dispose(); // the steel and the pit's floor are the palette's now, but these are still drawn, so what comes after is dealt as it was
+  concreteTexture(random, 'poured').dispose();
+  for (const p of cattleGridPieces(size, pit)) {
+    if (p.name === 'gridBars') continue; // stood one by one below
+    const mesh = new THREE.Mesh(p.geo, mats[p.role]);
+    if (p.name) mesh.name = p.name;
+    group.add(mesh);
+  }
+  const places = gridBarPlaces(size);
+  const bars = new THREE.InstancedMesh(gridBarGeometry(size.width), mats.steel, places.length);
+  places.forEach((x, i) => bars.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, GRID_BAR.y, 0)));
+  bars.name = 'gridBars';
   group.add(bars);
-  for (const sx of [-1, 1]) add(worldBox(GRID_SILL, 0.11, width + 0.1, 1), concrete, sx * (length / 2 + GRID_SILL / 2), 0.11, 0); // the sills
-  const kerb = [paint, paint, paint, concrete, concrete, concrete];
-  // The kerbs, the grid's wings: their sizes are moorPlaces.ts's, which the farm's list of placed things reads (#1228).
-  for (const sz of [-1, 1]) add(worldBox(length + 2 * GRID_KERB.past, 0.21, GRID_KERB.width, 1), kerb, 0, 0.15, sz * (width / 2 + GRID_KERB.width / 2));
+  return group;
+}
+
+/** m over the ground each rail's middle is: the lowest a lamb can't get under. Down in the ditch there is one more for every `DITCH_STEP` m it is deep. */
+const RAIL_UP = [0.2, 0.46, 0.78, 1.1];
+const DITCH_STEP = 0.2;
+
+/** The post and rail that closes the common's line by a grid (moorPlaces.ts `gridRails`), standing on the ground as it is, its rails along the ground's fall. */
+export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number, z: number) => number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'moorGridRails';
+  const timber = paletteMaterial('timber', { colour: 0xc0b2a2 }); // weathered as dark as the gate beside it
+  const posts: Array<[number, number]> = [];
+  for (const { from, to, ditch } of rails) {
+    const flat = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const turn = Math.atan2(to[0] - from[0], to[1] - from[1]); // local z along the run
+    for (const at of [from, to]) {
+      if (posts.some((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) < 0.05)) continue;
+      posts.push(at);
+      for (const p of fencePostPieces('short')) {
+        const post = new THREE.Mesh(p.geo, timber);
+        post.position.set(at[0], heightAt(...at), at[1]);
+        post.rotation.y = turn;
+        group.add(post);
+      }
+    }
+    const [y0, y1] = [heightAt(...from), heightAt(...to)];
+    let low = 0; // how far the ground drops under the straight line between the two
+    for (let t = 0; t <= 1; t += 0.05) low = Math.max(low, y0 + (y1 - y0) * t - heightAt(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t));
+    const ups = [...RAIL_UP];
+    if (ditch) for (let up = RAIL_UP[0] - DITCH_STEP; up > DITCH_STEP * 0.5 - low; up -= DITCH_STEP) ups.push(up);
+    for (const up of ups) {
+      const rail = new THREE.Mesh(fenceRailGeometry(Math.hypot(flat, y1 - y0) + 0.04, 'stout'), timber);
+      rail.rotation.order = 'YXZ';
+      rail.rotation.set(-Math.atan2(y1 - y0, flat), turn, 0);
+      rail.position.set((from[0] + to[0]) / 2, (y0 + y1) / 2 + up, (from[1] + to[1]) / 2);
+      group.add(rail);
+    }
+  }
+  mergeInto(group);
   return group;
 }
 
@@ -513,27 +548,38 @@ export function buildMoorProps(c: BuildContext): {
   group.add(cairn);
   physics.createCollider(RAPIER.ColliderDesc.cylinder(M.cairn.height * CAIRN_SOLID.hh, M.cairn.radius * CAIRN_SOLID.r).setTranslation(cx, heights.heightAt(cx, cz) + M.cairn.height * CAIRN_SOLID.hh, cz));
 
-  // The cattle grids, each with its bridle gate in the hedge, a warning sign each way and a sheep sign.
+  // The cattle grids, each with its bridle gate and rails in its line, a warning sign each way and a sheep sign.
   const grids = lane ? moorGrids(lane, layout) : [];
   const signs = { grid: kit.buildCattleGridSign(), sheep: kit.buildWarningSign('sheep') };
   for (const gr of grids) {
     if (!lane) throw new TypeError('A cattle grid needs Back Lane');
-    const deck = buildMoorGrid(c, lane.halfWidth);
+    const deck = buildMoorGrid(c, lane.halfWidth, streamFor(`moor grid pit ${gr.id}`));
     const along = Math.atan2(-gr.tz, gr.tx); // local x along the lane
     const y0 = heights.heightAt(gr.x - gr.tx * 1.8, gr.z - gr.tz * 1.8);
     const y1 = heights.heightAt(gr.x + gr.tx * 1.8, gr.z + gr.tz * 1.8);
-    deck.position.set(gr.x, (y0 + y1) / 2 + (lane.lift ?? 0.05) - 0.07, gr.z);
+    deck.position.set(gr.x, (y0 + y1) / 2 - GRID_SUNK, gr.z);
     deck.rotation.order = 'YZX'; // along the lane, then tilted with its fall
     deck.rotation.set(0, along, Math.atan2(y1 - y0, 3.6));
     group.add(deck);
-    // The bridle gate, in the hedge on the common's side, shut.
-    const gate = buildBridleGate(random);
+    // The bridle gate in the grid's line, on the common's side between its kerb and the hedge, shut and latched, hung from the grid's end so the latch is worked clear of the bars.
     const gp = bridleGateAt(lane, gr);
-    const gy = heights.heightAt(gp.x, gp.z);
+    const edge = (d: number): number => heights.heightAt(gp.x + gp.tx * d, gp.z + gp.tz * d);
+    const [near, farther] = [edge(-BRIDLE_SOLID.half), edge(BRIDLE_SOLID.half)];
+    const gate = buildBridleGate(random, (farther - near) / (2 * BRIDLE_SOLID.half));
+    const gy = (near + farther) / 2;
     gate.position.set(gp.x, gy, gp.z);
-    gate.rotation.y = Math.atan2(gp.tx, gp.tz); // its length along the lane
+    gate.rotation.y = Math.atan2(gp.tx, gp.tz); // its length along the line
     group.add(gate);
-    fixedBox(gp.x, gy + 0.6, gp.z, BRIDLE_SOLID.half, 0.6, BRIDLE_SOLID.thick, gp.turn);
+    fixedBox(gp.x, gy + 0.55, gp.z, BRIDLE_SOLID.half, 0.8, BRIDLE_SOLID.thick, gp.turn);
+    // And post and rail closing the rest of the line, to the hedge on both sides.
+    const rails = gridRails(lane, gr);
+    group.add(buildGridRails(rails, heights.heightAt));
+    for (const r of rails) {
+      const { x, z, half, turn } = railBox(r);
+      const ground = Array.from({ length: 11 }, (_, i) => heights.heightAt(r.from[0] + ((r.to[0] - r.from[0]) * i) / 10, r.from[1] + ((r.to[1] - r.from[1]) * i) / 10));
+      const [lo, hi] = [Math.min(...ground) - 0.1, Math.max(...ground) + 1.15];
+      fixedBox(x, (lo + hi) / 2, z, half, (hi - lo) / 2, GRID_RAIL.thick, turn);
+    }
     // The signs: the grid warning about 24 m out each way and the sheep sign about 40 m out, on the verge, each facing the traffic that comes to it; the four are merged to a mesh a material.
     const posts = new THREE.Group();
     for (const at of gridSigns(lane, gr)) {
