@@ -83,6 +83,47 @@ export function pondsOf(layout: { fieldLandmarks: LandmarkPlace[] }, kind = 'far
   });
 }
 
+/** How many stretches the pond's drawn water has round its edge. */
+export const SHEET_STEPS = 40;
+
+/** A pond's water as it is drawn: see `pondSheet`. */
+export interface PondSheet {
+  /** m: the height its flat sheet stands at. */
+  level: number;
+  /** How far out the ground comes up to the water, a part of the pond's radii, every `SHEET_STEPS`th of the way round. */
+  edge: number[];
+  /** How far out the sheet is drawn at each: a little inside `edge`. */
+  drawn: number[];
+  /** Whether (x, z) is under the sheet. */
+  covers(x: number, z: number): boolean;
+}
+
+/**
+ * The water at `spot` as landmarkProps.ts `buildFarPond` draws it, on the ground `heightAt` gives: out to where the dished ground comes up to its
+ * level, so it follows the bank on a slope and stops well short of the dish's own edge.
+ */
+export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => number, p: typeof POND = POND): PondSheet {
+  const [cx = NaN, cz = NaN] = spot.at;
+  const TAU = Math.PI * 2;
+  const level = heightAt(cx, cz) + p.water;
+  const edge: number[] = [];
+  for (let i = 0; i < SHEET_STEPS; i++) {
+    const a = (i / SHEET_STEPS) * TAU;
+    let r = 0;
+    while (r < 1.3 && heightAt(cx + Math.cos(a) * r * spot.rx, cz + Math.sin(a) * r * spot.rz) < level - 0.02) r += 0.02;
+    edge.push(r);
+  }
+  const drawn = edge.map((r) => r * 0.97);
+  const covers = (x: number, z: number): boolean => {
+    const [u, v] = [(x - cx) / spot.rx, (z - cz) / spot.rz];
+    const at = ((Math.atan2(v, u) / TAU + 1) % 1) * SHEET_STEPS;
+    const i = Math.floor(at) % SHEET_STEPS;
+    const [near = NaN, far = NaN] = [drawn[i], drawn[(i + 1) % SHEET_STEPS]];
+    return Math.hypot(u, v) < near + (far - near) * (at - Math.floor(at));
+  };
+  return { level, edge, drawn, covers };
+}
+
 /** A pond's dish: see `pondShape`. */
 export interface PondShape {
   through(x: number, z: number): number;

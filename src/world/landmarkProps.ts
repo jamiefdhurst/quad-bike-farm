@@ -29,7 +29,7 @@ import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from './kits/fixings.ts';
-import { POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
+import { pondSheet, POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';
 
@@ -1053,18 +1053,11 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const [cx = NaN, cz = NaN] = need(spot.at, 'place');
   const spotRx = need(spot.rx, 'width');
   const spotRz = need(spot.rz, 'depth');
-  const level = heights.heightAt(cx, cz) + POND.water;
-  // The water: a fan out to where the dished ground comes up to its level, so it follows the bank on a slope.
-  const steps = 40;
+  // The water: a fan out to where the dished ground comes up to its level, so it follows the bank on a slope. The farm's water rule reads the same sheet.
+  const { level, edge, drawn } = pondSheet({ at: [cx, cz], rx: spotRx, rz: spotRz }, heights.heightAt);
+  const steps = edge.length;
   const pos = [cx, level, cz];
-  const edge: number[] = [];
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * TAU;
-    let r = 0;
-    while (r < 1.3 && heights.heightAt(cx + Math.cos(a) * r * spotRx, cz + Math.sin(a) * r * spotRz) < level - 0.02) r += 0.02;
-    edge.push(r);
-    pos.push(cx + Math.cos(a) * r * 0.97 * spotRx, level, cz + Math.sin(a) * r * 0.97 * spotRz);
-  }
+  drawn.forEach((r, i) => pos.push(cx + Math.cos((i / steps) * TAU) * r * spotRx, level, cz + Math.sin((i / steps) * TAU) * r * spotRz));
   const index: number[] = [];
   for (let i = 0; i < steps; i++) index.push(0, 1 + ((i + 1) % steps), 1 + i);
   const geo = new THREE.BufferGeometry();
