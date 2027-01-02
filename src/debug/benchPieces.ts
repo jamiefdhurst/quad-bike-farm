@@ -65,7 +65,8 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
-import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES } from '../world/kits/nature.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES } from '../world/kits/nature.ts';
+import { moorColours } from '../world/moorCover.ts';
 import { fieldOaks } from '../world/fieldOaks.ts';
 import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream } from '../world/kits/willow.ts';
 import { buildCrossingPosts } from '../world/riverCrossing.ts';
@@ -289,6 +290,25 @@ function pitTree(k: BenchKit, kind: 'hawthorn' | 'ash' | 'birch' | 'gorse' | 'br
   return far ? (kind === 'ash' ? farCrownTree : farSprayTree)(tree) : tree;
 }
 
+/** The heather's material dressed for the middle of `month` (0 January), as the Moor dresses it. */
+function heatherOn(month: number): THREE.Material {
+  const day = moorColours({ month, dom: 20 });
+  const mat = heatherMaterial();
+  mat.color.setHex(day.heatherLeaf);
+  mat.userData.tops.value.setHex(day.heatherTops);
+  return mat;
+}
+
+/** Thirty clumps on 8 m square, sized, squashed, turned and shaded as the Moor scatters them (moorProps.ts). */
+function heatherPatch(k: BenchKit, month: number): THREE.Group {
+  const random = k.seeded(2210);
+  const matrices = Array.from({ length: 30 }, () => {
+    const s = 0.65 + random() * 0.25;
+    return matrixAt((random() - 0.5) * 8, 0, (random() - 0.5) * 8, random() * 6.28, s * 1.2, s * (0.8 + random() * 0.4), s * 1.2);
+  });
+  return placeInNumbers({ geometry: k.trace(heatherModel)(k.seeded(221)), material: heatherOn(month) }, matrices, { colors: matrices.map(() => new THREE.Color(0.72 + random() * 0.28, 0, 0)) });
+}
+
 /** The barn's key board as the game hangs it, with every key the farm can have. */
 /** One of the lane's houses by its design (#1511), on flat ground facing +z: the whole house, or with `door` only what is within 1.9 m of its door, on a piece of its wall. */
 function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow' | 'gabled' | 'terrace', door = false): THREE.Group {
@@ -332,6 +352,11 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'pitBirch', (k) => inARow(4, [false, true].map((far) => pitTree(k, 'birch', 0, { far })))),
   piece('world', 'pitDeadTrees', (k) => inARow(6, [5.5, 6.4].map((height) => new THREE.Mesh(k.trace(deadTreeGeometry)(k.seeded(height * 10), { height, lean: 0.14 }), litFromAbove(plantAtlasMaterial()))))),
   piece('world', 'pitGorseBramble', (k) => inARow(2.6, [pitTree(k, 'gorse'), pitTree(k, 'bramble')])),
+  // The Moor's heather (#2210): one clump of each shape, and thirty standing as close as in a stand on the Moor, in winter and in flower.
+  piece('world', 'heatherClumps', (k) => inARow(3.2, HEATHER_SHAPES.map((s, i) => new THREE.Mesh(k.trace(heatherModel)(k.seeded(221 + i), s), heatherOn(10))))),
+  piece('world', 'heatherClumpsFlower', (k) => inARow(3.2, HEATHER_SHAPES.map((s, i) => new THREE.Mesh(k.trace(heatherModel)(k.seeded(221 + i), s), heatherOn(7))))),
+  piece('world', 'heatherPatch', (k) => heatherPatch(k, 10)),
+  piece('world', 'heatherPatchFlower', (k) => heatherPatch(k, 7)),
   // The orchard's houses, the neighbour's vehicles and the rolling road.
   piece('world', 'henHouse', (k) => k.trace(buildHenHouse)(k.seeded(61))),
   piece('world', 'pigArk', (k) => k.trace(buildPigArk)(k.seeded(127))),

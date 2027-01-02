@@ -55,4 +55,60 @@ describe('the Moor\'s plants keep their numbers and draw distance (#1430)', () =
     }
     expect(hash.digest('hex').slice(0, 12)).toBe('22d58ff37a16');
   });
+  it('stands every clump of heather and bracken where main had it, the same size and turned the same way (#2210)', () => {
+    const hashOf = (name) => { // sorted, as a tile may be drawn in another order
+      const at = [];
+      groups.find((x) => x.group.name === name).group.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh) for (let i = 0; i < o.count; i++) at.push(Array.from(o.instanceMatrix.array.slice(i * 16, i * 16 + 16), (v) => v.toFixed(4)).join());
+      });
+      return createHash('sha1').update(at.sort().join('\n')).digest('hex').slice(0, 12);
+    };
+    expect([hashOf('moor heather'), hashOf('moor bracken')]).toEqual(['cc4fcb316f60', 'dfd7c65c966a']);
+  });
+});
+
+describe('the heather is a tangle of shoots on woody stems (#2210)', () => {
+  const shapes = async () => {
+    const { heatherModel, HEATHER_SHAPES } = await import('../src/world/kits/nature.ts');
+    return HEATHER_SHAPES.map((shape, i) => heatherModel(seeded(11 + i), shape));
+  };
+  /** The model's cards: each four corners, foot first, as [foot left, foot right, top right, top left]. */
+  const cardsOf = (geo) => {
+    const p = geo.getAttribute('position');
+    const at = (i) => new THREE.Vector3().fromBufferAttribute(p, i);
+    return Array.from({ length: p.count / 6 }, (_, c) => [at(c * 6), at(c * 6 + 1), at(c * 6 + 2), at(c * 6 + 5)]);
+  };
+  it('has no closed hull: every edge of every card is its own, and it costs no more triangles than the dome it takes the place of', async () => {
+    for (const geo of await shapes()) {
+      expect(geo.getAttribute('position').count / 3).toBeLessThanOrEqual(80);
+      const key = (v) => v.toArray().map((n) => n.toFixed(3)).join();
+      const edges = new Map();
+      for (const c of cardsOf(geo)) c.forEach((v, i) => { const e = [key(v), key(c[(i + 1) % 4])].sort().join('|'); edges.set(e, (edges.get(e) ?? 0) + 1); });
+      expect(Math.max(...edges.values())).toBe(1); // a hull's faces share their edges
+    }
+  });
+  it('stands every shoot on a stem, near upright and at an uneven height', async () => {
+    for (const geo of await shapes()) {
+      const cards = cardsOf(geo);
+      const stems = cards.slice(0, geo.userData.stems);
+      const shoots = cards.slice(geo.userData.stems);
+      expect(stems.length).toBeGreaterThanOrEqual(5);
+      expect(shoots.length).toBeGreaterThan(stems.length * 2);
+      const tops = [];
+      for (const s of shoots) {
+        const foot = s[0].clone().lerp(s[1], 0.5);
+        const near = Math.min(...stems.map((c) => {
+          const line = new THREE.Line3(c[0].clone().lerp(c[1], 0.5), c[3].clone().lerp(c[2], 0.5));
+          const on = line.closestPointToPoint(foot, true, new THREE.Vector3());
+          const half = c[0].distanceTo(c[1]) / 2;
+          return Math.hypot(on.x - foot.x, on.z - foot.z) < half && foot.y < on.y + 0.02 ? 0 : 1;
+        }));
+        expect(near).toBe(0); // its foot is down in a stem's twigs
+        const up = s[3].clone().sub(s[0]).normalize();
+        expect(up.y).toBeGreaterThan(0.6);
+        tops.push(s[2].y);
+      }
+      expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(0.12);
+    }
+  });
 });

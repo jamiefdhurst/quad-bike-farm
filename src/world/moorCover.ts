@@ -22,19 +22,23 @@ function colourAt(stops: number[][], m: number): number {
   return stops[0][1];
 }
 
-// Heather is brown most of the year and purple in August and September.
-const HEATHER = [[0, 0x7a6448], [3.5, 0x7d6c48], [6.4, 0x846a50], [7.2, 0xa8689c], [8.7, 0xa2679c], [9.6, 0x86684f]];
+// A stand of heather from a way off, leaves and tops together: brown most of the year and a dusty purple in August and September.
+const HEATHER = [[0, 0x6a5142], [3.5, 0x6a5840], [6.4, 0x6c6044], [7.2, 0x9c7290], [8.7, 0x98708c], [9.6, 0x745646]];
+// Its leaves (#2210): a dull green in summer, purplish and reddish brown through the winter.
+const HEATHER_LEAF = [[0, 0x6e5240], [3.5, 0x6c5a3e], [5, 0x66693e], [8.7, 0x626440], [9.8, 0x6e5840]];
+// And the tops of its shoots: fresh green in June, in flower in August and September, then the dead flowers, a pale rusty brown that stays on all winter.
+const HEATHER_TOPS = [[0, 0x9a7862], [3.5, 0x8e7656], [5, 0x828a50], [6.5, 0x8e8462], [7.2, 0xc096b4], [8.7, 0xb88eac], [9.7, 0xa27c68]];
 // Bracken is bright green in the spring, green through the summer, rust in the autumn and dead brown in winter.
 const BRACKEN = [[0, 0x8a6a46], [3.3, 0x96683a], [4.2, 0x8cc058], [5, 0x62933f], [8.6, 0x6a9640], [9.6, 0xc06f35], [10.8, 0x93653a]];
 // Coarse moor grass and rushes: green-yellow in the growing season, straw after.
 const TUSSOCK = [[0, 0xb8aa78], [3.6, 0xa8a868], [4.5, 0x9cb062], [9, 0x9ca868], [10, 0xb8aa78]];
 
 /**
- * The colours today: `heather`, `bracken` and `tussock` (the plants' colour), and `cotton` (the grass's white heads: 0 to 1 how many show, full through
+ * The colours today: `heather` (a whole stand's, from a way off), `heatherLeaf` and `heatherTops` (its parts'), `bracken` and `tussock` (the plants' colour), and `cotton` (the grass's white heads: 0 to 1 how many show, full through
  * June and gone by August).
  */
-export function moorColours(date: MonthDay): { heather: number; bracken: number; tussock: number; cotton: number } {
+export function moorColours(date: MonthDay): { heather: number; heatherLeaf: number; heatherTops: number; bracken: number; tussock: number; cotton: number } {
   const m = monthPosition(date);
   const cotton = m < 4.8 ? 0 : m < 5.1 ? (m - 4.8) / 0.3 : m < 6.6 ? 1 : m < 7.6 ? 1 - (m - 6.6) : 0;
-  return { heather: colourAt(HEATHER, m), bracken: colourAt(BRACKEN, m), tussock: colourAt(TUSSOCK, m), cotton: Math.max(0, Math.min(1, cotton)) };
+  return { heather: colourAt(HEATHER, m), heatherLeaf: colourAt(HEATHER_LEAF, m), heatherTops: colourAt(HEATHER_TOPS, m), bracken: colourAt(BRACKEN, m), tussock: colourAt(TUSSOCK, m), cotton: Math.max(0, Math.min(1, cotton)) };
 }

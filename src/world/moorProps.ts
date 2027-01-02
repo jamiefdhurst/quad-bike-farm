@@ -7,10 +7,11 @@ import { timed } from '../core/loadSteps.ts';
 
 import * as THREE from 'three';
 import { mergeInto } from './villageProps.ts';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
+import { tiledInstances, MODEL_TILE, COVER_TILE } from './tiledInstances.ts';
+import { tileInstances } from './tiles.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, MOOR_TUSSOCK } from './kits/nature.ts';
+import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, heatherModel, heatherMaterial, HEATHER_SHAPES, MOOR_TUSSOCK, type HeatherMaterial } from './kits/nature.ts';
 import { streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
@@ -45,7 +46,7 @@ type MoorPlan = FarmLayout['moor'];
 
 /** The plants' materials by kind. */
 interface PlantMaterials {
-  heather: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
+  heather: HeatherMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
 }
 
 /** The plants, coloured for the day: their materials, and the cotton grass's heads once they are scattered and whether they show. */
@@ -413,32 +414,6 @@ function bareAt(c: Pick<BuildContext, 'layout'>, M: Pick<MoorPlan, 'trig' | 'spr
   };
 }
 
-/** A small clump of heather: a flattened dome of 80 faces, uneven, dark at the foot. */
-function heatherGeometry(random: () => number): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(1, 1);
-  const pos = geo.getAttribute('position');
-  const colors: number[] = [];
-  const seen = new Map<string, number>(); // the geometry is not indexed: one jitter for every corner at the same place, or the dome cracks open
-  for (let i = 0; i < pos.count; i++) {
-    const key = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-    const k = seen.get(key) ?? 0.78 + random() * 0.34;
-    seen.set(key, k);
-    const y = Math.max(pos.getY(i), -0.2);
-    pos.setXYZ(i, pos.getX(i) * k, y * 0.5 * k + 0.12, pos.getZ(i) * k);
-    const l = 0.62 + 0.38 * Math.min(1, Math.max(0, (y + 0.2) / 1.2));
-    colors.push(l, l, l);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  // Lit as a soft dome, not as facets: each normal leans up from the clump's middle, so a heap of twigs reads as one rounded clump from any side.
-  const normals = geo.getAttribute('normal');
-  for (let i = 0; i < normals.count; i++) {
-    const n = new THREE.Vector3(pos.getX(i), pos.getY(i) * 1.6 + 0.5, pos.getZ(i)).normalize();
-    normals.setXYZ(i, n.x, n.y, n.z);
-  }
-  return geo;
-}
-
 /**
  * The plants, coloured for the day by `setDate`: { mats, cottonGroup, cottonShown }. Only drawn within the rough's draw distance, so with the props'
  * `later` list (props.ts) they are scattered behind the start screen on their own stream (#1107): `cottonGroup` is null until then, and the cotton
@@ -447,9 +422,9 @@ function heatherGeometry(random: () => number): THREE.BufferGeometry {
 function buildPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'> & Partial<Pick<BuildContext, 'streamFor' | 'later'>>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare,
 ): MoorPlants {
-  // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint; the heather
-  // is its old dome, by vertex colour, until #2210, and the bracken its old fronds, tinted by the day alone, until #2210 too.
-  const mats: PlantMaterials = { heather: new THREE.MeshLambertMaterial({ vertexColors: true }), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
+  // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint, and the
+  // heather from its own page (#2210); the bracken is its old fronds, tinted by the day alone, until #2210 comes to it.
+  const mats: PlantMaterials = { heather: heatherMaterial(), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;
@@ -464,8 +439,34 @@ function buildPlants(
 
 /** Draws `n` from `random` and throws them away: the draws an old plant's shape took from the plants' stream, so everything after it stands where it stood. */
 const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i < n; i++) random(); };
-/** The draws the tussocks' old shape took (#1430): its 9 blades, 3 each. */
-const OLD_DRAWS = { tussock: 27 };
+/** The draws the old shapes took: the tussock's 9 blades, 3 each (#1430), and one for each corner of the heather's dome (#2210). */
+const OLD_DRAWS = { tussock: 27, heather: 42 };
+
+/** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
+const SLOPE_STEP = 0.8;
+
+/**
+ * The heather's clumps (#2210) as `tiledInstances` has them, a tile of ground all one of the kit's shapes, so three shapes cost no more draw calls than one: the older, leggier
+ * one where the stand is old (told by how light the clumps are, as their ages were), the other two turn about by where the tile is. Each clump is given the slope it stands on.
+ */
+function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number, material: THREE.Material): THREE.Group {
+  const shape = streamFor('moor heather shapes');
+  const geometries = HEATHER_SHAPES.map((s) => heatherModel(shape, s));
+  const group = new THREE.Group();
+  group.name = 'moor heather';
+  const colors = set.matrices.map((m, i) => {
+    const [x, z] = [m.elements[12], m.elements[14]];
+    const y = heightAt(x, z);
+    return new THREE.Color(set.colors[i].r, (heightAt(x + SLOPE_STEP, z) - y) / SLOPE_STEP, (heightAt(x, z + SLOPE_STEP) - y) / SLOPE_STEP);
+  });
+  for (const tile of tileInstances(set.matrices.map((m) => ({ x: m.elements[12], z: m.elements[14] })), COVER_TILE)) {
+    const light = tile.indices.reduce((sum, i) => sum + set.colors[i].r, 0) / tile.indices.length;
+    const [i, j] = tile.key.split(',').map(Number);
+    const kind = light < 0.835 ? 2 : Math.abs(i * 7 + j * 3) % 2;
+    group.add(...placeInNumbers({ geometry: geometries[kind], material }, tile.indices.map((k) => set.matrices[k]), { colors: tile.indices.map((k) => colors[k]) }).children);
+  }
+  return group;
+}
 
 /** Splits instances, with their colours, into those `pick` takes and the rest, each in the order it had. */
 interface Instances { matrices: THREE.Matrix4[], colors: THREE.Color[] }
@@ -507,7 +508,8 @@ function scatterPlants(
     m.push(matrixAt(x, heights.heightAt(x, z) - 0.04, z, random() * 6.28, s * 1.2, s * (0.8 + random() * 0.4), s * 1.2));
     col.push(light(0.8 - age * 0.18, 1));
   });
-  scene.add(drawDistance.add(tiledInstances(heatherGeometry(random), mats.heather, heather.matrices, { colors: heather.colors, name: 'moor heather' }), 'roughDistance'));
+  skipDraws(random, OLD_DRAWS.heather);
+  scene.add(drawDistance.add(heatherTiles(heather, heights.heightAt, mats.heather), 'roughDistance'));
 
   const shapes = streamFor('moor plant shapes');
 
@@ -694,7 +696,8 @@ export function buildMoorProps(c: BuildContext): {
   const setDate = (date: MonthDay): void => {
     shown = date;
     const k = moorColours(date);
-    plants.mats.heather.color.setHex(k.heather);
+    plants.mats.heather.color.setHex(k.heatherLeaf);
+    plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);

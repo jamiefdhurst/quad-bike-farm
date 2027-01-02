@@ -1258,6 +1258,235 @@ export function plantMaterial(): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ map: page ? plantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
 }
 
+/** The heather's page in pixels (#2210): its own, as the Moor's other page is full. Four pictures of a row of shoots over three of a stem's twigs seen from above. */
+const LING_PAGE = { w: 1024, h: 512, shoots: { w: 512, h: 192, from: 128 }, twigs: { w: 341, h: 128 }, gutter: 6 } as const;
+/** A texel of the heather's page is not a colour but what it is: how light it is, how much of it is flower and how much bare wood, as `heatherMaterial` reads it. */
+const lingInk = (light: number, flower = 0, wood = 0): string => `rgb(${[light, flower, wood].map((v) => Math.round(255 * Math.max(0, Math.min(1, v)))).join(',')})`;
+
+/** One shoot of ling painted from (x, y) the way `lie` (radians from straight up) and turning up as it goes: a thin stem closely set with tiny leaves, and `flower` of its upper part in bells. */
+function paintLingShoot(g: CanvasRenderingContext2D, rnd: Random, { x, y, len, lie, light, flower }: { x: number, y: number, len: number, lie: number, light: number, flower: number }): void {
+  const at = (t: number): [number, number] => [x + Math.sin(lie) * len * (t - 0.35 * t * t), y + len * t * (0.8 + 0.2 * Math.cos(lie))];
+  const needles = (from: number, to: number, ink: string, wide: number): void => {
+    g.strokeStyle = ink;
+    g.lineWidth = wide;
+    g.beginPath();
+    for (let d = from * len; d < to * len; d += 2.3) {
+      const t = d / len;
+      const [px, py] = at(t);
+      const reach = (3.1 + rnd() * 1.8) * (1 - 0.55 * t * t);
+      g.moveTo(px - reach, py + reach * 0.9);
+      g.lineTo(px, py);
+      g.lineTo(px + reach, py + reach * 0.9);
+    }
+    g.stroke();
+  };
+  g.strokeStyle = lingInk(light * 0.7, 0, 0.5);
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(...at(0));
+  g.lineTo(...at(0.5));
+  g.lineTo(...at(0.96));
+  g.stroke();
+  needles(0.02, 0.45, lingInk(light * 0.62), 1.5);
+  needles(0.35, 1, lingInk(light * (0.85 + rnd() * 0.2)), 1.4);
+  if (!flower) return;
+  for (let t = 0.97 - 0.5 * flower; t < 0.95; t += 2.6 / len) { // the bells, up one side more than the other, with leaves showing between
+    const [px, py] = at(t);
+    g.fillStyle = lingInk(light * (0.8 + rnd() * 0.35), 0.75 + rnd() * 0.25);
+    g.beginPath();
+    g.ellipse(px + (rnd() - 0.42) * 7 * (1.1 - 0.6 * t), py, 1.5 + rnd() * 0.9, 1.9 + rnd(), 0, 0, TAU);
+    g.fill();
+  }
+}
+
+/** Paints the heather's page (`LING_PAGE`) onto a canvas, its own seeded numbers, so the page is the same every load. */
+function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const rnd = streamFor('ling page');
+  const inside = (x: number, y: number, cw: number, ch: number, draw: () => void): void => { // y up from the cell's own foot
+    g.save();
+    g.beginPath();
+    g.rect(x + LING_PAGE.gutter, h - y - ch + LING_PAGE.gutter, cw - 2 * LING_PAGE.gutter, ch - LING_PAGE.gutter);
+    g.clip();
+    g.transform(1, 0, 0, -1, x, h - y);
+    draw();
+    g.restore();
+  };
+  g.clearRect(0, 0, w, h);
+  g.lineCap = 'round';
+  const { shoots: S, twigs: T } = LING_PAGE;
+  for (let k = 0; k < 4; k++) {
+    inside((k % 2) * S.w, S.from + Math.floor(k / 2) * S.h, S.w, S.h, () => {
+      for (const [light, n] of [[0.5, 20], [0.72, 19], [0.95, 17]] as const) { // from the ones behind, in the shade, to the ones in front
+        for (let i = 0; i < n; i++) {
+          const x = 22 + ((i + rnd()) / n) * (S.w - 44);
+          const side = Math.min(1, 0.5 + (2.6 * Math.min(x, S.w - x)) / S.w); // the row thins and drops to its ends, so a card has no side
+          const tall = S.h * (0.5 + rnd() * 0.42) * side;
+          const lean = (rnd() - 0.5) * 46;
+          const fork = (t: number): [number, number] => [x + lean * t * t, tall * 0.62 * t];
+          g.strokeStyle = lingInk(light * 0.75, 0, 1);
+          g.lineWidth = 1.6 + rnd() * 1.2;
+          g.beginPath();
+          g.moveTo(x, -2);
+          g.quadraticCurveTo(x, tall * 0.3, ...fork(1));
+          g.stroke();
+          const many = 2 + Math.floor(rnd() * 2.4);
+          for (let j = 0; j < many; j++) {
+            const [fx, fy] = fork(0.45 + 0.55 * ((j + rnd()) / many));
+            paintLingShoot(g, rnd, { x: fx, y: fy, len: Math.max(24, (tall - fy) * (0.72 + rnd() * 0.3)), lie: (rnd() - 0.5) * 1.1, light: light * (0.82 + rnd() * 0.3), flower: rnd() < 0.72 ? 0.45 + rnd() * 0.55 : 0 });
+          }
+        }
+      }
+    });
+  }
+  for (let k = 0; k < 3; k++) { // a stem from above, its root at the left, forking into finer twigs, with the low leafy growth on them in the shade
+    inside(k * T.w, 0, T.w, T.h, () => {
+      const twig = (x: number, y: number, way: number, len: number, wide: number): void => {
+        let [px, py, a] = [x, y, way];
+        for (let d = 0; d < len; d += 9) {
+          const [nx, ny] = [px + Math.cos(a) * 9, py + Math.sin(a) * 9];
+          const w0 = wide * (1 - 0.6 * (d / len));
+          if (wide < 4) paintLingShoot(g, rnd, { x: px, y: py, len: 15 + rnd() * 13, lie: (rnd() - 0.5) * 3.4, light: 0.3 + rnd() * 0.3, flower: 0 });
+          g.strokeStyle = lingInk(0.42 + rnd() * 0.25, 0, 1);
+          g.lineWidth = w0;
+          g.beginPath();
+          g.moveTo(px, py);
+          g.lineTo(nx, ny);
+          g.stroke();
+          if (wide > 1.4 && rnd() < 0.55) twig(nx, ny, a + (rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.6), Math.min(len - d, 90) * (0.5 + rnd() * 0.4), w0 * 0.55);
+          [px, py] = [nx, ny];
+          a += (rnd() - 0.5) * 0.5 - (a - way) * 0.2;
+        }
+      };
+      for (const off of [-0.2, 0.02, 0.24]) twig(8, T.h / 2 + off * 20, off, T.w - 30, 4.2);
+    });
+  }
+}
+
+let lingPage: THREE.CanvasTexture | null = null;
+/** The heather's page, made on first use: numbers and not colours, each texel carrying how much of it there is (`premultiplyAlpha`), so the smaller mipmaps mix only what is painted. */
+function lingAtlas(): THREE.CanvasTexture {
+  if (!lingPage) {
+    lingPage = canvasTexture(LING_PAGE.w, LING_PAGE.h, drawLingPage);
+    lingPage.colorSpace = THREE.NoColorSpace;
+    lingPage.premultiplyAlpha = true;
+    lingPage.wrapS = lingPage.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  return lingPage;
+}
+
+/** What `heatherMaterial` takes its colours of the day from: the leaves are the material's own colour, and these are the shoots' tops (in flower, or gone over). */
+export interface HeatherMaterial extends THREE.MeshLambertMaterial { userData: { tops: { value: THREE.Color } } & Record<string, unknown> }
+
+/**
+ * The heather's material (#2210), coloured a part at a time: bare wood always dark, the leaves the material's colour, the tops of the shoots `userData.tops`, so a stand in
+ * flower is purple over its top and brown-green below. An instance's colour is not a colour but [how light it is, the ground's rise a metre along x, and along z]: a clump is
+ * wide and stands level, so each corner is put up or down by the slope under it. An older, darker clump is browner and flowers less.
+ */
+export function heatherMaterial(): HeatherMaterial {
+  const page = typeof document !== 'undefined';
+  const tops = { value: new THREE.Color('#8a6a54') };
+  const mat = litFromAbove(new THREE.MeshLambertMaterial({ map: page ? lingAtlas() : null, color: '#65503f', vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  const prior = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer): void => {
+    prior.call(mat, shader, renderer);
+    shader.uniforms.uLingTops = tops;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <color_vertex>', `vColor = vec4(color.rg, 1.0, 1.0);
+#ifdef USE_INSTANCING_COLOR
+  vColor.b = instanceColor.r;
+#endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+#if defined(USE_INSTANCING) && defined(USE_INSTANCING_COLOR)
+  transformed.y += dot((mat3(instanceMatrix) * position).xz, instanceColor.gb) / length(instanceMatrix[1].xyz);
+#endif`);
+    shader.fragmentShader = `uniform vec3 uLingTops;\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 ling = texture2D(map, vMapUv);
+  vec3 lingIs = ling.rgb / max(ling.a, 0.01); // light, flower, wood
+  float lingOld = clamp((1.0 - vColor.b) * 2.6, 0.0, 1.0);
+  vec3 lingCol = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.74, 0.66), lingOld);
+  lingCol = mix(lingCol, uLingTops, min(1.0, lingIs.g * 1.25) * vColor.g * (1.0 - 0.4 * lingOld));
+  lingCol = mix(lingCol, vec3(0.055, 0.036, 0.026), lingIs.b * 0.8);
+  vec2 lingTexel = vMapUv * vec2(textureSize(map, 0));
+  float lingMip = max(0.0, 0.5 * log2(max(dot(dFdx(lingTexel), dFdx(lingTexel)), dot(dFdy(lingTexel), dFdy(lingTexel)))));
+  diffuseColor = vec4(lingCol * lingIs.r * 1.35, ling.a * (1.0 + lingMip * 0.25)); // what the smaller mipmaps thin out, put back, or a far clump is bare
+#endif`)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.r * (0.55 + 0.45 * vColor.b);');
+  };
+  mat.customProgramCacheKey = (): string => 'heather';
+  snowPlant(fadesEdgeOn(mat));
+  return Object.assign(mat, { userData: { ...mat.userData, tops } });
+}
+
+/** How one clump of heather differs from another: how tall, how far its stems reach, and how much of its middle is bare. */
+export interface HeatherShape { height: number; reach: number; bare: number }
+/** The Moor's clumps (#2210): young and tight, middling, and old and leggy, its stems spread and its middle open. */
+export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.4, reach: 1.25, bare: 0.05 }, { height: 0.46, reach: 1.35, bare: 0.1 }, { height: 0.5, reach: 1.42, bare: 0.3 }];
+
+/**
+ * A clump of ling (#2210): wiry woody stems spreading low from its root, and short rows of fine shoots standing up out of them at uneven heights, each leaning its own way, in
+ * no dome: about as tall at its edge as in its middle, so clumps that overlap run into one carpet. 78 triangles, the stems' cards first (`userData.stems` of them), lit from
+ * above. About 2.7 m across and knee high before its instance scales it.
+ */
+export function heatherModel(random: Random, { height, reach, bare }: HeatherShape = HEATHER_SHAPES[1]): THREE.BufferGeometry {
+  const [STEMS, SHOOTS] = [8, 31];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const colors: number[] = [];
+  const normals: number[] = [];
+  const { w, h, shoots: S, twigs: T, gutter } = LING_PAGE;
+  /** One card by its corners, foot first, cut from the page's (x, y, wide, tall) turned so the picture's foot, or its left for a stem, is the card's foot. */
+  const card = (corners: readonly THREE.Vector3[], cell: readonly number[], stem: boolean, flip: boolean, light: readonly [number, number], flower: number): void => {
+    const [x0, y0, x1, y1] = [cell[0] / w, cell[1] / h, cell[2] / w, cell[3] / h];
+    const [a, b] = stem ? [y0, y1] : [x0, x1];
+    const [l, r] = flip ? [b, a] : [a, b];
+    const at = stem ? [[x0, l], [x0, r], [x1, r], [x1, l]] : [[l, y0], [r, y0], [r, y1], [l, y1]];
+    const up = new THREE.Vector3((random() - 0.5) * 0.7, 1, (random() - 0.5) * 0.7).normalize(); // no two cards lit quite alike
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      pos.push(...corners[i].toArray());
+      uv.push(...at[i]);
+      colors.push(light[i < 2 ? 0 : 1], flower, 1);
+      normals.push(up.x, up.y, up.z);
+    }
+  };
+  const turn = random() * TAU;
+  const stems = Array.from({ length: STEMS }, (_, i) => {
+    const way = turn + ((i + (random() - 0.5) * 0.5) / STEMS) * TAU;
+    return { out: new THREE.Vector3(Math.cos(way), 0, Math.sin(way)), len: reach * (0.78 + random() * 0.22), rise: 0.1 + random() * 0.08 };
+  });
+  const on = (s: typeof stems[number], t: number): THREE.Vector3 => s.out.clone().multiplyScalar(0.03 + s.len * t).setY(0.05 + s.rise * t);
+  const WIDE = 0.62;
+  stems.forEach((s, i) => {
+    const across = new THREE.Vector3(-s.out.z, (random() - 0.5) * 0.24, s.out.x).multiplyScalar(WIDE / 2);
+    const [root, end] = [on(s, 0), on(s, 1)];
+    const k = i % 3;
+    card([root.clone().sub(across), root.clone().add(across), end.clone().add(across), end.clone().sub(across)], [k * T.w + gutter, 0, (k + 1) * T.w - gutter, T.h - gutter], true, random() < 0.5, [0.7, 0.95], 0);
+  });
+  for (let i = 0; i < SHOOTS; i++) {
+    const s = stems[i % STEMS];
+    const t = Math.min(0.97, bare + (1 - bare) * Math.sqrt((Math.floor(i / STEMS) + random()) / Math.ceil(SHOOTS / STEMS))); // as many to a square metre at the edge as in the middle
+    const foot = on(s, t).addScaledVector(new THREE.Vector3(-s.out.z, 0, s.out.x), (random() - 0.5) * WIDE * 0.8);
+    foot.y -= 0.1;
+    const face = random() * Math.PI;
+    const half = new THREE.Vector3(Math.cos(face), (random() - 0.5) * 0.16, Math.sin(face)).multiplyScalar(0.36 + random() * 0.14);
+    const lean = (random() - 0.5) * 1.3;
+    const tall = height * (0.72 + random() * 0.56);
+    const top = new THREE.Vector3(-Math.sin(face) * Math.sin(lean), Math.cos(lean), Math.cos(face) * Math.sin(lean)).multiplyScalar(tall).add(foot);
+    const k = Math.floor(random() * 4);
+    const x = (k % 2) * S.w;
+    const y = S.from + Math.floor(k / 2) * S.h;
+    const light = 0.84 + random() * 0.3;
+    card([foot.clone().sub(half), foot.clone().add(half), top.clone().add(half), top.clone().sub(half)], [x + gutter, y, x + S.w - gutter, y + S.h - gutter], false, random() < 0.5, [light * 0.5, light], random() < 0.2 ? 0.25 : 0.6 + random() * 0.4);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.userData.stems = STEMS;
+  return geo;
+}
+
 /** What bedding is planted in the village's tubs and window boxes (#1511), each a whole sprig from the side: three that stand up and one that hangs. */
 export type BeddingKind = 'geranium' | 'marigold' | 'petunia' | 'daisy' | 'trail';
 /** The bedding page's columns, across: the sprigs, then what they are planted in (a terracotta pot's clay, a half barrel's staves and hoops) and their soil. */
@@ -3490,6 +3719,9 @@ export const KIT: Kit = {
     { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
+    { name: 'heatherModel', about: 'A clump of ling heather, about 2.7 m across and knee high: fine shoots standing out of low woody stems, young, middling or old and leggy', takes: 'random, one of HEATHER_SHAPES', kinds: ['young', 'middling', 'old'],
+      sample: (kind) => sampleMesh(heatherModel(sampleRandom(), HEATHER_SHAPES[kind === 'young' ? 0 : kind === 'old' ? 2 : 1]), heatherMaterial()) },
+    { name: 'heatherMaterial', about: 'The heather\'s material on its own page: dark wood, the day\'s leaf colour and the day\'s colour on the shoots\' tops', takes: 'nothing', sample: () => materialBall(heatherMaterial()) },
     { name: 'beddingMaterial', about: 'The village tubs\' and window boxes\' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it', takes: 'nothing', sample: () => materialBall(beddingMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
