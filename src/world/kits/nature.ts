@@ -1717,9 +1717,6 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
       paintDeadFrond(g, rnd, W * 0.5, 14, 1.57 + (rnd() - 0.5) * 0.2, W * 0.9, 0.92);
     });
   }
-  const litter = (n: number, top: number, light: number): void => { // crumbled fronds on the ground
-    for (let i = 0; i < n; i++) paintDeadFrond(g, rnd, rnd() * W, 10 + top * rnd() ** 1.6, rnd() * TAU, 70 + rnd() * 70, light * (0.5 + rnd() * 0.5));
-  };
   inside(3, 0, () => { // below the fronds: the shade, the stalks going down into it, and last year's litter round their feet
     for (let i = 0; i < 30; i++) { // thick at the top of it and thinning to nothing at its sides and foot, so no card's edge shows
       const out = (rnd() + rnd() - 1) * 0.86;
