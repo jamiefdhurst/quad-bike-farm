@@ -722,10 +722,12 @@ export function addDetailLayer(
           float moorOff = length(vViewPosition);
           float stand = smoothstep(1.3, 1.62, diffuseColor.r / max(diffuseColor.g, 0.002)) * smoothstep(0.46, 0.58, diffuseColor.b / max(diffuseColor.g, 0.002));
           float clumps = texture2D(detailMap, vWorldXZ * 0.019).r * 0.7 + texture2D(detailMap, vWorldXZ.yx * 0.0047).r * 0.3; // a clump or two across, and a dozen
-          stand *= smoothstep(0.0, 0.22, clumps - 0.68 + 0.2 * stand); // broken up as the clumps are, with the litter between them
-          diffuseColor.rgb = mix(diffuseColor.rgb, moorColour * mix(0.4, 1.6, detail2), 0.92 * stand * smoothstep(50.0, 78.0, moorOff));
+          float tufts = texture2D(detailMap, vWorldXZ * 0.071, -1.0).r - 0.66; // kept sharp far off, as a slope of heather is never smooth
+          stand *= smoothstep(-0.04, 0.2, clumps + tufts * 0.9 - 0.7 + 0.2 * stand); // broken up as the clumps are, with the litter between them
+          vec3 moorTops = mix(moorColour * vec3(0.5, 0.56, 0.44), moorColour * 1.2, smoothstep(-0.16, 0.14, tufts + 0.5 * (clumps - 0.66)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, moorTops, 0.92 * stand * smoothstep(40.0, 68.0, moorOff));
           // And close to, the litter of a heath over all of it but the green verge: dead twigs and grit, wisps of straw grass and cushions of moss.
-          float heath = smoothstep(0.92, 1.1, diffuseColor.r / max(diffuseColor.g, 0.002)) * (1.0 - smoothstep(25.0, 60.0, moorOff));
+          float heath = smoothstep(0.92, 1.1, diffuseColor.r / max(diffuseColor.g, 0.002)) * (1.0 - smoothstep(50.0, 110.0, moorOff));
           if (heath > 0.0) {
             float litter = texture2D(detailMap, vWorldXZ * 2.3).r;
             float straw = texture2D(detailMap, vec2(vWorldXZ.x * 0.9 + vWorldXZ.y * 0.5, vWorldXZ.y * 2.6 - vWorldXZ.x * 1.4)).r;
@@ -733,6 +735,10 @@ export function addDetailLayer(
             vec3 floorCol = diffuseColor.rgb * mix(0.35, 1.65, smoothstep(0.35, 0.85, litter));
             floorCol = mix(floorCol, vec3(0.3, 0.235, 0.115) * mix(0.6, 1.2, litter), 0.6 * smoothstep(0.66, 0.8, straw));
             floorCol = mix(floorCol, vec3(0.105, 0.1, 0.036) * mix(0.25, 1.75, smoothstep(0.35, 0.85, litter)), 0.62 * smoothstep(0.64, 0.86, moss));
+            // In drifts a few strides over as well, which still show when the litter is too small to.
+            float drift = texture2D(detailMap, vWorldXZ * 0.053 + 0.17, -1.0).r * 0.6 + texture2D(detailMap, vec2(vWorldXZ.y - vWorldXZ.x * 0.6, vWorldXZ.x + vWorldXZ.y * 0.6) * 0.017, -1.0).r * 0.4;
+            floorCol = mix(floorCol, vec3(0.13, 0.125, 0.045) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.68, 0.76, drift + (litter - 0.6) * 0.12));
+            floorCol = mix(floorCol, vec3(0.085, 0.055, 0.036) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.63, 0.55, drift + (litter - 0.6) * 0.12));
             diffuseColor.rgb = mix(diffuseColor.rgb, floorCol, heath);
           }
         }

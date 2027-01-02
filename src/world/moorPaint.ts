@@ -41,7 +41,7 @@ const HEATHER_OLD = [70, 51, 43];
 const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
 const BRACKEN_LITTER = [118, 84, 50];
-const SPHAGNUM = [122, 116, 58]; // a dull yellow-green, as it is most of the year
+const SPHAGNUM = [124, 115, 60]; // a dull yellow-green, as it is most of the year
 const SPHAGNUM_DARK = [72, 68, 42];
 const PEAT = [43, 32, 22];
 
@@ -243,7 +243,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
     const west = stream.west.minX;
     const zAt = (x: number): number => stream.z + stream.wander * Math.sin(x * 0.05 + 1.1);
     if (c.over({ minX: west - 4, maxX: M.bounds.maxX, minZ: stream.z - 8, maxZ: stream.z + 8 })) {
-      for (const [w, col, alpha] of [[4.6, [74, 76, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
+      for (const [w, col, alpha] of [[4.6, [82, 74, 46], 0.5], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
         // A shape, not a line of one width: narrow where the stream rises from the spring (streamHead.ts).
         const xs: number[] = [];
         const end = M.bounds.maxX + w / 2;

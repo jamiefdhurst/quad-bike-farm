@@ -257,7 +257,7 @@ export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number,
 }
 
 /** The spring's earth under its water, above it, and mossed: as bright as the turf it runs out into. */
-const [wetBed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]];
+const [wetBed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [1.25, 1.45, 0.72]];
 /** A mesh of wet earth from its corners, each with its tint and how much of it shows, laid on the ground. */
 function earthMesh(name: string, pos: number[], uv: number[], color: number[], index: number[]): THREE.Mesh {
   const geo = new THREE.BufferGeometry();
@@ -460,8 +460,10 @@ function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number
   group.name = 'moor heather';
   const colors = set.matrices.map((m, i) => {
     const [x, z] = [m.elements[12], m.elements[14]];
-    const rise = (dx: number, dz: number): number => (heightAt(x + dx, z + dz) - heightAt(x - dx, z - dz)) / (2 * SLOPE_STEP);
-    return new THREE.Color(set.colors[i].r, rise(SLOPE_STEP, 0), rise(0, SLOPE_STEP));
+    const [h, e, w, n, t] = [heightAt(x, z), heightAt(x + SLOPE_STEP, z), heightAt(x - SLOPE_STEP, z), heightAt(x, z + SLOPE_STEP), heightAt(x, z - SLOPE_STEP)];
+    const bend = Math.max(Math.abs((e + w) / 2 - h), Math.abs((n + t) / 2 - h)); // how far the ground is off a flat slope, where a wide clump's edge would hang or be buried
+    const drawnIn = Math.min(8, Math.max(0, Math.round((bend - 0.03) * 60)));
+    return new THREE.Color(set.colors[i].r + 4 * drawnIn, (e - w) / (2 * SLOPE_STEP), (n - t) / (2 * SLOPE_STEP));
   });
   for (const tile of tileInstances(set.matrices.map((m) => ({ x: m.elements[12], z: m.elements[14] })), COVER_TILE)) {
     const light = tile.indices.reduce((sum, i) => sum + set.colors[i].r, 0) / tile.indices.length;
@@ -708,7 +710,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heatherLeaf);
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
-    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.3);
+    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.5);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);

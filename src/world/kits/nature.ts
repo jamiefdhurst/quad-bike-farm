@@ -1320,7 +1320,7 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
       for (const [light, n] of [[0.42, 9], [0.68, 9], [0.95, 8]] as const) { // from the ones behind, in the shade, to the ones in front
         for (let i = 0; i < n; i++) {
           const u = Math.max(-1, Math.min(1, ((i + rnd()) / n) * 2 - 1 + heavy * 0.3)); // how far out to the side it goes
-          const tall = S.h * (0.93 - 0.42 * u * u - 0.3 * rnd() * rnd() + 0.1 * u * heavy) * (0.72 + 0.28 * rnd());
+          const tall = S.h * (0.95 - 0.3 * u * u + 0.1 * u * heavy) * (0.5 + 0.5 * rnd() ** 0.6);
           const [x0, x1] = [W / 2 + u * 15 + (rnd() - 0.5) * 8, W / 2 + u * (W / 2 - 30)];
           const at = (t: number): [number, number] => [x0 + (x1 - x0) * (0.25 * t + 0.75 * t ** 1.5), (tall - 24) * t];
           g.strokeStyle = lingInk(light * 0.7 + 0.1, 0, 1);
@@ -1385,6 +1385,7 @@ export interface HeatherMaterial extends THREE.MeshLambertMaterial { userData: {
  * The heather's material (#2210), coloured a part at a time: bare wood always dark, the leaves the material's colour, the tops of the shoots `userData.tops`, so a stand in
  * flower is purple over its top and brown-green below. An instance's colour is not a colour but [how light it is, the ground's rise a metre along x, and along z]: a clump is
  * wide and stands level, so each corner is put up or down by the slope under it. An older, darker clump is browner and flowers less.
+ * Over 4, each 4 of the first number draws the clump in by a sixteenth.
  */
 export function heatherMaterial(): HeatherMaterial {
   const page = typeof document !== 'undefined';
@@ -1397,7 +1398,7 @@ export function heatherMaterial(): HeatherMaterial {
     shader.vertexShader = shader.vertexShader
       .replace('#include <color_vertex>', `vColor = vec4(color.rg, 1.0, 1.0);
 #ifdef USE_INSTANCING_COLOR
-  vColor.b = instanceColor.r;
+  vColor.b = mod(instanceColor.r, 4.0);
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #if defined(USE_INSTANCING) && defined(USE_INSTANCING_COLOR)
@@ -1406,8 +1407,9 @@ export function heatherMaterial(): HeatherMaterial {
   float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition);
   float lingOut = 54.0 + 18.0 * lingHash; // the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
   transformed *= 1.0 - smoothstep(lingOut, lingOut + 9.0, lingFar);
-  transformed.y *= mix(1.28, 0.84, clamp((instanceColor.r - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller
+  transformed.y *= mix(1.28, 0.84, clamp((vColor.b - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller
   vColor.g *= mix(0.5, 1.0, smoothstep(0.1, 0.5, lingHash));
+  transformed.xz *= 1.0 - floor(instanceColor.r / 4.0) / 16.0; // drawn in where the ground bends away from the slope it is laid on
   transformed.y += dot((mat3(instanceMatrix) * transformed).xz, instanceColor.gb) / length(instanceMatrix[1].xyz);
 #endif`);
     shader.fragmentShader = `uniform vec3 uLingTops;\n${shader.fragmentShader}`
@@ -1433,7 +1435,7 @@ export function heatherMaterial(): HeatherMaterial {
 /** How one clump of heather differs from another: how tall, how far its stems reach, and how much of its middle is bare. */
 export interface HeatherShape { height: number; reach: number; bare: number }
 /** The Moor's clumps (#2210): young and tight, middling, and old and leggy, its stems spread and its middle open. */
-export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.45, bare: 0 }, { height: 0.46, reach: 1.52, bare: 0.03 }, { height: 0.5, reach: 1.62, bare: 0.16 }];
+export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.36, bare: 0 }, { height: 0.46, reach: 1.42, bare: 0.03 }, { height: 0.5, reach: 1.52, bare: 0.16 }];
 
 /**
  * A clump of ling (#2210): a few bare branches running out low from its root, and some thirty sprigs standing on them, each a little bush fanning up from its own narrow foot.
@@ -1472,12 +1474,12 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
     const t = bare + (1 - bare) * ((Math.floor(i / STEMS) + random()) / Math.ceil(SPRIGS / STEMS)) ** 0.75; // from the root out to the edge, further apart as they go
     const out = reach * t * (0.86 + random() * 0.14);
     const way = Math.atan2(s.out.z, s.out.x) + (random() - 0.5) * (TAU / STEMS) * 1.1; // round its branch to half way to the next
-    const size = (1 - 0.45 * t * t) * (0.82 + random() * 0.36);
+    const size = (1 - 0.36 * t * t) * (0.82 + random() * 0.36);
     const foot = new THREE.Vector3(Math.cos(way) * out, -0.01 - 0.02 * t, Math.sin(way) * out);
     const face = random() * Math.PI;
     const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.48 * size);
-    const lean = (random() - 0.5) * 0.7;
-    const up = new THREE.Vector3(-Math.sin(face) * Math.sin(lean) + Math.cos(way) * 0.3 * t, Math.cos(lean), Math.cos(face) * Math.sin(lean) + Math.sin(way) * 0.3 * t).normalize().multiplyScalar(height * size * 1.2);
+    const lean = (random() - 0.5) * 0.45;
+    const up = new THREE.Vector3(-Math.sin(face) * Math.sin(lean) + Math.cos(way) * 0.16 * t, Math.cos(lean), Math.cos(face) * Math.sin(lean) + Math.sin(way) * 0.16 * t).normalize().multiplyScalar(height * size * 1.2);
     const k = Math.floor(random() * S.n);
     const light = 0.82 + random() * 0.32;
     card(foot.clone().sub(half), foot.clone().add(half), up, [(k % 3) * W, S.from + Math.floor(k / 3) * S.h, S.h], random() < 0.5, [light * 0.62, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
