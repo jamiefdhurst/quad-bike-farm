@@ -34,6 +34,8 @@ const KEEP = 1.15; // a rig stays with its vehicle this much further out than it
 const AHEAD = 0.2; // the least cosine of the angle from where you look that counts as in view: 78 degrees to either side, past the edge of any window
 const BESIDE = 7; // m: this near, a vehicle is in view whichever way its middle lies
 const STEP = 1 / 60; // s: her clip is moved on by a frame to pose her, as the mixer writes no bone it thinks it has left where it was, and her lean would add up
+const POSE_EVERY = 0.1; // s: she sits still in a vehicle that carries her along, so her breathing is moved on ten times a second: two of them posed every frame were 1.7 ms of a laptop's
+const OPEN = ['tractor']; // what has no roof over her, where her shadow shows
 const SIDES = [1, -1] as const; // her left and her right
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
@@ -47,7 +49,7 @@ export type DriverEye = THREE.Object3D;
 interface Controls { grips: readonly THREE.Object3D[]; feet: FootMarks | null }
 
 /** One of the drivers: her rig, how she sits, whether her arms are covered, and the vehicle her rig is in. */
-export interface Driver { rig: CharacterRig; sitHips: THREE.Vector3; wears: string[]; sleeves: boolean; paint: THREE.Material; halved: boolean; at: DriverBody | null }
+export interface Driver { rig: CharacterRig; sitHips: THREE.Vector3; wears: string[]; sleeves: boolean; paint: THREE.Material; halved: boolean; at: DriverBody | null; owed: number }
 
 /** Who is driving a body that is out, and the still figure of her in it. */
 interface Sat { who: number; figure: THREE.Mesh }
@@ -172,14 +174,14 @@ export class LaneDrivers {
     const body = bodyMesh(rig);
     if (!body) throw new TypeError('a driver with no body');
     rig.model.traverse((o) => {
-      o.castShadow = o === body; // one shadow, not one for each button
+      o.castShadow = o === body; // one shadow, not one for each of her clothes
       o.receiveShadow = true; // her clothes too, as her still figure's are: lit as if the cab had no roof, they went dark as the one took the other's place
     });
     rig.model.getObjectByName('poloButtons')?.removeFromParent(); // a centimetre across, in a vehicle going by, for 1,200 triangles
     this.scene.add(rig.root);
     this.prepare?.(rig.root);
     const paint = standardOf(body);
-    const driver: Driver = { rig, sitHips, wears, sleeves, paint, halved: widened(paint, this.gltf), at: null };
+    const driver: Driver = { rig, sitHips, wears, sleeves, paint, halved: widened(paint, this.gltf), at: null, owed: 0 };
     rig.posers.push(() => {
       const c = driver.at && this.controlsIn(driver.at);
       if (driver.at && c) holdWheel(rig, c, driver.at.seat.getWorldQuaternion(_turn));
@@ -201,7 +203,10 @@ export class LaneDrivers {
     d.rig.root.position.set(-d.sitHips.x, -d.sitHips.y + SEAT_RAISE, -d.sitHips.z);
     d.rig.root.rotation.set(0, 0, 0);
     d.rig.root.visible = true;
+    const hers = bodyMesh(d.rig);
+    if (hers) hers.castShadow = OPEN.includes(body.model);
     d.rig.update(STEP);
+    d.owed = 0;
   }
 
   /** Her rig out of whatever it is in, back out of sight. */
@@ -310,7 +315,11 @@ export class LaneDrivers {
           if (now) now.figure.visible = false;
         }
       }
-      if (d.at && dt > 0) d.rig.update(dt);
+      if (!d.at) continue;
+      d.owed += dt;
+      if (d.owed < POSE_EVERY) continue;
+      d.rig.update(d.owed);
+      d.owed = 0;
     }
   }
 

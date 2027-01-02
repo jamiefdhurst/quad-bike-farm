@@ -168,6 +168,29 @@ describe('which of them is her whole self', () => {
     expect(drivers.sat.size).toBe(0);
   });
 
+  it('moves her on ten times a second and not every frame, and casts her shadow only where there is no roof', () => {
+    const shadowOf = (d) => { let on = 0; d.rig.model.traverse((o) => { if (o.castShadow) on++; }); return on; };
+    const tractor = bodies.get('tractor');
+    for (const [body, shadows] of [[van(), 0], [tractor, 1]]) {
+      drivers.sit(body);
+      const d = drivers.drivers[drivers.sat.get(body).who];
+      const eye = eyeAt(body, 5);
+      drivers.update(0.016, eye, 18);
+      const from = d.rig.mixer.time;
+      let moves = 0;
+      for (let i = 0, was = from; i < 60; i++) {
+        drivers.update(1 / 60, eye, 18);
+        if (d.rig.mixer.time !== was) moves++;
+        was = d.rig.mixer.time;
+      }
+      expect(moves).toBeGreaterThanOrEqual(8);
+      expect(moves).toBeLessThanOrEqual(10);
+      expect(d.rig.mixer.time - from).toBeGreaterThan(0.85); // and by all the time that has gone
+      expect(shadowOf(d)).toBe(shadows);
+      drivers.leave(body);
+    }
+  });
+
   it('makes nothing as they come, go and change over', () => {
     const eyes = [40, 10, 3, 30].map((away) => eyeAt(van(), away));
     const made = () => [new THREE.BufferGeometry().id, new THREE.MeshBasicMaterial().id, new THREE.Texture().id, new THREE.Object3D().id];
