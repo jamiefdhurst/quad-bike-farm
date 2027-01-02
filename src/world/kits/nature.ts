@@ -1728,9 +1728,16 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
     for (let i = 0; i < 9; i++) paintStalk(g, W * (0.06 + (0.88 * (i + rnd())) / 9), 4 + rnd() * 14, 1.57 + (rnd() - 0.5) * 0.45, W * (0.7 + rnd() * 0.25), (rnd() - 0.5) * 60, 4 + rnd() * 3.5, 0.5 + rnd() * 0.4, 0.35);
     for (let i = 0; i < 9; i++) paintDeadFrond(g, rnd, W * (0.16 + rnd() * 0.68), 16 + rnd() * 50, rnd() * TAU, 50 + rnd() * 70, 0.3 + rnd() * 0.25);
   });
-  inside(3, 1, () => { // and the same fallen: stalks bent over and broken through the litter
-    litter(46, W * 0.85, 0.75);
-    for (let i = 0; i < 13; i++) paintStalk(g, rnd() * W, rnd() * W * 0.5, rnd() * Math.PI, 130 + rnd() * 260, (rnd() - 0.5) * 110, 4 + rnd() * 4, 0.6 + rnd() * 0.5, 0.95);
+  inside(3, 1, () => { // and the litter the mat lies on: a third of a low heap, its middle at the cell's corner and only its outer edge torn
+    const edge = (along: number): number => W * (0.66 + 0.06 * Math.sin(along * 0.031) + 0.05 * Math.sin(along * 0.083 + 1) + 0.12 * rnd());
+    g.fillStyle = brackenInk(0.3, 0, 0.95);
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let d = 0; d <= W * 0.62; d += 9) g.lineTo(edge(d), d);
+    for (let d = W * 0.62; d >= 0; d -= 9) g.lineTo(d, edge(d + 300));
+    g.fill();
+    for (let i = 0; i < 150; i++) paintDeadFrond(g, rnd, W * 0.8 * rnd(), W * 0.8 * rnd(), rnd() * TAU, 70 + rnd() * 90, 0.44 + 0.55 * (i / 150) * (0.4 + rnd() * 0.6)); // from the shade up
+    for (let i = 0; i < 12; i++) paintStalk(g, rnd() * W * 0.7, rnd() * W * 0.7, rnd() * Math.PI, 90 + rnd() * 170, (rnd() - 0.5) * 90, 3 + rnd() * 3, 0.55 + rnd() * 0.4, 0.95);
   });
 }
 
@@ -1741,6 +1748,7 @@ function brackenAtlas(): THREE.CanvasTexture {
     brackenPage = canvasTexture(BRACKEN_PAGE.w, BRACKEN_PAGE.h, drawBrackenPage);
     brackenPage.colorSpace = THREE.NoColorSpace;
     brackenPage.premultiplyAlpha = true;
+    brackenPage.anisotropy = 4; // its fronds are mostly seen from low over them
     brackenPage.wrapS = brackenPage.wrapT = THREE.ClampToEdgeWrapping;
   }
   return brackenPage;
@@ -1791,6 +1799,7 @@ export function brackenMaterial(reach?: { readonly value: number }): BrackenMate
   brackenDown *= brackenDown * (3.0 - 2.0 * brackenDown);
   transformed = mix(transformed * vec3(0.5 + 0.5 * uBracken.x, uBracken.x, 0.5 + 0.5 * uBracken.x), fallen.xyz, brackenDown);
   vFrond = vec2(fallen.w, step(0.5, brackenDown));
+  vColor.rgb *= mix(1.0, (0.62 + 0.38 * smoothstep(0.02, 0.24, fallen.y)) / color.r, brackenDown); // down in the mat its light goes by how high it lies there
 #ifdef USE_MAP
   vMapUv.y -= 0.5 * vFrond.y;
 #endif
@@ -1814,11 +1823,11 @@ export function brackenMaterial(reach?: { readonly value: number }): BrackenMate
   vec2 frondTexel = vMapUv * vec2(textureSize(map, 0));
   float frondMip = max(0.0, 0.5 * log2(max(dot(dFdx(frondTexel), dFdx(frondTexel)), dot(dFdy(frondTexel), dFdy(frondTexel)))));
   vec3 frondLive = mix(diffuseColor.rgb, vec3(0.15, 0.31, 0.05), uBracken.z) * mix(vec3(0.72, 0.8, 0.78), vec3(1.2, 1.02, 0.95), vFrond.x);
-  vec3 frondDead = mix(vec3(0.26, 0.135, 0.05), diffuseColor.rgb, uBracken.z) * mix(vec3(0.74, 0.56, 0.5), vec3(1.12, 0.98, 0.9), fract(vFrond.x * 7.3));
-  float frondGone = max(clamp(uBracken.z * 2.3 - 1.5 * fract(vFrond.x * 3.7) + frondIs.b - 0.75, 0.0, 1.0) * step(0.001, uBracken.z), max(vFrond.y, smoothstep(0.85, 0.95, frondIs.b)));
+  vec3 frondDead = mix(vec3(0.26, 0.135, 0.05), diffuseColor.rgb, uBracken.z) * mix(vec3(0.8, 0.62, 0.56), vec3(1.32, 1.24, 1.12), fract(vFrond.x * 7.3));
+  float frondGone = max(clamp(uBracken.z * 2.3 - 1.1 * fract(vFrond.x * 3.7) + 1.5 * frondIs.b - 1.2, 0.0, 1.0) * step(0.001, uBracken.z), max(vFrond.y, smoothstep(0.85, 0.95, frondIs.b)));
   vec3 frondCol = mix(mix(frondLive, vec3(0.5, 0.33, 0.045), smoothstep(0.0, 0.5, frondGone)), frondDead, smoothstep(0.45, 1.0, frondGone));
   frondCol = mix(frondCol, frondCol * vec3(1.3, 1.12, 0.9), frondIs.g);
-  diffuseColor = vec4(frondCol * frondIs.r * 1.25, frond.a * (1.0 + frondMip * 0.25)); // what the smaller mipmaps thin out, put back
+  diffuseColor = vec4(frondCol * frondIs.r * 1.25, frond.a * mix(1.0, 0.72, min(1.0, frondMip * 0.5))); // in the smaller mipmaps the gaps between its branches would close and leave one solid leaf
 #endif`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.r;');
   };
@@ -1884,12 +1893,16 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
   const flat = (foot: THREE.Vector3, half: THREE.Vector3, up: THREE.Vector3): Corner[] => [[foot.clone().sub(half), 0, 0], [foot.clone().add(half), 1, 0], [foot.clone().add(half).add(up), 1, 1], [foot.clone().sub(half).add(up), 0, 1]];
   const QUAD = [[0, 1, 2], [0, 2, 3]] as const;
   const upright = (y: number): number => 0.34 + 0.7 * Math.min(1, Math.max(0, y) / 0.85); // in the shade low down
+  const HEAP = { high: 0.27, reach: 1.45 };
+  const fall = random() * TAU;
+  const heapAt = (v: THREE.Vector3): number => HEAP.high * Math.max(0, 1 - Math.hypot(v.x, v.z) / HEAP.reach);
   for (let i = 0; i < UNDER; i++) {
     const way = turn + ((i + random() * 0.5) / UNDER) * TAU;
     const foot = new THREE.Vector3(Math.cos(way) * 0.45, -0.03, Math.sin(way) * 0.45);
     const half = new THREE.Vector3(-Math.sin(way + 0.5), 0, Math.cos(way + 0.5)).multiplyScalar(0.6);
-    const fall = random() * TAU;
-    put(3, flat(foot, half, new THREE.Vector3((random() - 0.5) * 0.2, 0.6, (random() - 0.5) * 0.2)), flat(foot, half, new THREE.Vector3(Math.cos(fall) * 0.7, 0.16, Math.sin(fall) * 0.7)), QUAD, random(), (y) => (y > 0.3 ? 0.8 : 0.55));
+    const rim = (k: number): THREE.Vector3 => new THREE.Vector3(Math.cos(fall + (k * TAU) / 6), 0, Math.sin(fall + (k * TAU) / 6)).multiplyScalar(HEAP.reach).setY(-0.03);
+    const heap: Corner[] = [[new THREE.Vector3(0, HEAP.high, 0), 0, 0], [rim(i * 2), 1, 0], [rim(i * 2 + 1), 1, 1], [rim(i * 2 + 2), 0, 1]]; // down, the three close up into one low heap of litter
+    put(3, flat(foot, half, new THREE.Vector3((random() - 0.5) * 0.2, 0.6, (random() - 0.5) * 0.2)), heap, QUAD, 0.4, (y) => (y > 0.3 ? 0.8 : 0.55));
   }
   for (let i = 0; i < RIM + FILL; i++) { // sprays: round the rim their feet are up under the canopy and their tips down on the ground
     const rim = i < RIM;
@@ -1897,26 +1910,28 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
     const faces = rim ? way + (random() - 0.5) * 0.5 : random() * TAU;
     const [out, side] = [new THREE.Vector3(Math.cos(faces), 0, Math.sin(faces)), new THREE.Vector3(-Math.sin(faces), (random() - 0.5) * 0.35, Math.cos(faces))];
     const foot = new THREE.Vector3(Math.cos(way), 0, Math.sin(way)).multiplyScalar(rim ? 0.95 + random() * 0.15 : 0.3);
-    const high = rim ? 0.4 + random() * 0.18 : 0.4;
+    const sort = i % 3; // round the rim a third lie down to the ground, a third lean out over it and a third are short and held out flatter, so it has bays and no hem
+    const high = !rim ? 0.4 : [0.42, 0.46, 0.36][sort] + random() * 0.14;
     const half = side.clone().multiplyScalar(rim ? 0.58 + random() * 0.12 : 0.6);
-    const run = rim ? 0.72 + random() * 0.25 : 0.9;
-    const stood = flat(foot.clone().addScaledVector(out, rim ? 0 : -0.5).setY(high), half, out.clone().multiplyScalar(run).setY(rim ? -high - 0.02 + random() * 0.1 : 0.25));
-    const hump = 0.16 + random() * 0.14;
+    const run = !rim ? 0.9 : [0.85, 0.95, 0.55][sort] + random() * 0.25;
+    const drop = [-high - 0.03, -high * 0.6, -high * 0.35 - 0.05][sort];
+    const stood = flat(foot.clone().addScaledVector(out, rim ? 0 : -0.5).setY(high), half, out.clone().multiplyScalar(run).setY(rim ? drop : 0.25));
+    const hump = heapAt(foot) + 0.07 + random() * 0.1;
     const lies = flat(foot.clone().addScaledVector(out, rim ? -0.05 : -0.5).setY(hump), half.clone().setY(half.y * 0.5), out.clone().multiplyScalar(run * 0.95).setY(rim ? -hump - 0.02 : (random() - 0.5) * 0.2));
     put(2, stood, lies, QUAD, random(), upright);
   }
   for (let i = 0; i < FRONDS; i++) {
     const way = i * 2.39996 + turn;
-    const out = 1.15 * Math.sqrt((i + 0.5) / FRONDS);
-    const len = 0.68 + 0.5 * ((i * 0.618 + 0.3) % 1);
+    const out = 1.02 * Math.sqrt((i + 0.5) / FRONDS);
+    const len = 0.64 + 0.42 * ((i * 0.618 + 0.3) % 1);
     const faces = i % 3 ? way + (random() - 0.5) * 2 : random() * TAU;
     const at = new THREE.Vector3(Math.cos(way) * out, 0, Math.sin(way) * out);
     const back = new THREE.Vector3(Math.cos(faces), 0, Math.sin(faces)).multiplyScalar(-len * 0.45); // over its foot, not all to one side of it
     const up = 0.08 + random() * 0.5;
     const stood = frond(at.clone().add(back).setY(0.4 + 0.34 * ((i * 0.382) % 1)), faces, len, up, up - 0.3 - random() * 0.35, (random() - 0.5) * 1.1);
     const lay = faces + (random() - 0.5) * 1.4;
-    const arch = 0.1 + random() * 0.45; // humped over what is under it, its foot and its tip down
-    const lies = frond(at.clone().add(back).setY(0.05 + random() * 0.13), lay, len * 0.95, arch, -arch - random() * 0.3, (random() - 0.5) * 0.8);
+    const arch = 0.1 + random() * 0.35; // humped over what is under it, its foot and its tip down
+    const lies = frond(at.clone().add(back).setY(heapAt(at) * 0.8 + 0.03 + random() * 0.05), lay, len * 0.95, arch, -arch - random() * 0.3, (random() - 0.5) * 0.8);
     put(i % 2, stood, lies, [[0, 1, 2], [0, 2, 3], [3, 2, 4]], random(), upright);
   }
   const level = (list: number[], size: number, top: number, least: number): void => { // the highest at `top`, and none down in the ground

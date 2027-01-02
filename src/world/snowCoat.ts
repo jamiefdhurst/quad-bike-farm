@@ -192,7 +192,8 @@ export function snowPlant<T extends Material>(material: T, leaf: number = PLANT_
 /** The fragment block for such a plant, in place of `fragBlock`. Nothing in it is worked out on a day without snow. */
 function plantBlock(leaf: number = PLANT_SNOW.leaf): string {
   const P = PLANT_SNOW;
-  const drifts = leaf < P.leaf; // ragged at a leaf's size, with no caps on the rims, and seen from as much further off as they are bigger
+  const drifts = leaf < P.leaf; // ragged at a leaf's size and broken by the plant's own light and dark, so its hollows stay bare, with no caps on the rims, and seen from as much further off as they are bigger
+  const edge = drifts ? P.edge / 3 : P.edge;
   const f = (v: number): string => v.toFixed(3);
   const at = ([a, b]: readonly [number, number]): string => `mix(${f(a)}, ${f(b)}, uSnowTops)`;
   return `#include <normal_fragment_maps>
@@ -202,7 +203,7 @@ if (uSnowTops > 0.0 || uSnowWet > 0.0) {
   vec3 snowFace = cross(snowPx, snowPy);
   snowFace /= max(length(snowFace), 1e-20);
   float snowLit = smoothstep(0.15, 0.5, abs(inverseTransformDirection(normal, viewMatrix).y));
-  float n1 = ${drifts ? `0.72 * snowNoise(vSnowPos * ${f(leaf)}) + 0.28 * snowNoise(vSnowPos * ${f(P.leaf)})` : `snowNoise(vSnowPos * ${f(P.leaf)})`};
+  float n1 = ${drifts ? `0.66 * snowNoise(vSnowPos * ${f(leaf)}) + 0.34 * snowNoise(vSnowPos * ${f(P.leaf)}) + 1.2 * (0.16 - min(0.32, dot(diffuseColor.rgb, vec3(0.5))))` : `snowNoise(vSnowPos * ${f(P.leaf)})`};
   float snowRim = 0.0;
   #ifdef USE_MAP
   ${drifts ? 'if (false) ' : ''}{
@@ -215,11 +216,11 @@ if (uSnowTops > 0.0 || uSnowWet > 0.0) {
     snowRim = 1.0 - smoothstep(0.2, 0.5, textureGrad(map, vMapUv + uvUp * ${at(P.cap)}, uvX, uvY).a);
   }
   #endif
-  float flatKeep = ${at(P.flatKeep)};
+  float flatKeep = ${at(P.flatKeep)}${drifts ? ' - 0.1' : ''};
   float capKeep = ${at(P.capKeep)};
   float patchKeep = ${at(P.patchKeep)};
-  float snowFlat = smoothstep(${f(P.flat[0])}, ${f(P.flat[1])}, snowFace.y) * (1.0 - smoothstep(flatKeep - ${f(P.edge)}, flatKeep + ${f(P.edge)}, n1));
-  float snowCatch = max(snowRim * (1.0 - smoothstep(capKeep - ${f(P.edge)}, capKeep + ${f(P.edge)}, n1)), 1.0 - smoothstep(patchKeep - ${f(P.edge)}, patchKeep + ${f(P.edge)}, n1));
+  float snowFlat = smoothstep(${f(P.flat[0])}, ${f(P.flat[1])}, snowFace.y) * (1.0 - smoothstep(flatKeep - ${f(edge)}, flatKeep + ${f(edge)}, n1));
+  float snowCatch = max(snowRim * (1.0 - smoothstep(capKeep - ${f(edge)}, capKeep + ${f(edge)}, n1)), 1.0 - smoothstep(patchKeep - ${f(edge)}, patchKeep + ${f(edge)}, n1));
   // Far off, where a patch is smaller than a pixel, the plant takes an even share of it in place of a sparkle.
   snowCatch = mix(snowCatch, ${at(P.far)}, smoothstep(${drifts ? `${f((0.02 * P.leaf) / leaf)}, ${f((0.06 * P.leaf) / leaf)}` : '0.02, 0.06'}, max(length(snowPx), length(snowPy))));
   float snowAmt = max(snowFlat, snowCatch * snowLit) * smoothstep(0.0, 0.1, uSnowTops);
