@@ -175,7 +175,7 @@ function underSnow(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMate
  * shaped banks (#999) it runs on up both landings (`landing` m) to the field, narrowing as it climbs, so it tapers into the banks rather than stopping on the grass. Each
  * pebble is drawn more or less solid, so as the strip fades they drop out one by one (the material's `alphaTest`) rather than all on a line.
  */
-function gravelStrip(
+function gravelSheet(
   brook: Brook, { x: middle, wide, landing, onBed = false }: { x: number, wide: number, landing: number, onBed?: boolean }, heights: Pick<TerrainHeight, 'heightAt'>, material: THREE.MeshStandardMaterial,
 ): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> {
   const shaped = !!brook.banks;
@@ -446,7 +446,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   // The gravel laid over the crossing, its strip half a metre past the posts each side, as it thins away over its last metre (#1677).
   const shaped = !!brook.banks;
   const pebbles = new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-  const gravel = gravelStrip(brook, { x: river.cross.x, wide: river.cross.half + (shaped ? GRAVEL_FADE / 2 : -0.3), landing: brook.banks ? brook.banks.landing : 0 }, heights, pebbles);
+  const gravel = gravelSheet(brook, { x: river.cross.x, wide: river.cross.half + (shaped ? GRAVEL_FADE / 2 : -0.3), landing: brook.banks ? brook.banks.landing : 0 }, heights, pebbles);
   group.add(gravel);
   const tyres = rutMaterial();
   const places = shaped ? riversidePlaces(layout, heights.brook, { roads: c.roads }) : null;
@@ -455,7 +455,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const ford = brook.ford?.();
   if (places && ford) {
     const bed = { heightAt: drawnGround((x, z) => heights.heightAt(x, z)) }; // the ground's own triangles, so it can lie close on them
-    const own = [gravelStrip(brook, { x: ford.x, wide: ford.reach + GRAVEL_FADE / 2, landing: ford.back ?? 0, onBed: true }, bed, gravel.material), rutMesh(places.fordRuts, bed, tyres)];
+    const own = [gravelSheet(brook, { x: ford.x, wide: ford.reach + GRAVEL_FADE / 2, landing: ford.back ?? 0, onBed: true }, bed, gravel.material), rutMesh(places.fordRuts, bed, tyres)];
     for (const mesh of own) group.add(mesh);
     own.forEach((mesh, i) => { mesh.name = ['fordGravel', 'fordRuts'][i] ?? ''; });
   }
