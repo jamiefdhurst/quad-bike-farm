@@ -182,15 +182,17 @@ export function plantSnowShare({ tops, faceUp, lit, rim, noise }: { tops: number
  * Marks `material` for the coat as a plant's (`PLANT_SNOW`): for one whose normals were set to light it and do not say which way its leaves face, and for one
  * of thin blades that arch over (reeds, sedge, grass), which the plain coat turns white from end to end.
  * `leaf` is how many patches of snow lie to a metre: a few, for a plant that lies as one mat (the bracken, #2210), whose snow lies in drifts over its humps and not leaf by leaf.
+ * `even` is for a dense one of crossing cards (the gorse, #2114): how far off it is goes by its cards' near way across, or one seen from along it took the far share of snow all over and stood out grey among the rest.
  */
-export function snowPlant<T extends Material>(material: T, leaf: number = PLANT_SNOW.leaf): T {
+export function snowPlant<T extends Material>(material: T, leaf: number = PLANT_SNOW.leaf, even = false): T {
   material.userData.snowPlant = true;
   if (leaf !== PLANT_SNOW.leaf) material.userData.snowLeaf = leaf;
+  if (even) material.userData.snowEven = true;
   return material;
 }
 
 /** The fragment block for such a plant, in place of `fragBlock`. Nothing in it is worked out on a day without snow. */
-function plantBlock(leaf: number = PLANT_SNOW.leaf): string {
+function plantBlock(leaf: number = PLANT_SNOW.leaf, even = false): string {
   const P = PLANT_SNOW;
   const drifts = leaf < P.leaf; // ragged at a leaf's size and broken by the plant's own light and dark, so its hollows stay bare, with no caps on the rims, and seen from as much further off as they are bigger
   const edge = drifts ? P.edge / 3 : P.edge;
@@ -222,7 +224,7 @@ if (uSnowTops > 0.0 || uSnowWet > 0.0) {
   float snowFlat = smoothstep(${f(P.flat[0])}, ${f(P.flat[1])}, snowFace.y) * (1.0 - smoothstep(flatKeep - ${f(edge)}, flatKeep + ${f(edge)}, n1));
   float snowCatch = max(snowRim * (1.0 - smoothstep(capKeep - ${f(edge)}, capKeep + ${f(edge)}, n1)), 1.0 - smoothstep(patchKeep - ${f(edge)}, patchKeep + ${f(edge)}, n1));
   // Far off, where a patch is smaller than a pixel, the plant takes an even share of it in place of a sparkle.
-  snowCatch = mix(snowCatch, ${at(P.far)}, smoothstep(${drifts ? `${f((0.02 * P.leaf) / leaf)}, ${f((0.06 * P.leaf) / leaf)}` : '0.02, 0.06'}, max(length(snowPx), length(snowPy))));
+  snowCatch = mix(snowCatch, ${at(P.far)}, smoothstep(${drifts ? `${f((0.02 * P.leaf) / leaf)}, ${f((0.06 * P.leaf) / leaf)}` : '0.02, 0.06'}, ${even ? 'min' : 'max'}(length(snowPx), length(snowPy))));
   float snowAmt = max(snowFlat, snowCatch * snowLit) * smoothstep(0.0, 0.1, uSnowTops);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98) * (0.92 + 0.1 * n1), snowAmt * 0.94);
   diffuseColor.rgb *= 1.0 - 0.2 * uSnowWet * (1.0 - snowAmt);
@@ -246,6 +248,7 @@ export function coatMaterial(material: Material, uniforms: SnowUniforms, _p: Sno
   material.userData.snowCoat = true;
   const plant = kind === 'lambert' && material.userData.snowPlant === true;
   const leaf = typeof material.userData.snowLeaf === 'number' ? material.userData.snowLeaf : undefined;
+  const even = material.userData.snowEven === true;
   const prior = material.onBeforeCompile;
   // The cache key stands for every patch before ours (three's own default is the patch function's source, which ours would hide).
   const baseKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
@@ -270,9 +273,9 @@ export function coatMaterial(material: Material, uniforms: SnowUniforms, _p: Sno
   vSnowPos = (modelMatrix * snowWp).xyz;
 }`,
       );
-    shader.fragmentShader = fs.replace('#include <common>', `#include <common>${FRAG_HEAD}`).replace('#include <normal_fragment_maps>', plant ? plantBlock(leaf) : fragBlock(kind === 'standard'));
+    shader.fragmentShader = fs.replace('#include <common>', `#include <common>${FRAG_HEAD}`).replace('#include <normal_fragment_maps>', plant ? plantBlock(leaf, even) : fragBlock(kind === 'standard'));
   };
-  material.customProgramCacheKey = () => `${baseKey}|snow${plant ? `plant${leaf ?? ''}` : ''}${kind}`;
+  material.customProgramCacheKey = () => `${baseKey}|snow${plant ? `plant${leaf ?? ''}${even ? 'even' : ''}` : ''}${kind}`;
   material.needsUpdate = true;
   return true;
 }

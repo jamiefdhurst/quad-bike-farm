@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
-import { gorseGeometry } from '../src/world/hillProps.ts';
+import { oldGorseGeometry } from './helpers/oldGorse.js';
 import { GORSE_GEOMETRY_DRAWS, GORSE_HALF, gorseRadius, hillWoodDeal, gorseSpots } from '../src/world/hillPlaces.ts';
 import { skipDraws } from '../src/world/lanePlaces.ts';
 import { GATEPOST_HALF } from '../src/world/fieldLandmarks.ts';
@@ -50,7 +50,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
 
   it("deals the gorse after the GORSE_GEOMETRY_DRAWS numbers its clump's shape draws", () => {
     const r = counted(streamFor('gorse count'));
-    gorseGeometry(r);
+    oldGorseGeometry(r);
     expect(r.n).toBe(GORSE_GEOMETRY_DRAWS);
   });
 
@@ -73,7 +73,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
   it("holds GORSE_HALF to the clump's shape the hill's stream draws, rounded up a tenth of a millimetre", () => {
     const random = streamFor('buildHill');
     hillWoodDeal(LAYOUT.hill.wood, fields.hill.pasture, LAYOUT.hill.hedgeOaks, random);
-    const geo = gorseGeometry(random);
+    const geo = oldGorseGeometry(random);
     geo.computeBoundingBox();
     const { min, max } = geo.boundingBox;
     for (const [half, got] of [[GORSE_HALF.x, (max.x - min.x) / 2], [GORSE_HALF.z, (max.z - min.z) / 2]]) {

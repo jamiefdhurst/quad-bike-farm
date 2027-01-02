@@ -7,14 +7,13 @@ import { isSource } from '../tools/sourceFiles.mjs';
 // (.claude/rules/looks.md, the rule of two). This holds it: every IcosahedronGeometry under src/world outside the kit is listed here, file by file, as
 // something that is not a stone (with why) or a stone still to move (with the open issue that moves it), and no file outside the kit has a plant
 // atlas of its own. A new lump outside the kit fails until it is listed or taken from the kit; a move takes its count off. It counts by file, so
-// a file with both (hillProps.ts: the gorse and the wall) could swap a plant's lump for a stone's unseen: the list says which is which.
+// a file with both could swap a plant's lump for a stone's unseen: the list says which is which.
 const KIT = 'src/world/kits/nature.ts';
 
 const NOT_STONES = [
   { file: 'src/world/villageBuildings.ts', count: 2, why: "a climber's leaves on the pub and sweets on the shop's counter" },
   { file: 'src/world/props.ts', count: 1, why: "the far trees' crowns" },
   { file: 'src/world/landmarkProps.ts', count: 1, why: "a tree's clumps of leaves (`foliage`)" },
-  { file: 'src/world/hillProps.ts', count: 1, why: "the hill's gorse lumps, a plant (#2114)" },
   { file: 'src/world/flockView.ts', count: 1, why: "a sheep's body" },
   { file: 'src/world/wildlifeView.ts', count: 2, why: "a rabbit's and a pheasant's bodies" },
   { file: 'src/world/roadFurniture.ts', count: 1, why: "the council's grit heap: three lumps of a heap of chips, not stones" },

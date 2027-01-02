@@ -99,6 +99,7 @@ export const FARM = {
     {
       q: 'Why do I bump off the gorse on the hill?',
       a: `Gorse is solid, spiny stuff: on the hill pasture's banks each clump of it stops a quad like a wall would, at the size you see it, so ride round it.
+          Its yellow flowers are thickest on the side that faces south, as a real one's are, so a bank of it can look green from one side and gold from the other.
           Round the gravel pit the gorse is part of the scrub you push through.`,
       tip: 'Gorse on the hill\'s banks is solid: ride round it.',
     },

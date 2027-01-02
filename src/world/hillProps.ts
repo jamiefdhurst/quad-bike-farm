@@ -11,7 +11,7 @@ import { buildElectricFence } from './electricFenceBuild.ts';
 import { buildRiverside } from './riverProps.ts';
 import { buildHut, type BuiltHut } from './hutBuild.ts';
 import { cairnAt, CAIRN } from './hill.ts';
-import { hillWoodDeal, gorseSpots, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
+import { hillWoodDeal, gorseSpots, GORSE_GEOMETRY_DRAWS, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
 import { WATER_COLOUR, WATER_MOVES, WATER_ORDER, fanWater, foamMaterial, waterMaterial, waterPoint } from './kits/water.ts';
 import { leadFoam, riffleFoam } from './riverPlaces.ts';
@@ -20,7 +20,7 @@ import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { STREAM_HEAD, bankAt, headSection, overLip } from './streamHead.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
-import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, brackenModel, brackenMaterial, onSlope, OLD_BRACKEN_DRAWS, type StoneShape } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, brackenModel, brackenMaterial, onSlope, OLD_BRACKEN_DRAWS, gorseModel, gorseMaterial, leanToSlope, GORSE_BOX, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -295,35 +295,6 @@ function buildWood({ models, layout, heights, physics, RAPIER, random, anchors, 
   scatter.bushes(models, bushes);
 }
 
-/** One gorse clump's geometry: seven lumps stuck together, nearly black-green with the odd yellow flower. */
-export function gorseGeometry(random: () => number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const colors: number[] = [];
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * Math.PI * 2 + random();
-    const r = k === 0 ? 0 : 0.3 + random() * 0.25;
-    const geo = new THREE.IcosahedronGeometry(0.4 + random() * 0.2, 1);
-    const g = geo.attributes.position;
-    // Each lump's faces (three vertices at a time) all one colour: nearly black-green, the odd one yellow with flower.
-    for (let i = 0; i < g.count; i += 3) {
-      const flower = random() < 0.07;
-      const v = random() * 0.04;
-      const col = flower ? [0.78, 0.66, 0.08] : [0.07 + v, 0.13 + v, 0.05];
-      for (let j = i; j < i + 3; j++) {
-        const jitter = 0.85 + random() * 0.3;
-        const lift = 0.45 + (k === 0 ? 0.25 : 0); // the middle lump stands taller
-        pos.push(Math.cos(a) * r + g.getX(j) * jitter, lift + g.getY(j) * 1.1 * jitter, Math.sin(a) * r + g.getZ(j) * jitter);
-        colors.push(...col);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** A gorse clump's collider: a cylinder `radius` across and `halfHeight` half as tall, its middle `y` up from the ground. */
 export interface GorseCollider { radius: number, halfHeight: number, y: number }
 
@@ -342,22 +313,21 @@ export function gorseCollider(box: THREE.Box3, s: number, wx: number, wz: number
 }
 
 /**
- * Gorse: dense, dark, spiny clumps flecked with yellow flower, on the steep banks (hill.gorseAt). Each clump is a few lumps stuck together,
- * with a collider the size of the clump you see (#899), which you bump off rather than ride through.
+ * Gorse: dense, spiny clumps in flower on their south side, on the steep banks (hill.gorseAt), the nature kit's (#2114), leaning with the bank they stand on, each with an
+ * upright collider of the clump's size (#899), which you bump off rather than ride through (it doesn't lean, so its bottom edge is over the turf on the downhill side). Their shape is from a stream of their own, and the old one's draws are skipped, so the rest stand where they did.
  */
 function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, hill: Hill): void {
-  const geo = gorseGeometry(random);
-  geo.computeBoundingBox();
-  const box = needs(geo.boundingBox, 'the gorse\'s box');
+  const { minX, maxX, minZ, maxZ, top, foot } = GORSE_BOX;
+  const box = new THREE.Box3(new THREE.Vector3(minX, foot, minZ), new THREE.Vector3(maxX, top, maxZ));
   const matrices: THREE.Matrix4[] = [];
+  skipDraws(random, GORSE_GEOMETRY_DRAWS);
   for (const { x, z, s, yaw, wx, wz } of gorseSpots(hill, random)) { // as the placement list deals them (hillPlaces.ts)
     const ground = heights.heightAt(x, z);
-    matrices.push(matrixAt(x, ground - GORSE_SINK, z, yaw, s * wx, s, s * wz));
     const c = gorseCollider(box, s, wx, wz);
+    matrices.push(leanToSlope(matrixAt(x, ground - GORSE_SINK, z, yaw, s * wx, s, s * wz), heights.heightAt, c.radius));
     physics.createCollider(RAPIER.ColliderDesc.cylinder(c.halfHeight, c.radius).setTranslation(x, ground + c.y, z));
   }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  scene.add(tiledInstances(geo, material, matrices, { tileSize: MODEL_TILE, castShadow: true, name: 'gorse' }));
+  scene.add(placeInNumbers({ geometry: gorseModel(streamFor('hill gorse')), material: gorseMaterial() }, matrices, { tileSize: MODEL_TILE, castShadow: true, name: 'gorse' }));
 }
 
 /** A plant of fronds: each frond a curved, tapering strip, each face twice (once each way round) so it lights the same from both sides. */

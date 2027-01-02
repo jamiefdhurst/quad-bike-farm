@@ -54,14 +54,14 @@ export function hillWoodDeal(
 }
 
 /**
- * How many numbers one gorse clump's shape (hillProps.ts `gorseGeometry`) draws: seven lumps, each three (the middle one two, as it stands at the
- * middle) and five for each of its 80 faces. tests/hillPlaces.test.js counts them.
+ * How many numbers the gorse clump's shape drew before #2114 (seven lumps, each three, the middle one two as it stands at the middle, and five for each
+ * of its 80 faces), still skipped so that nothing dealt after it moves. tests/pitHillWoodPlaces.test.js counts them from tests/helpers/oldGorse.js.
  */
 export const GORSE_GEOMETRY_DRAWS = 7 * (3 + 80 * 5) - 1;
 
 /**
- * m: half the gorse clump's shape across x and z at scale 1, as the hill's stream draws it (the farm's props have a fixed seed), rounded up a tenth of a
- * millimetre. tests/pitHillWoodPlaces.test.js draws the shape and holds these to it.
+ * m: half that shape across x and z at scale 1, as the hill's stream drew it, rounded up a tenth of a millimetre. Today's (`gorseModel`) is fitted to the
+ * same box, `GORSE_BOX` in the nature kit. tests/pitHillWoodPlaces.test.js holds these to the old shape and tests/gorse.test.js to the new.
  */
 export const GORSE_HALF = { x: 0.9315, z: 0.9531 };
 
