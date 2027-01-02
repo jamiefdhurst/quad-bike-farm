@@ -111,7 +111,7 @@ describe('the stops that stay', () => {
     return todo.slice(start, next < 0 ? undefined : from + next);
   };
   const STOPS = [
-    /\*\*A line of the issue left out or done another way\*\* \(#736, #745\)/,
+    /\*\*A line of the issue left out\*\* \(#736\)/, // one done another way closes on Jamie's standing yes (2 January 2027)
     /\*\*Anything that changes what the farm save keeps\*\*/,
     /\*\*Removing or replacing something already built that the issue doesn't name\.\*\*/,
     /\*\*A place that isn't on the plan\*\*/,
@@ -122,6 +122,13 @@ describe('the stops that stay', () => {
   it('lists every stop in one section of /todo', () => {
     expect(section, 'todo.md has a "The stops that stay" section').not.toBe('');
     for (const stop of STOPS) expect(section).toMatch(stop);
+  });
+
+  it('closes a line done another way on Jamie\'s standing yes, and not work left unbuilt or a limit gone over', () => {
+    const step = stepText('Answer the issue, line by line');
+    expect(step).toContain('`Jamie agreed: "Don\'t wait for my yes next time, just get things closed" (2 January 2027, standing), to <what was done>`');
+    expect(step).toMatch(/It doesn't cover work not built .*"The stops that stay", or a frame limit, a budget or a `Cost:` line gone over/);
+    expect(read('.claude/commands/queue.md')).toMatch(/Don't wait for his yes to close/);
   });
 
   it('step 2 decides any other choice itself, under "Decided without you"', () => {
