@@ -7,6 +7,7 @@ import { inPlace, isJobPlace } from './jobFields.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { scatterStubble, stubbleShares } from './stubbleScatter.ts';
+import { cropMargins } from './fieldLandmarks.ts';
 import { buildBarnShed, isBarnBuildLayout } from './barnBuild.ts';
 import { underRoof, isBarnLayout } from './barn.ts';
 import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
@@ -1014,6 +1015,7 @@ function buildStubble({ scene, layout, fields, heights, random, drawDistance }: 
     const matrices: THREE.Matrix4[] = [];
     const tints: THREE.Color[] = [];
     const alongX = f.rows !== 'z';
+    const margins = cropMargins(layout.fieldLandmarks ?? []); // round the pond and the rest (#1686): a clump there is dealt and not stood, so all the others are where they were
     scatterStubble({
       polygon,
       alongX,
@@ -1023,8 +1025,11 @@ function buildStubble({ scene, layout, fields, heights, random, drawDistance }: 
       make(x, z) {
         const sc = 0.8 + random() * 0.5;
         const yaw = (alongX ? 0 : Math.PI / 2) + (random() - 0.5) * 0.3;
-        matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.01, z, yaw, sc, sc * (0.7 + random() * 0.6), sc));
-        tints.push(new THREE.Color().setHSL(0.11 + random() * 0.03, (f.crop === 'barley' ? 0.25 : 0.45) + random() * 0.15, 0.5 + random() * 0.12));
+        const clump = matrixAt(x, heights.heightAt(x, z) - 0.01, z, yaw, sc, sc * (0.7 + random() * 0.6), sc);
+        const tint = new THREE.Color().setHSL(0.11 + random() * 0.03, (f.crop === 'barley' ? 0.25 : 0.45) + random() * 0.15, 0.5 + random() * 0.12);
+        if (margins.some((m) => m.at(x, z) > 0)) return;
+        matrices.push(clump);
+        tints.push(tint);
       },
     });
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });

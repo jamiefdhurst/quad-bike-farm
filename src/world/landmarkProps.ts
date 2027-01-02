@@ -29,6 +29,7 @@ import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from './kits/fixings.ts';
+import { drawnGround } from './riverWater.ts';
 import { pondSheet, POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';
@@ -605,7 +606,7 @@ function trunk(c: Pick<LandmarkContext, 'physics' | 'RAPIER' | 'anchors'>, x: nu
   c.anchors?.push({ x, y, z, r });
 }
 
-/** Shadows on for everything in a landmark but its ground patches, the water and the duckweed, which lie flat on the ground. */
+/** Shadows on for everything in a landmark but its ground patches, the water and the lily pads, which lie flat on the ground. */
 function finish(group: THREE.Object3D): void {
   enableShadows(group);
   group.traverse((o) => {
@@ -1043,7 +1044,32 @@ export function buildRoller(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
 
 // ---- Far Field's pond and its alders ----
 
-/** Far Field's corner pond: brown-green water on a dish in the ground, reeds on the far bank, duckweed, a fallen limb and a stump in it, and a drinking place trodden bare, with two alders on its bank. */
+/** A lily pad `r` m across its half, afloat at (x, y, z): nearly round, split from its edge to its stalk, a little curled up along one side, pale at the stalk and its own green, yellowing or gone red. */
+function lilyPad(random: () => number, x: number, y: number, z: number, r: number): THREE.BufferGeometry {
+  const sides = 10;
+  const [turn, curl, side, age] = [random() * TAU, 0.05 + random() * 0.14, random() * TAU, random()];
+  const body = new THREE.Color().setHSL(age > 0.9 ? 0.05 : 0.21 + random() * 0.07, age > 0.9 ? 0.4 : 0.42 + random() * 0.2, 0.2 + random() * 0.1);
+  const rim = Array.from({ length: sides + 1 }, (_, i) => {
+    const a = (i / sides) * (TAU - 0.42) + 0.21; // the notch is what is left
+    const out = r * (0.94 + 0.05 * Math.sin(a * 3 + side)) * (i % sides === 0 ? 0.93 : 1);
+    const up = r * curl * Math.max(0, Math.cos(a - side)) ** 2;
+    return { p: [x + Math.cos(a + turn) * out, y + up, z + Math.sin(a + turn) * out], shade: 0.86 + 0.24 * random() };
+  });
+  const [pos, col]: [number[], number[]] = [[], []];
+  for (let i = 0; i < sides; i++) {
+    const [a, b] = [rim[i], rim[i + 1]];
+    if (!a || !b) continue;
+    pos.push(x, y, z, ...b.p, ...a.p);
+    for (const k of [1.35, b.shade, a.shade]) col.push(body.r * k, body.g * k, body.b * k);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Far Field's corner pond: brown-green water on a dish in the ground, reeds on the far bank, lily pads, a fallen limb and a stump in it, and a drinking place trodden bare, with two alders on its bank. */
 export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Group {
   const { random, heights } = c;
   const group = new THREE.Group();
@@ -1054,7 +1080,8 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const spotRx = need(spot.rx, 'width');
   const spotRz = need(spot.rz, 'depth');
   // The water: a fan out to where the dished ground comes up to its level, so it follows the bank on a slope. The farm's water rule reads the same sheet.
-  const { level, edge, drawn } = pondSheet({ at: [cx, cz], rx: spotRx, rz: spotRz }, heights.heightAt);
+  const sheet = pondSheet({ at: [cx, cz], rx: spotRx, rz: spotRz }, heights.heightAt);
+  const { level, edge, drawn } = sheet;
   const steps = edge.length;
   const pos = [cx, level, cz];
   drawn.forEach((r, i) => pos.push(cx + Math.cos((i / steps) * TAU) * r * spotRx, level, cz + Math.sin((i / steps) * TAU) * r * spotRz));
@@ -1071,10 +1098,12 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   body.add(water);
   // The muddy margin round the water, poached and trodden on the south-west side, where the stock come down.
   const origin = { x: cx, y: heights.heightAt(cx, cz), z: cz };
-  const margin = groundDisc(heights, origin, spotRx * 1.9, spotRz * 1.9, texturesOf(c).earth, { rings: 5, segs: 32, lift: 0.04 });
+  // On the ground's own triangles and a ring a metre: with five rings it cut across the hollow of the bank, and the field showed through it in pale hard-edged patches (#1686).
+  const drawn1m = { heightAt: drawnGround(heights.heightAt) };
+  const margin = groundDisc(drawn1m, origin, spotRx * 1.45, spotRz * 1.45, texturesOf(c).earth, { rings: 13, segs: 44, lift: 0.03 });
   margin.renderOrder = WATER_ORDER.gravel; // under the water, which it reaches out beneath: drawn in any order it hid the pond from some sides
   group.add(margin);
-  const drink = groundDisc(heights, { x: cx - spotRx * 0.9, y: heights.heightAt(cx - spotRx * 0.9, cz + spotRz * 0.8), z: cz + spotRz * 0.8 }, 3.2, 2.4, texturesOf(c).earth, { lift: 0.05 });
+  const drink = groundDisc(drawn1m, { x: cx - spotRx * 0.9, y: heights.heightAt(cx - spotRx * 0.9, cz + spotRz * 0.8), z: cz + spotRz * 0.8 }, 3.2, 2.4, texturesOf(c).earth, { lift: 0.05 });
   drink.renderOrder = WATER_ORDER.bars;
   group.add(drink);
   // Reeds on the north and east banks (not the drinking place), tall and stiff.
@@ -1092,8 +1121,9 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     colors.push(new THREE.Color().setHSL(0.17 + random() * 0.05, 0.3 + random() * 0.15, 0.3 + random() * 0.15));
   }
   group.add(tiledInstances(reedGeo, frostReeds(new THREE.MeshLambertMaterial({ vertexColors: true })), mats, { colors, name: 'pondReeds' })); // white with the frost (#248)
-  // Duckweed: flat green patches drifting on the water, none over another (they would fight for the same plane).
+  // Lily pads, two or three together where a round of duckweed was dealt (#1686), none over another, and none where the water doesn't reach.
   const weed: THREE.BufferGeometry[] = [];
+  const pads = streamFor('pondPads');
   const spots: Array<{ x: number, z: number, r: number }> = [];
   for (let tries = 0; spots.length < 14 && tries < 200; tries++) {
     const a = random() * TAU;
@@ -1103,10 +1133,16 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     const pz = cz + Math.sin(a) * k * spotRz;
     if (spots.some((o) => Math.hypot(o.x - px, o.z - pz) < o.r + r + 0.05)) continue;
     spots.push({ x: px, z: pz, r });
-    const d = new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).translate(px, level + 0.012, pz);
-    weed.push(paint(d.index ? d.toNonIndexed() : d, ['#6f8f2c', '#7c9a34', '#5f7f28'][spots.length % 3] ?? '', random, 0.1));
+    random(); // the old round's shade
+    const turn = pads() * TAU;
+    for (let n = 0; n < 3; n++) {
+      const size = Math.min(0.2, r * 0.46) * (0.6 + pads() * 0.4);
+      const out = r - size;
+      const [x, z] = [px + Math.cos(turn + (n * TAU) / 3) * out, pz + Math.sin(turn + (n * TAU) / 3) * out];
+      if (sheet.covers(cx + (x - cx) * 1.12, cz + (z - cz) * 1.12)) weed.push(lilyPad(pads, x, level + 0.012, z, size));
+    }
   }
-  group.add(mesh(mergeGeometries(weed), leafMaterial(), 'duckweed'));
+  group.add(mesh(mergeGeometries(weed), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'lilyPads'));
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
   const lx = cx + spotRx * 0.45;
