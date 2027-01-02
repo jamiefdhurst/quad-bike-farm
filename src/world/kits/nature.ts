@@ -2503,9 +2503,9 @@ const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tin
  * How much of a pat there is at its rim, 0 or 1, where its page is cut out (#1686): the fresh one's thin edge is torn into the grass and the old one's crumbled. A whole
  * edge, as the crusted one still has under its skin, drew as a hard dark line round a shape laid on the ground.
  */
-const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.4 : 0.24) + 0.34 * rough;
+const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.5 : 0.24) + 0.34 * rough;
 /** The sky on fresh dung, which shines wet along its folds whatever the weather. */
-const PAT_GLINT = [138, 141, 134] as const;
+const PAT_GLINT = [116, 120, 108] as const;
 
 /** Paints the cowpats' page (#1686): each age from above, its folds darker in their grooves, blotched, with the chopped stalks that show as it dries, cut out along its rim (`patTorn`). */
 function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
@@ -2524,8 +2524,8 @@ function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
         const at = patHeight(age, x, z);
         const lit = (1 - at.groove * 0.85) * (age === 'old' ? 0.84 + 0.2 * noise(u, v) + 0.24 * fine(u, v) : 0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v)); // the old one's blotches fainter, or they hid its cracks
         const around = (Math.atan2(z, x) / TAU + 1) % 1; // the fresh one's edge is torn by the blades that stand in it, so its notches run in from the rim
-        const rough = age === 'fresh' ? 0.9 * fine(around, 0.5) + 0.5 * fine((around * 2.3) % 1, 0.3) : fine(u, v) + 0.5 * noise(u, v);
-        const glint = age === 'fresh' ? 0.5 * at.rim * (1 - at.groove) * Math.max(0, Math.min(1, (noise((u + 0.5) % 1, v) + 0.6 * fine(u, (v + 0.5) % 1) - 0.12) * 3)) : 0;
+        const rough = age === 'fresh' ? 1.7 * fine(around, 0.5) + 0.8 * fine((around * 2.3) % 1, 0.3) : fine(u, v) + 0.5 * noise(u, v);
+        const glint = age === 'fresh' ? 0.34 * at.rim * (1 - at.groove) * Math.max(0, Math.min(1, 0.55 * noise((u + 0.5) % 1, v) + 1.3 * fine(u, (v + 0.5) % 1) - 0.05)) : 0;
         const k = Math.max(0, Math.min(1, lit));
         const o = (j * w + i) * 4;
         for (let c = 0; c < 3; c++) {

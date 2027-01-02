@@ -1147,16 +1147,19 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const [belt] = cropMargins([spot]);
   const rough = streamFor('pondMarginGrass');
   const tufts: THREE.Matrix4[] = [];
-  for (let tries = 0; belt && tufts.length < 130 && tries < 900; tries++) {
+  const greens: THREE.Color[] = [];
+  for (let tries = 0; belt && tufts.length < 210 && tries < 1200; tries++) {
     const [ex = cx, ez = cz] = belt.outline[Math.floor(rough() * belt.outline.length)] ?? [];
     const k = rough() < 0.65 ? 0.9 + rough() * 0.11 : 0.55 + rough() * 0.4;
     const [x, z] = [cx + (ex - cx) * k, cz + (ez - cz) * k];
-    const [turn, s] = [rough() * TAU, 0.45 + rough() * 0.55];
+    const [turn, s] = [rough() * TAU, 0.7 + rough() * 0.7];
     if (sheet.covers(cx + (x - cx) * 0.94, cz + (z - cz) * 0.94) || Math.hypot(x - drink.position.x, z - drink.position.z) < 3) continue;
     tufts.push(matrixAt(x, drawn1m.heightAt(x, z) - 0.03, z, turn, s * 1.2, s, s * 1.2));
+    const dry = rough(); // from green to gone to straw
+    greens.push(new THREE.Color(1.5 + dry * 0.9, 1.75 + dry * 0.35, 1.2 + dry * 0.3));
   }
   const [[, tuft] = []] = weedModels(rough, ['grass'], { light: true });
-  if (tuft) group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', tileSize: 400 }));
+  if (tuft) group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 }));
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
   const lx = cx + spotRx * 0.45;
