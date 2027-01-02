@@ -119,7 +119,10 @@ export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => nu
     const at = ((Math.atan2(v, u) / TAU + 1) % 1) * SHEET_STEPS;
     const i = Math.floor(at) % SHEET_STEPS;
     const [near = NaN, far = NaN] = [drawn[i], drawn[(i + 1) % SHEET_STEPS]];
-    return Math.hypot(u, v) < near + (far - near) * (at - Math.floor(at));
+    // The sheet's edge is a straight line from one to the next.
+    const turn = TAU / SHEET_STEPS;
+    const on = (at - Math.floor(at)) * turn;
+    return Math.hypot(u, v) * (near * Math.sin(on) + far * Math.sin(turn - on)) < near * far * Math.sin(turn);
   };
   return { level, edge, drawn, covers };
 }

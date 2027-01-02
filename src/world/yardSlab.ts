@@ -70,8 +70,8 @@ function softClamp(v: number, c: number, t: number): number {
 
 /**
  * The slab laid flat through `level` at `through` (the barn's floor at the yard's anchor, so its doors open onto it), falling `SLAB_FALL` along
- * `drain` from its head (`z0`) to its gully (`z1`) and level past the gully, which is its lowest point (#2195). Beyond its edges the ground is held within a bank of `BANK` of the plane, so the land comes up
- * or down to meet it.
+ * `drain` from its head (`z0`) to its gully (`z1`) and level past the gully, which is its lowest
+ * point (#2195). Beyond its edges the ground is held within a bank of `BANK` of the plane, so the land comes up or down to meet it.
  */
 export function slabPlane(rect: Rect, through: { x: number, z: number }, level: number, drain: { x: number, z0: number, z1: number }): SlabPlane {
   const fall = { x: 0, z: Math.sign(drain.z0 - drain.z1) * SLAB_FALL };

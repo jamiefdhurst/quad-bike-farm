@@ -33,4 +33,17 @@ describe("Far Field's pond as the water rule reads it (#2139)", () => {
       expect(at(1.01), `past the edge at ${i}`).toBe(0);
     });
   });
+
+  it('takes the edge as straight between its points, as the sheet is', () => {
+    const n = sheet.drawn.length;
+    const point = (i) => [Math.cos((i / n) * Math.PI * 2) * sheet.drawn[i % n] * pond.rx, Math.sin((i / n) * Math.PI * 2) * sheet.drawn[i % n] * pond.rz];
+    for (let i = 0; i < n; i++) {
+      const [[ax, az], [bx, bz]] = [point(i), point(i + 1)];
+      for (const t of [0.25, 0.5, 0.75]) {
+        const [ex, ez] = [ax + (bx - ax) * t, az + (bz - az) * t];
+        expect(waterAt(cx + ex * 0.999, cz + ez * 0.999), `inside ${i} at ${t}`).toBe(1);
+        expect(waterAt(cx + ex * 1.001, cz + ez * 1.001), `outside ${i} at ${t}`).toBe(0);
+      }
+    }
+  });
 });
