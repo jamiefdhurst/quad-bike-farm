@@ -220,7 +220,7 @@ const S = {
   rootLip: 73,
   barnWear: 60, straw: 61, mottle: 62, bog: 63, slab: 64,
   rutLoop: 80, rutLane: 81, rutTrack: 82, // and on, one for each track
-  trackWander: 90, trackGrass: 91, trackEdge: 92, // the grass track's wear (#1646)
+  trackWander: 90, trackGrass: 91, trackEdge: 92, trackMiddle: 93, // the grass track's wear (#1646)
 };
 
 const INFINITE = { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity };
@@ -285,7 +285,7 @@ export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [
   const net = roadNetwork(layout);
   const all: GroundRoad[] = net.roads;
   const roads: GroundPlan['roads'] = all.filter((r) => r.draw === 'ground')
-    .map((road) => ({ road, plan: road.surface === 'tarmac' ? groundRoadPlan(road, fields) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed, ground) }));
+    .map((road) => ({ road, plan: road.surface === 'tarmac' ? groundRoadPlan(road, fields) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed, road.id === 'boundaryTrack' ? ground : null) })); // the way to the moor gate is only trodden, and stays faint (#1648)
   // The tarmac goes on last, so a track that crosses it (the boundary track over the drive by the grid, #1200) meets it rather than cutting through it.
   roads.sort((a, b) => Number(a.road.surface === 'tarmac') - Number(b.road.surface === 'tarmac'));
   // The loop's ruts run round it and on into their start; the lane's from its gate through the ford, as its old dabs did.
@@ -1629,7 +1629,7 @@ export function trackPotholes(all: readonly GroundRoad[], fields: Pick<Fields, '
 }
 
 /**
- * How far a grass track is worn to the earth, 0 to 1 for each metre of it (#1646): where the ground is muddy (the brook's ford, the stream's, a poached gateway) or steep enough that
+ * How far a grass track is worn to the earth, 0 to 1 for each metre of it (#1646): where the ground is muddy (the brook's ford, the stream's) or steep enough that
  * wheels slip, easing off over the few metres either side, as they are still slipping and still wet.
  */
 function bareAlong(road: GroundRoad, ground: GroundLie): number[] {
@@ -1782,6 +1782,9 @@ function* paintGrassTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): G
     ctx.lineTo(bx, bz);
     ctx.stroke();
   };
+  /** How wide wheel line `wheel` is worn `s` m along, times what the farm dealt it. */
+  const wideAt = (s: number, wheel: number): number => 0.62 + 0.72 * wander(salt, 30 + wheel, s, 1.3) + 0.3 * bare(s);
+  const wide = 1.2;
   ctx.save();
   ctx.lineCap = 'round';
   // The grass first: laid over between the wheels and worn back beside them, neither one width nor one tone, then the tufts that have come back up through it.
@@ -1789,7 +1792,7 @@ function* paintGrassTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): G
   alongPath(c, path, step, edge + 1, (s, x, z, tx, tz, k) => {
     const random = itemRandom(S.trackGrass * 1000 + own, k);
     const here = rutsAt(plan.ruts, s);
-    // Six broad dabs from one side to the other, each side's reach coming and going, so what it crosses (a field's drilled rows) is covered and no edge of it is ruled.
+    // Six broad dabs from one side to the other, each side's reach coming and going, so no edge of it is ruled, then one over the middle.
     const reach = [0.72 + 0.34 * wander(salt, 1, s, 2.9), 0.72 + 0.34 * wander(salt, 2, s, 3.7)] as const;
     for (let i = 0; i < 6; i++) {
       const at = (i - 2.5) / 2.5 + (random() - 0.5) * 0.3;
@@ -1797,6 +1800,9 @@ function* paintGrassTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): G
       const tone = wander(salt, 5 + i, s, 1.7) * 2.6 + random() * 1.4;
       dab(x, z, tx, tz, here.centre + off, step * (0.5 + random() * 1.1), 0.34 + 0.34 * random(), i % 3 === 2 ? TRACK_GRASS.laid : TRACK_GRASS.trodden[Math.min(3, Math.floor(tone))], Math.abs(at) > 0.8 ? 0.35 + 0.3 * random() : 0.6 + 0.35 * random(), (random() - 0.5) * 0.7);
     }
+    // The six lie thinnest over the middle, where a field's tramline showed up through them as a ruled pale line. Its numbers are its own, so the rest are as they were.
+    const mid = itemRandom(S.trackMiddle * 1000 + own, k);
+    dab(x, z, tx, tz, here.centre + (mid() - 0.5) * 0.36, step * (1.1 + mid() * 0.9), 0.62 + 0.3 * mid(), TRACK_GRASS.trodden[Math.min(3, Math.floor(wander(salt, 4, s, 1.9) * 2.6 + mid() * 1.4))], 0.7 + 0.25 * mid(), (mid() - 0.5) * 0.6);
     if (!c.fine) return;
     for (let i = 0; i < 9; i++) {
       const off = i < 4 ? (random() - 0.5) * here.gap * 0.8 : (random() * 2 - 1) * edge * 0.95; // the thickest of it between the wheels, where nothing treads
@@ -1812,9 +1818,9 @@ function* paintGrassTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): G
   ctx.restore();
   yield;
   paintRuts(c, { path, line: plan.ruts }, {
-    rut: (s, wheel = 0) => TRACK_EARTH[Math.min(6, Math.floor(wander(salt, 20 + wheel, s, 2.6) * 4.6 + bare(s) * 3.4))], core: 'rgba(52,39,26,0.85)', quiet: plan.quiet, wide: 1.2,
+    rut: (s, wheel = 0) => TRACK_EARTH[Math.min(6, Math.floor(wander(salt, 20 + wheel, s, 2.6) * 4.6 + bare(s) * 3.4))], core: 'rgba(52,39,26,0.85)', quiet: plan.quiet, wide,
     worn: (s, wheel) => ({
-      wide: 0.62 + 0.72 * wander(salt, 30 + wheel, s, 1.3) + 0.3 * bare(s), deep: 0.55 + 0.6 * wander(salt, 40 + wheel, s, 3.1), least: wheel < 2 ? 0.85 * bare(s) : 0,
+      wide: wideAt(s, wheel), deep: 0.55 + 0.6 * wander(salt, 40 + wheel, s, 3.1), least: wheel < 2 ? 0.85 * bare(s) : 0,
     }),
   }, S.rutTrack * 1000 + own);
   if (!c.fine) return;
@@ -1828,7 +1834,7 @@ function* paintGrassTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): G
     if (f < 0.5) return;
     const random = itemRandom(S.trackEdge * 1000 + own, k);
     rutsAt(plan.ruts, s).wheels.forEach((w, i) => {
-      const half = (w.width * 1.2 * (0.62 + 0.72 * wander(salt, 30 + i, s, 1.3) + 0.3 * bare(s))) / 2;
+      const half = (w.width * wide * wideAt(s, i)) / 2;
       for (const side of [-1, 1]) {
         const [what, size, tone, turn] = [random(), random(), random(), (random() - 0.5) * 1.2];
         if (what < 0.5 - 0.35 * bare(s)) dab(x, z, tx, tz, w.off + side * half * (0.75 + 0.4 * tone), 0.08 + size * 0.22, 0.05 + size * 0.09, TRACK_GRASS.tufts[Math.floor(tone * 3.99)], 0.9 * f, turn);

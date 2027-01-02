@@ -5,7 +5,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createRandom } from '../src/core/random.ts';
-import { planTrack, drawTrack, paintContext } from '../src/world/groundTexture.ts';
+import { createGroundPlan, planTrack, drawTrack, paintContext } from '../src/world/groundTexture.ts';
 
 // The grass track's wear (#1646): wheel lines and the grass between them painted as ground worn by wheels, in short marks placed by where they are, never as a
 // stripe drawn the length of the track, and the same whichever tile of the ground paints them.
@@ -23,7 +23,7 @@ beforeAll(() => {
 });
 
 /** Every stroke and ellipse painted in `win` at 10 pixels a metre, as it lies on the ground in metres: { x, z, len, width, colour, alpha }. */
-function paint(win) {
+function paint(win, wear = plan) {
   const s = 10;
   const marks = [];
   const state = { fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1 };
@@ -49,7 +49,7 @@ function paint(win) {
     createRadialGradient: () => ({ addColorStop() {} }),
   };
   const ctx = new Proxy(state, { get: (t, k) => known[k] ?? t[k] ?? (() => {}), set: (t, k, v) => ((t[k] = v), true) });
-  drawTrack(paintContext(ctx, win, s), loop, plan);
+  drawTrack(paintContext(ctx, win, s), loop, wear);
   return marks;
 }
 const round = (x, z, r = 30) => ({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
@@ -87,8 +87,10 @@ describe('the grass track\'s wear (#1646)', () => {
     expect(widths.length).toBeGreaterThan(40);
     expect(Math.max(...widths)).toBeGreaterThan(Math.min(...widths) * 1.5);
     expect(new Set(marks.filter(earthy).map((m) => m.colour)).size).toBeGreaterThan(6); // dry and pale to damp and dark
-    const last = marks.findLastIndex((m) => earthy(m) && m.width > 0.25);
-    expect(marks.slice(0, last + 200).some((m, i) => i > 0 && !earthy(m) && m.width < 0.3)).toBe(true);
+    // Grass laid over the lines' edges, after the last of their earth: about one for every 22 cm of each edge at most, so well over a hundred in 60 m.
+    const last = marks.findLastIndex((m) => m.colour === 'rgba(52,39,26,0.85)'); // the lines' dark bottoms, laid with each stroke of them
+    const bites = marks.slice(last + 1).filter((m) => !earthy(m) && m.width < 0.3);
+    expect(bites.length).toBeGreaterThan(100);
   });
 
   it('tufts the grass between the lines and beside them in more than one tone, in patches', () => {
@@ -108,6 +110,40 @@ describe('the grass track\'s wear (#1646)', () => {
     expect(wet).toBeGreaterThan(0.6);
     expect(steep).toBeGreaterThan(0.5);
     expect(plain).toBeLessThan(0.3);
+  });
+
+  it('is painted wider and darker where it is barer', () => {
+    const p = net.pointAt('boundaryTrack', 1032);
+    const win = round(p.x, p.z);
+    const earth = (bare) => {
+      const wheels = paint(win, { ...plan, bare: plan.bare.map(() => bare) }).filter((m) => earthy(m) && m.width > 0.15);
+      const mean = (pick) => wheels.reduce((sum, m) => sum + pick(m), 0) / wheels.length;
+      return { wide: mean((m) => m.width), pale: mean((m) => rgb(m.colour)[0]) };
+    };
+    const [dry, worn] = [earth(0), earth(1)];
+    expect(worn.wide).toBeGreaterThan(dry.wide * 1.15);
+    expect(worn.pale).toBeLessThan(dry.pale - 15);
+  });
+
+  it('covers what it crosses as well in the middle as beside it, so no drilled row of the field shows up it as a line', () => {
+    const p = net.pointAt('boundaryTrack', 1032);
+    const marks = paint(round(p.x, p.z, 12));
+    /** The share of the ground that still shows through every mark `off` m from the middle line, down 16 m of it (the track runs straight down z there). */
+    const shows = (off) => {
+      let sum = 0;
+      for (let z = p.z - 8; z < p.z + 8; z += 0.1) {
+        sum += marks.reduce((t, m) => (Math.hypot(p.x + off - m.x, Math.max(0, Math.abs(z - m.z) - m.len / 2)) < m.width / 2 ? t * (1 - m.alpha * (rgb(m.colour)[3] ?? 1)) : t), 1);
+      }
+      return sum / 160;
+    };
+    for (let off = -0.4; off <= 0.4; off += 0.1) expect(shows(off), off.toFixed(1)).toBeLessThan(0.2);
+  });
+
+  it('wears the way to the moor gate no barer than it was: two faint ruts (#1648)', () => {
+    const { roads } = createGroundPlan({ track: new Track(LAYOUT.trackPoints), layout: LAYOUT, fields, ground: heights });
+    const bare = (id) => roads.find((r) => r.road.id === id).plan.bare;
+    expect(bare('boundaryTrack').length).toBeGreaterThan(3000);
+    expect(bare('moorWay')).toEqual([]);
   });
 
   it('draws no more of the plan\'s random numbers than it did', () => {
