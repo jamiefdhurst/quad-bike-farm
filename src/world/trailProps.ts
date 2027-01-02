@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances } from './tiledInstances.ts';
 import { matrixAt } from './hillProps.ts';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.ts';
-import { worldBox, canvasTexture } from './outbuildingProps.ts';
+import { worldBox, canvasTexture, frontOnly } from './outbuildingProps.ts';
 import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import { POST_BAND, MARKER, WAY_POST_HALF, faceYaw } from './woodPlaces.ts';
@@ -238,7 +238,7 @@ export function buildTrailSign(c: Omit<TrailContext, 'physics' | 'RAPIER'>, wood
   part(new THREE.BoxGeometry(w + 0.012, MARKER.band.h, d + 0.012), new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.7 }), 0, bandY, 0);
   part(new THREE.CircleGeometry(DISC_RADIUS, 16), new THREE.MeshStandardMaterial({ map: arrowTexture(), roughness: 0.6 }), 0, bandY, d / 2 + 0.006 + 0.004);
   const pl = MARKER.plate;
-  part(new THREE.BoxGeometry(pl.w, pl.h, 0.025), new THREE.MeshStandardMaterial({ map: platedTexture(random, pl.text, { plateW: pl.w, plateH: pl.h }), roughness: 0.85 }), 0, below + pl.y, d / 2 + 0.008);
+  part(frontOnly(new THREE.BoxGeometry(pl.w, pl.h, 0.025), 0.02, 0.5), new THREE.MeshStandardMaterial({ map: platedTexture(random, pl.text, { plateW: pl.w, plateH: pl.h }), roughness: 0.85 }), 0, below + pl.y, d / 2 + 0.008);
   // Moss on the north side, which is where the damp stays: flat patches half in the post.
   const moss = new THREE.MeshStandardMaterial({ color: 0x5a7a30, roughness: 1 });
   const nx = Math.sin(yaw);

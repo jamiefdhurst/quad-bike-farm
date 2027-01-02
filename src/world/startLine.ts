@@ -3,6 +3,7 @@ import { Parts, placement } from './parts.ts';
 import { context2d } from '../core/pageElement.ts';
 import { COURSE_SHEET, courseSignsMaterial, sleeveMaterial, tiledUVs, workshopMaterial, type SheetCell } from './kits/workshop.ts';
 import { paletteMaterial } from './kits/palette.ts';
+import { paintedBoard } from './kits/streetFurniture.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { addBolts } from './entranceKit.ts';
 import { climbMarker } from './climbCourse.ts';
@@ -321,14 +322,16 @@ function onCell<G extends THREE.BufferGeometry>(geo: G, [u0, v0, u1, v1]: SheetC
 /** Screws' round heads at `points`, facing +z, in the slalom pole's pale steel (zinc-plated, as screws for outdoor timber are). */
 const screwHeads = (parts: Parts, points: [number, number, number][]): void => addBolts(parts, poleMaterial, points, [0, 0, 1], 0.012, { washer: false, kind: 'dome' });
 
-/** A gate's plate screwed to its stake, in its own frame (x across, z towards the rider, y up from the ground), number `n` on its face. */
+/** A gate's plate screwed to its stake, in its own frame (x across, z towards the rider, y up from the ground), number `n` painted on its front only (#2253). */
 function gatePlate(n: number, sheet: THREE.Material): Parts {
   const S = COURSE_SIGNS;
   const parts = new Parts();
   parts.add(paletteMaterial('timber'), worldBox(S.stake, S.plateTop + 0.06 + S.sink, S.stake, STAKE_GRAIN[0], STAKE_GRAIN[1]), 0, (S.plateTop + 0.06 - S.sink) / 2, 0); // its top cut square over the plate
   const z = S.stake / 2 + 0.006 + 0.001; // the plate's back on the stake's face
   const y = S.plateTop - S.plate / 2;
-  parts.add(sheet, onCell(new THREE.BoxGeometry(S.plate, S.plate, 0.012), COURSE_SHEET.plate(n)), 0, y, z);
+  const { face, bare } = paintedBoard(S.plate, S.plate, 0.012, STAKE_GRAIN);
+  parts.add(sheet, onCell(face, COURSE_SHEET.plate(n)), 0, y, z);
+  parts.add(paletteMaterial('timber'), bare, 0, y, z);
   const c = S.plate / 2 - 0.035;
   const front = z + 0.006 - 0.001;
   screwHeads(parts, [[-c, y - c, front], [c, y - c, front], [-c, y + c, front], [c, y + c, front]]);
@@ -338,7 +341,7 @@ function gatePlate(n: number, sheet: THREE.Material): Parts {
 /** The timber's tile across and up a stake: narrow across, so a 5 cm face shows a few lines of grain rather than one stretched into ribs. */
 const STAKE_GRAIN = [0.12, 0.8] as const;
 
-/** The rules board screwed to its two stakes, in its own frame as a plate's. */
+/** The rules board screwed to its two stakes, in its own frame as a plate's, painted on its front only. */
 function rulesBoard(sheet: THREE.Material): Parts {
   const S = COURSE_SIGNS;
   const [w, h, bottom] = S.board;
@@ -346,7 +349,9 @@ function rulesBoard(sheet: THREE.Material): Parts {
   const top = bottom + h + 0.04;
   for (const x of [-S.boardStakes, S.boardStakes]) parts.add(paletteMaterial('timber'), worldBox(0.06, top + S.sink, 0.06, STAKE_GRAIN[0], STAKE_GRAIN[1]), x, (top - S.sink) / 2, 0);
   const z = 0.03 + 0.0125 + 0.001; // the board's back on the stakes' faces
-  parts.add(sheet, onCell(new THREE.BoxGeometry(w, h, 0.025), COURSE_SHEET.board), 0, bottom + h / 2, z);
+  const { face, bare } = paintedBoard(w, h, 0.025, STAKE_GRAIN);
+  parts.add(sheet, onCell(face, COURSE_SHEET.board), 0, bottom + h / 2, z);
+  parts.add(paletteMaterial('timber'), bare, 0, bottom + h / 2, z);
   screwHeads(parts, BOARD_SCREWS.map(([x, dy]) => [x, bottom + h / 2 + dy, z + 0.0125 - 0.001]));
   return parts;
 }

@@ -109,6 +109,13 @@ export function worldBox(w: number, h: number, d: number, tileU = 1, tileV = til
   return geo;
 }
 
+/** `box` (a BoxGeometry) with its picture on its +z face alone: every other face takes the one spot (`u`, `v`) of it, somewhere plain, so a sign isn't lettered on its back and edges too (#2253). */
+export function frontOnly<G extends THREE.BoxGeometry>(box: G, u: number, v: number): G {
+  const uv = box.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) if (i < 16 || i >= 20) uv.setXY(i, u, v);
+  return box;
+}
+
 const at = (geo: THREE.BufferGeometry, x: number, y: number, z: number, rotY = 0): THREE.BufferGeometry => {
   if (rotY) geo.rotateY(rotY);
   return geo.translate(x, y, z);
@@ -424,6 +431,7 @@ export const KIT: Kit = {
   name: 'Outbuilding props',
   about: 'The tin sheet and the world-scaled box the farm\'s outbuildings, sheds and the village are made from',
   helpers: {
+    frontOnly: 'keeps a box\'s picture to its front, for a sign that isn\'t to be lettered on its back and edges',
     paintPixels: 'Fills a canvas a pixel at a time, for a texture worked out rather than drawn',
     lumpyNoise: 'Smooth noise that meets itself over a tile\'s edges, for such a texture',
     buildOutbuildings: 'builds the farmstead\'s outbuildings whole from the game\'s build context (physics, the bales): the place, not a piece',
