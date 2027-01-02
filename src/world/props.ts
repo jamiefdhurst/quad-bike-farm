@@ -36,6 +36,7 @@ import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture, plainTarmacTexture, onRoad } from './kits/roads.ts';
 import { wearOf } from './roadWear.ts';
 import { Scatter } from './scatter.ts';
+import { oakSeason } from './fieldOaks.ts';
 import { layHedge, endGaps, postBoards, postLeaves, bypassPostFace, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
@@ -120,7 +121,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
     },
     streamFor,
     later: [],
-    scatter: new Scatter(), // the oaks and bushes every builder places, scattered once at the end (scatter.ts, #837)
+    scatter: new Scatter(oakSeason(ctx)), // the oaks and bushes every builder places, scattered once at the end (scatter.ts, #837)
     anchors: [], // every trunk the green's winch can hook (items/winchAnchor.ts): { x, y, z, r }
     fixedBox: (x, y, z, hx, hy, hz, rotY = 0) => {
       const q = new THREE.Quaternion().setFromAxisAngle(UP, rotY);
@@ -853,7 +854,8 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }: 
 
 // Trees ---------------------------------------------------------------------
 
-function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
+/** The farm's hedgerow oaks, each with a trunk you can't ride through (exported for tests/farmOaks.test.js, which holds them to where they stood). */
+export function buildTrees({ layout, heights, fields, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   const ctx = placementContext(layout, { fields, heights }); // the placement rules each oak is asked against (#1217)
   for (const { x, z, ox, oz, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.ts)
@@ -863,10 +865,7 @@ function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, 
     );
     anchors.push({ x, y: heights.heightAt(x, z), z, r: OAK_TRUNK * s });
   }
-  // Trees and hedges lean and rock in the wind (effects/windSway.ts; the metres are at the top in an ordinary wind, wind.ts).
-  swayMaterials(model(models, 'treeA').scene, 'tree', 8);
-  swayMaterials(model(models, 'treeB').scene, 'tree', 8);
-  scatter.oaks(models, mats);
+  scatter.oaks(mats);
 }
 
 /** Cheap low-poly tree clumps along the distant hedgerows for depth on the horizon. */

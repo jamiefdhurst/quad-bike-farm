@@ -31,7 +31,7 @@ const OWN_TREES = ['wood', 'pit', 'drive'];
 const isList = (v: unknown): v is unknown[] => Array.isArray(v);
 /** m: an oak's trunk radius at a scale of 1, as its collider. */
 export const OAK_TRUNK = 0.32;
-/** m in each oak model's own x and z at a scale of 1 (tree-oak-a.glb, tree-oak-b.glb): the middle of its trunk's lowest 2.5 m from its origin, so the trunk and not the origin stands on a hedge's line (#1448). */
+/** m in each of the two sorts of oak's own x and z at a scale of 1 (`FIELD_OAKS`' `foot`, kits/oak.ts): the middle of its trunk's lowest 2.5 m from its origin, so the trunk and not the origin stands on a hedge's line (#1448). */
 export const OAK_LEAN: ReadonlyArray<readonly [number, number]> = [[0.03, 0.16], [0.07, 0.13]];
 
 /** What the oaks read of the layout besides what the placement rules do: the Home Loop and the hill's own oaks. */
@@ -45,7 +45,7 @@ export type ClumpLayout = Parameters<typeof nearNeighbourYard>[0] & Parameters<t
 
 /**
  * The oaks `buildTrees` stands (props.ts) along the new farm's hedges (`fields.hedges`), each with a trunk collider, as `laneTrees` stands Back Lane's:
- * [{ x, z, v (which of the two models), s (scale), yaw }]. A spot is drawn for and then left out if it is by a gateway or an end of its line, by the
+ * [{ x, z, v (which of the two lists `dealOaks` deals into shapes), s (scale), yaw }]. A spot is drawn for and then left out if it is by a gateway or an end of its line, by the
  * farmstead, on the Home Loop, by one of the hill's oaks, or breaks a placement rule (farmPlacement.js: a track, water, a reserved place, a building),
  * so every draw is taken whatever is kept and one rule changing moves no other oak. `ctx` is `placementContext`'s.
  */
@@ -88,8 +88,8 @@ export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => n
 
 /**
  * The hedgerow trees near enough to be looked at, by species and shape (#1490): one set for the farm, stood by hedgeTrees.ts. The two oaks are the farm's
- * own models and the two ashes the nature kit's, each drawn out in proportion (`wide` across, `tall` up), so eight sorts of tree cost four models'
- * draws. `share` is how often each is dealt, `scale` its size (an oak model is 7 m high, an ash 15 m) and `trunk` its trunk's radius at a scale of 1.
+ * own, each dealt into two shapes by place (`dealOaks`), and the two ashes the nature kit's, all drawn out in proportion (`wide` across, `tall` up), so eight sorts of tree
+ * cost six models' draws. `share` is how often each is dealt, `scale` its size (an oak model is 7 m high, an ash 15 m) and `trunk` its trunk's radius at a scale of 1.
  */
 export const HEDGE_TREES: ReadonlyArray<{ name: string, model: 'oakA' | 'oakB' | 'ashA' | 'ashB', wide: number, tall: number, scale: readonly [number, number], trunk: number, share: number }> = [
   { name: 'a spreading oak', model: 'oakA', wide: 1.18, tall: 0.9, scale: [1.5, 1.9], trunk: OAK_TRUNK, share: 3 },

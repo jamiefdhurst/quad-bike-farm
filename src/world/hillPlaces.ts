@@ -17,7 +17,7 @@ export const HILL_OAK_TRUNK = 0.32;
 /**
  * The small wood on the hill's west flank (hillProps.ts `buildWood`), drawn from `random` in the order the builder draws: the oaks, dealt with a ragged
  * edge thinning towards the pasture, then the hedgerow oaks (the layout's `hedgeOaks` on the new farm, dealt on the first), then for each oak which
- * of the two models and its turn, then the hazel and holly under them, each with its height (m, before the bush model's own height divides it) and turn.
+ * of the two lists of oaks it is in and its turn, then the hazel and holly under them, each with its height (m, before the bush model's own height divides it) and turn.
  */
 export function hillWoodDeal(
   wood: Rect & { trees?: number, bushes?: number }, pasture: Rect, hedgeOaks: ReadonlyArray<readonly number[]> | null | undefined, random: Random,

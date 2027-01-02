@@ -273,7 +273,7 @@ function buildWood({ models, layout, heights, physics, RAPIER, random, anchors, 
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, HILL_OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
     anchors.push({ x, y: heights.heightAt(x, z), z, r: HILL_OAK_TRUNK * s });
   }
-  scatter.oaks(models, mats);
+  scatter.oaks(mats);
 
   // Hazel and holly under the oaks: the farm's bush, smaller.
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
@@ -529,7 +529,7 @@ export function buildPond(
   scene.add(drawDistance.add(placeInNumbers({ geometry: reeds, material }, matrices, { colors, name: 'reeds' }), 'roughDistance'));
 }
 
-/** Oaks round the pond with hazel under them: the farm's models, trunks you cannot ride through. */
+/** Oaks round the pond with hazel under them: the farm's own oaks, trunks you cannot ride through. */
 function buildMeadowTrees({ models, layout, heights, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
   const west = layout.hill.paddocks.west;
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
@@ -539,7 +539,7 @@ function buildMeadowTrees({ models, layout, heights, physics, RAPIER, random, an
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, HILL_OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
     anchors.push({ x, y: heights.heightAt(x, z), z, r: 0.32 * s });
   }
-  scatter.oaks(models, mats);
+  scatter.oaks(mats);
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
   const bushes: THREE.Matrix4[] = [];
   for (const [tx, tz] of west.trees) {

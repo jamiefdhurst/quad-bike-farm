@@ -1,5 +1,5 @@
 // The things in the wood through the north gate (world/woods.ts): oaks, ash, birch and a dead oak with hazel and holly between the trunks
-// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the oaks, the nature
+// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own oaks (fieldOaks.ts), the nature
 // kit's for the rest (#848); the logs are procedural.
 
 import * as THREE from 'three';
@@ -74,7 +74,7 @@ function buildTrees(c: BuildContext, woods: Wood): void {
   }
   // Dealt fresh each load, so the map (hud/farmMap.ts) reads them from here: every tree of the canopy, the first deal's oaks first.
   woods.oaks = [...trees.map(([x, z, s]) => ({ x, z, s })), ...(mix?.trees ?? []).map(({ x, z, s }) => ({ x, z, s }))];
-  c.scatter.oaks(models, mats); // with the farm's other oaks, the far oak beyond treeFullDistance (scatter.ts)
+  c.scatter.oaks(mats); // with the farm's other oaks, the far oak beyond treeFullDistance (scatter.ts)
   if (c.autumn) buildConkers(c, woods, trees, CONKERS_PER_TREE, random);
   // The bush spots draw their turn and size from the wood's stream as they always did, whatever grows there now.
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
@@ -138,7 +138,7 @@ function buildMix(c: BuildContext, mix: WoodsMixDeal, spots: Array<{ x: number, 
   scene.add(group);
 }
 
-/** The kinds the mix draws from the nature kit: its trees but the oaks (the farm's own models), and the hazel and holly at the bush spots. */
+/** The kinds the mix draws from the nature kit: its trees but the oaks (fieldOaks.ts), and the hazel and holly at the bush spots. */
 type LookKind = Exclude<MixKind, 'oak'> | 'hazel' | 'holly';
 
 /** How far apart along the wood's hedges the edge scrub stands, how far in from the hedge's line it stands, and how far it keeps from a gate. */

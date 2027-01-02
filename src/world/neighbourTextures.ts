@@ -93,10 +93,49 @@ export function barrelTexture(): Texture {
 const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 
 /**
+ * The farm's oaks' bark (#2463), a metre of trunk a tile that meets itself all round: greyish brown, cut by deep dark fissures into short, narrow, upright plates, their
+ * faces paler and a little green with lichen on some.
+ */
+function fieldOakBark(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgba(66, 59, 50);
+    ctx.fillRect(0, 0, w, h);
+    const columns = 19;
+    for (let c = 0; c < columns; c++) {
+      for (let y = random() * 20; y < h + 10;) {
+        const tall = 34 + random() * 78;
+        const wide = (w / columns) * (0.7 + random() * 0.55);
+        const x = ((c + 0.5) / columns) * w + (random() - 0.5) * 9;
+        const tone = 0.86 + random() * 0.24;
+        const lichen = random() < 0.2 ? 10 : 0;
+        const edge = Array.from({ length: 12 }, () => 0.55 + random() * 0.6);
+        for (const dx of [-w, 0, w]) for (const dy of [-h, 0]) for (const [grow, k] of [[1, 0.86], [0.7, 1], [0.34, 1.07]] as const) {
+          ctx.fillStyle = rgba(108 * tone * k, (100 + lichen) * tone * k, 87 * tone * k);
+          ctx.beginPath();
+          edge.forEach((e, i) => {
+            const a = (i / edge.length) * Math.PI * 2;
+            const [px, py] = [x + dx + Math.sin(a) * (wide / 2) * e * grow, y + dy + tall / 2 - Math.cos(a) * (tall / 2) * (0.85 + e * 0.15) * grow];
+            if (i) ctx.lineTo(px, py);
+            else ctx.moveTo(px, py);
+          });
+          ctx.fill();
+        }
+        y += tall * (0.8 + random() * 0.24);
+      }
+    }
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = random() < 0.5 ? rgba(190, 184, 166, 0.1 + random() * 0.1) : rgba(20, 16, 12, 0.1 + random() * 0.14);
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 2 + random() * 9);
+    }
+  });
+}
+
+/**
  * Bark by `kind`: 'oak' deep brown with wide furrows, 'elm' dead and bleached (grey wood, peeling, beetle galleries), 'ash' pale grey with diamond-crossing fissures, 'alder' dark
  * brown-grey and rough with lighter cracked plates, 'willow' deep grey ridges. One tile is a metre of trunk.
  */
-function treeBarkTexture(random: () => number, kind: string): Texture {
+function standingBarkTexture(random: () => number, kind: string): Texture {
+  if (kind === 'fieldOak') return fieldOakBark(random);
   const bases: Record<string, [number, number, number] | undefined> = { oak: [88, 72, 54], elm: [128, 120, 108], ash: [124, 122, 112], alder: [74, 62, 52], willow: [86, 78, 66] };
   const base = bases[kind] ?? [100, 90, 80];
   return canvasTexture(128, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -158,7 +197,7 @@ function treeBarkTexture(random: () => number, kind: string): Texture {
  * tile a metre of trunk, #815).
  */
 export function barkTexture(random: () => number, kind = 'log'): Texture {
-  if (kind !== 'log') return treeBarkTexture(random, kind);
+  if (kind !== 'log') return standingBarkTexture(random, kind);
   return timberTexture(random, 'bark');
 }
 

@@ -33,7 +33,7 @@ export function headlessContext() {
     random: seeded(1234),
     fixedBox: () => {},
     anchors: [],
-    scatter: new Scatter(), // the oaks and bushes the builders hand it are never scattered here: they are the farm's models, not the builders'
+    scatter: new Scatter(), // the oaks and bushes the builders hand it are never scattered here: they are the farm's own, `farmOaks` here, not the builders'
     gateParams: {},
     drawDistance: stub,
     physics: stub,
@@ -124,6 +124,7 @@ export async function buildWorldModels() {
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
   shared('crossingPosts', 'riverCobbles'); // the crossing's depth posts and the river's cobbles (#1676, #1679)
+  shared('farmOaks'); // the farm's oaks, near and from far off (#2463)
   shared('riverWillows'); // the river's willows, near and from far off (#564)
   const { buildRiverBars } = await import('../../src/world/riverBars.ts');
   add('world', 'riverBars', buildRiverBars, (b) => new THREE.Group().add(...b(c.heights.brook, (x, z) => c.heights.heightAt(x, z))));

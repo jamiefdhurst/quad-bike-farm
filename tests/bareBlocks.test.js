@@ -60,6 +60,7 @@ const NOT_MODELS = {
   'world/farVersion.ts: buildFarGlow': 'what is lit of a far version after dark (#1518): a window, a strip of light, drawn only from beyond the full one',
   'world/farVersion.ts: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
   'world/landmarkProps.ts: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
+  'world/props.ts: buildTrees': 'places the hedges\' oaks and hands them to the scatter; the oaks are the "farmOaks" piece (#2463)',
   'world/props.ts: buildProps': 'calls every world builder above in turn; each of them is built on its own',
   'items/dipView.ts: DipView': 'shows the dipstick, the rag, the tank\'s neck and the stick from dipModels.ts, which are built on their own',
   'workshop/partModels.ts: PartShelf': 'a store of the held parts at every reading, made with the bench (#1806); each is one of the part models built here already',

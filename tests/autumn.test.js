@@ -25,7 +25,7 @@ describe('the landmark trees in autumn and winter (#955, #954)', () => {
     for (const k of LEAF_KINDS) expect(colour(k), `${k} before`).toEqual([1, 1, 1]);
     applyAutumnTint({});
     for (const k of LEAF_KINDS) colour(k).forEach((v, i) => expect(v, k).toBeCloseTo(AUTUMN_TINTS[`${k}Leaves`][i], 5));
-    expect(AUTUMN_TINTS.oakLeaves).toEqual(AUTUMN_TINTS.treeA);
+    expect(AUTUMN_TINTS.oakLeaves).toEqual(AUTUMN_TINTS.fieldOak);
     const [ar, ag, ab] = colour('ash');
     expect(ar).toBeGreaterThan(ag);
     expect(ab).toBeLessThan(ag / 2); // yellow: red and green, little blue
