@@ -98,6 +98,8 @@ const BEFORE = {
   // #1723 laid stones, gravel and two ruts through the brook's ford and #1686 built its cowpats again in three ages: the hill's drawn re-recorded, here and in the tests below, its
   // colliders main's, and with those left out every other mesh is main's with its cowpats left out (the last test).
   // #1686 then slumped the fresh cowpat and dried the old one to a crust: the hill's drawn re-recorded again, here and in the tests below, for the cowpats and nothing else.
+  // #2210 grew its bracken as beds of fronds: the hill's drawn re-recorded, here and in the tests below, for the bracken's shape and nothing else. Its colliders are main's, every
+  // patch stands where its old plant did (brackenBeds.test.js), and with the bracken left out everything drawn is main's (the last test).
   buildHill: { colliders: 547, colliderHash: 'affb3912', drawnHash: '9c093f7e' },
   // The wood's ashes, birches, hazels, hollies and dead oaks had their trunks' stretches run on into each other, so their bark has no line round it: the wood's drawn re-recorded, here and in the
   // test below, its colliders main's, and with those trees left out every other mesh is main's (the last test).
@@ -188,5 +190,9 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
 
   it("buildFieldLandmarks: draws everything else as it was before Far Field's pond was settled in its bank (#1686)", () => {
     expect(built('buildFieldLandmarks', undefined, ['farPond', 'pondWater'])).toEqual({ colliders: 19, colliderHash: 'ae919ec7', drawnHash: 'b8135f1d' });
+  });
+
+  it('buildHill: draws everything but the bracken as it was before its beds were grown (#2210)', () => {
+    expect(built('buildHill', undefined, 'bracken')).toEqual({ colliders: 547, colliderHash: 'affb3912', drawnHash: '49ad2cc8' });
   });
 });

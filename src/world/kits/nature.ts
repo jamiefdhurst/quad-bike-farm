@@ -1559,7 +1559,7 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
   return geo;
 }
 
-/** The bracken's page in pixels (#2210): a row of living fronds and under it a row of the same gone over, three of each, with the stalks below them in the fourth column. `vMapUv.y` half a page down is the same card dead. */
+/** The bracken's page in pixels (#2210): a row of living fronds and under it a row of the same gone over, two whole ones and a spray of small ones, with the stalks below them in the fourth column. `vMapUv.y` half a page down is the same card dead. */
 const BRACKEN_PAGE = { w: 2048, h: 1024, cell: 512, gutter: 6 } as const;
 /** As the heather's, a texel is not a colour but what it is: how light, how much of it is stalk or rib, and how soon it turns (1 is litter, brown all year). */
 const brackenInk = (light: number, rib = 0, turns = 0.5): string => lingInk(light, rib, turns);
@@ -1608,7 +1608,7 @@ function paintPinna(g: CanvasRenderingContext2D, rnd: Random, x: number, y: numb
 }
 
 /** A whole living frond standing up its cell from its foot: a broad triangle, its lowest pair of branches the longest. */
-function paintFrond(g: CanvasRenderingContext2D, rnd: Random, W: number): void {
+function paintFrond(g: CanvasRenderingContext2D, rnd: Random, W: number, light = 1): void {
   const tall = W * 0.95;
   const sway = (rnd() - 0.5) * 16;
   const pairs = 13 + Math.floor(rnd() * 3);
@@ -1620,13 +1620,13 @@ function paintFrond(g: CanvasRenderingContext2D, rnd: Random, W: number): void {
     const [x, y] = spine(t);
     for (const side of [1, -1]) {
       const up = 0.16 + 0.6 * t + (rnd() - 0.5) * 0.12;
-      paintPinna(g, rnd, x, y + (rnd() - 0.5) * 5, side > 0 ? up : Math.PI - up, (W / 2 - 14) * (1 - t) ** 0.9 * (0.9 + rnd() * 0.1) + 5, room, 0.78 + 0.18 * t + rnd() * 0.08);
+      paintPinna(g, rnd, x, y + (rnd() - 0.5) * 5, side > 0 ? up : Math.PI - up, (W / 2 - 14) * (1 - t) ** 0.9 * (0.9 + rnd() * 0.1) + 5, room, light * (0.78 + 0.18 * t + rnd() * 0.08));
     }
   }
-  g.strokeStyle = brackenInk(0.95, 1, 0.4);
+  g.strokeStyle = brackenInk(light * 0.84, 0.35, 0.4);
   g.lineCap = 'round';
   for (let t = 0; t < 0.97; t += 0.06) {
-    g.lineWidth = 5 * (1 - t) + 1;
+    g.lineWidth = 3 * (1 - t) ** 0.7 + 0.5;
     g.beginPath();
     g.moveTo(...spine(t));
     g.lineTo(...spine(t + 0.06));
@@ -1650,28 +1650,23 @@ function paintDeadFrond(g: CanvasRenderingContext2D, rnd: Random, x0: number, y0
       const lit = light * (0.7 + rnd() * 0.45);
       for (let d = 0; d < reach; d += 7) {
         const [qx, qy] = [px + Math.cos(b) * 7, py + Math.sin(b) * 7];
-        const little = (12 * (1 - d / reach) + 4) * (0.8 + rnd() * 0.4);
-        for (const s of [1, -1]) { // the leaflets, rolled into thin hooks
-          const c = b + s * (0.95 + rnd() * 0.5);
-          g.strokeStyle = brackenInk(lit * (0.6 + rnd() * 0.5), 0, 0.3 + rnd() * 0.7);
-          g.lineWidth = 3.2 + rnd() * 2;
-          g.beginPath();
-          g.moveTo(px, py);
-          g.quadraticCurveTo(px + Math.cos(c) * little * 0.8, py + Math.sin(c) * little * 0.8, px + Math.cos(c - s * 0.7) * little * 1.15, py + Math.sin(c - s * 0.7) * little * 1.15);
-          g.stroke();
+        const little = (15 * (1 - d / reach) + 5) * (0.75 + rnd() * 0.5);
+        for (const s of [1, -1]) { // the leaflets, rolled narrow and hanging any way
+          if (rnd() < 0.12) continue;
+          paintLeaflet(g, px, py, b + s * (0.7 + rnd() * 0.9), little, 5 + rnd() * 2.5, lit * (0.55 + rnd() * 0.6), 0.3 + rnd() * 0.5);
         }
         [px, py] = [qx, qy];
         b += curl * 0.35 + (rnd() - 0.5) * 0.12;
       }
     }
-    g.strokeStyle = brackenInk(light * 1.05, 1, 0.9);
-    g.lineWidth = 4.5 * (1 - t) + 1.2;
+    g.strokeStyle = brackenInk(light * 0.9, 0.6, 0.9);
+    g.lineWidth = 3.2 * (1 - t) + 1.2;
     g.beginPath();
     g.moveTo(x, y);
     g.lineTo(nx, ny);
     g.stroke();
     [x, y] = [nx, ny];
-    a += (rnd() - 0.5) * 0.22;
+    a += (rnd() - 0.5) * 0.34;
   }
 }
 
@@ -1701,11 +1696,24 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
   g.clearRect(0, 0, w, h);
   g.lineCap = 'round';
   for (let k = 0; k < 3; k++) {
-    inside(k, 0, () => paintFrond(g, rnd, W));
+    if (k < 2) inside(k, 0, () => paintFrond(g, rnd, W));
+    else {
+      inside(k, 0, () => { // a spray of smaller ones side by side, each behind the next and at its own length
+        for (const [x, tilt, size, light] of [[0.3, 0.24, 0.6, 0.55], [0.7, -0.22, 0.64, 0.6], [0.5, 0.03, 0.66, 0.72], [0.24, 0.42, 0.52, 0.86], [0.76, -0.42, 0.5, 0.9], [0.48, -0.06, 0.52, 1]]) {
+          g.save();
+          g.translate(W * x, 4);
+          g.rotate(tilt);
+          g.scale(size, size * 1.35);
+          g.translate(-W / 2, 0);
+          paintFrond(g, rnd, W, light);
+          g.restore();
+        }
+      });
+    }
     inside(k, 1, () => { // three together, the ones behind in the shade, with a bent stalk or two: a piece of the mat
       paintDeadFrond(g, rnd, W * 0.2, 60, 0.95, W * 0.72, 0.42);
       paintDeadFrond(g, rnd, W * 0.82, 50, 2.1, W * 0.72, 0.55);
-      for (let i = 0; i < 3; i++) paintStalk(g, rnd() * W, 20 + rnd() * 90, 0.3 + rnd() * 2.5, 200 + rnd() * 200, (rnd() - 0.5) * 90, 4 + rnd() * 3, 0.55 + rnd() * 0.5, 0.9);
+      for (let i = 0; i < 2; i++) paintStalk(g, rnd() * W, 20 + rnd() * 90, 0.3 + rnd() * 2.5, 120 + rnd() * 160, (rnd() - 0.5) * 130, 3 + rnd() * 2, 0.5 + rnd() * 0.35, 0.9);
       paintDeadFrond(g, rnd, W * 0.5, 14, 1.57 + (rnd() - 0.5) * 0.2, W * 0.9, 0.92);
     });
   }
@@ -1713,9 +1721,12 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
     for (let i = 0; i < n; i++) paintDeadFrond(g, rnd, rnd() * W, 10 + top * rnd() ** 1.6, rnd() * TAU, 70 + rnd() * 70, light * (0.5 + rnd() * 0.5));
   };
   inside(3, 0, () => { // below the fronds: the shade, the stalks going down into it, and last year's litter round their feet
-    for (let i = 0; i < 26; i++) paintPinna(g, rnd, rnd() * W, W * (0.35 + rnd() * 0.6), rnd() * TAU, 70 + rnd() * 90, 34, 0.2 + rnd() * 0.22);
-    for (let i = 0; i < 11; i++) paintStalk(g, W * ((i + rnd()) / 11), 0, 1.57 + (rnd() - 0.5) * 0.5, W * (0.75 + rnd() * 0.3), (rnd() - 0.5) * 60, 5 + rnd() * 4, 0.45 + rnd() * 0.4, 0.35);
-    litter(13, W * 0.2, 0.42);
+    for (let i = 0; i < 30; i++) { // thick at the top of it and thinning to nothing at its sides and foot, so no card's edge shows
+      const out = (rnd() + rnd() - 1) * 0.86;
+      paintPinna(g, rnd, W * (0.5 + out / 2), W * (0.3 + 0.3 * Math.abs(out) + (0.62 - 0.3 * Math.abs(out)) * rnd()), rnd() * TAU, 60 + rnd() * 70, 34, 0.36 + rnd() * 0.3);
+    }
+    for (let i = 0; i < 9; i++) paintStalk(g, W * (0.06 + (0.88 * (i + rnd())) / 9), 4 + rnd() * 14, 1.57 + (rnd() - 0.5) * 0.45, W * (0.7 + rnd() * 0.25), (rnd() - 0.5) * 60, 4 + rnd() * 3.5, 0.5 + rnd() * 0.4, 0.35);
+    for (let i = 0; i < 9; i++) paintDeadFrond(g, rnd, W * (0.16 + rnd() * 0.68), 16 + rnd() * 50, rnd() * TAU, 50 + rnd() * 70, 0.3 + rnd() * 0.25);
   });
   inside(3, 1, () => { // and the same fallen: stalks bent over and broken through the litter
     litter(46, W * 0.85, 0.75);
@@ -1802,17 +1813,17 @@ export function brackenMaterial(reach?: { readonly value: number }): BrackenMate
   vec3 frondIs = frond.rgb / max(frond.a, 0.01); // light, rib, how soon it turns
   vec2 frondTexel = vMapUv * vec2(textureSize(map, 0));
   float frondMip = max(0.0, 0.5 * log2(max(dot(dFdx(frondTexel), dFdx(frondTexel)), dot(dFdy(frondTexel), dFdy(frondTexel)))));
-  vec3 frondLive = mix(diffuseColor.rgb, vec3(0.15, 0.31, 0.05), uBracken.z) * mix(vec3(0.82, 0.94, 0.8), vec3(1.22, 1.08, 0.9), vFrond.x);
-  vec3 frondDead = mix(vec3(0.26, 0.135, 0.05), diffuseColor.rgb, uBracken.z) * mix(vec3(0.8, 0.74, 0.72), vec3(1.25, 1.22, 1.15), fract(vFrond.x * 7.3));
+  vec3 frondLive = mix(diffuseColor.rgb, vec3(0.15, 0.31, 0.05), uBracken.z) * mix(vec3(0.72, 0.8, 0.78), vec3(1.2, 1.02, 0.95), vFrond.x);
+  vec3 frondDead = mix(vec3(0.26, 0.135, 0.05), diffuseColor.rgb, uBracken.z) * mix(vec3(0.74, 0.56, 0.5), vec3(1.12, 0.98, 0.9), fract(vFrond.x * 7.3));
   float frondGone = max(clamp(uBracken.z * 2.3 - 1.5 * fract(vFrond.x * 3.7) + frondIs.b - 0.75, 0.0, 1.0) * step(0.001, uBracken.z), max(vFrond.y, smoothstep(0.85, 0.95, frondIs.b)));
   vec3 frondCol = mix(mix(frondLive, vec3(0.5, 0.33, 0.045), smoothstep(0.0, 0.5, frondGone)), frondDead, smoothstep(0.45, 1.0, frondGone));
-  frondCol = mix(frondCol, frondCol * vec3(1.3, 1.12, 0.9) + 0.02, frondIs.g);
+  frondCol = mix(frondCol, frondCol * vec3(1.3, 1.12, 0.9), frondIs.g);
   diffuseColor = vec4(frondCol * frondIs.r * 1.25, frond.a * (1.0 + frondMip * 0.25)); // what the smaller mipmaps thin out, put back
 #endif`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.r;');
   };
   mat.customProgramCacheKey = (): string => 'bracken';
-  snowPlant(fadesEdgeOn(mat));
+  snowPlant(fadesEdgeOn(mat), 2.6);
   brackenShared = Object.assign(mat, { userData: { ...mat.userData, stand, reach: far } });
   return brackenShared;
 }
@@ -1824,15 +1835,15 @@ export const onSlope = (light: number, heightAt: (x: number, z: number) => numbe
 export const OLD_BRACKEN_DRAWS = 12;
 
 /** How tall a patch of bracken stands at midsummer and how deep its mat lies in winter, m, before its instance scales it. */
-export const BRACKEN_TOP = { standing: 0.95, fallen: 0.3 } as const;
+export const BRACKEN_TOP = { standing: 0.95, fallen: 0.32 } as const;
 
 /**
- * A patch of a bracken bed (#2210), not one plant: seventeen fronds, each a broad triangle on a card of its own held out near flat and arching over at the tip, the ones at the rim lower
- * and leaning out to the ground, over six cards of stalks standing in the shade. At most 64 triangles, as the plant it takes the place of was. `fallen` is where each corner lies when
- * the bed has gone down, and in its fourth number when that frond goes (0 first to 1 last). About 3.5 m across, so neighbouring patches run into one bed.
+ * A patch of a bracken bed (#2210), not one plant: twelve whole fronds, each a broad triangle on a card of its own held out near flat and arching over at the tip, over three
+ * cards of stalks standing in the shade, and sprays of smaller ones: nine lapping round the rim, leaning out and down to the ground, and two in the middle. At most 64 triangles, as the plant it takes the place of was. `fallen` is where each corner lies when
+ * the bed has gone down, and in its fourth number when that frond goes (0 first to 1 last). About 4 m across, so neighbouring patches run into one bed.
  */
 export function brackenModel(random: Random): THREE.BufferGeometry {
-  const [FRONDS, RIM, UNDER] = [17, 7, 6];
+  const [FRONDS, RIM, FILL, UNDER] = [12, 9, 2, 3];
   const { w, h, cell: W, gutter } = BRACKEN_PAGE;
   const pos: number[] = [];
   const down: number[] = [];
@@ -1850,13 +1861,16 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
     return [[foot.clone().sub(side), 0, 0], [foot.clone().add(side), 1, 0], [mid.clone().addScaledVector(side, 0.64), 0.82, 0.52], [mid.clone().addScaledVector(side, -0.64), 0.18, 0.52], [tip, 0.5, 1]];
   };
   const put = (col: number, stood: Corner[], lies: Corner[], tris: readonly (readonly number[])[], goes: number, shade: (y: number) => number): void => {
+    const lit = stood.map(() => new THREE.Vector3(0, 0.55, 0)); // its own face, leaned up and smoothed over the bend: each catches the light its own way and none goes black
     for (const tri of tris) {
       const [a, b, c] = tri.map((i) => stood[i][0]);
       const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-      if (n.y < 0) n.negate();
-      n.add(new THREE.Vector3(0, 0.55, 0)).normalize(); // its own face, leaned up: each catches the light its own way and none goes black
+      for (const i of tri) lit[i].addScaledVector(n, n.y < 0 ? -1 : 1);
+    }
+    for (const tri of tris) {
       for (const i of tri) {
         const [at, u, v] = stood[i];
+        const n = lit[i].clone().normalize();
         pos.push(at.x, at.y, at.z);
         down.push(lies[i][0].x, lies[i][0].y, lies[i][0].z, goes);
         uv.push(...spot(col, u, v));
@@ -1867,29 +1881,43 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
     }
   };
   const turn = random() * TAU;
+  const flat = (foot: THREE.Vector3, half: THREE.Vector3, up: THREE.Vector3): Corner[] => [[foot.clone().sub(half), 0, 0], [foot.clone().add(half), 1, 0], [foot.clone().add(half).add(up), 1, 1], [foot.clone().sub(half).add(up), 0, 1]];
+  const QUAD = [[0, 1, 2], [0, 2, 3]] as const;
+  const upright = (y: number): number => 0.34 + 0.7 * Math.min(1, Math.max(0, y) / 0.85); // in the shade low down
   for (let i = 0; i < UNDER; i++) {
     const way = turn + ((i + random() * 0.5) / UNDER) * TAU;
-    const out = i % 2 ? 0.75 + random() * 0.25 : 0.25 + random() * 0.2;
-    const face = way + (i % 2 ? Math.PI / 2 : 0) + (random() - 0.5) * 0.8; // those further out stand across the edge, the rest run out to it
-    const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.62);
-    const foot = new THREE.Vector3(Math.cos(way) * out, -0.03, Math.sin(way) * out);
+    const foot = new THREE.Vector3(Math.cos(way) * 0.45, -0.03, Math.sin(way) * 0.45);
+    const half = new THREE.Vector3(-Math.sin(way + 0.5), 0, Math.cos(way + 0.5)).multiplyScalar(0.6);
     const fall = random() * TAU;
-    const card = (up: THREE.Vector3): Corner[] => [[foot.clone().sub(half), 0, 0], [foot.clone().add(half), 1, 0], [foot.clone().add(half).add(up), 1, 1], [foot.clone().sub(half).add(up), 0, 1]];
-    put(3, card(new THREE.Vector3((random() - 0.5) * 0.2, 0.62, (random() - 0.5) * 0.2)), card(new THREE.Vector3(Math.cos(fall) * 0.5, 0.25, Math.sin(fall) * 0.5)), [[0, 1, 2], [0, 2, 3]], random(), (y) => (y > 0.3 ? 0.62 : 0.4));
+    put(3, flat(foot, half, new THREE.Vector3((random() - 0.5) * 0.2, 0.6, (random() - 0.5) * 0.2)), flat(foot, half, new THREE.Vector3(Math.cos(fall) * 0.7, 0.16, Math.sin(fall) * 0.7)), QUAD, random(), (y) => (y > 0.3 ? 0.8 : 0.55));
+  }
+  for (let i = 0; i < RIM + FILL; i++) { // sprays: round the rim their feet are up under the canopy and their tips down on the ground
+    const rim = i < RIM;
+    const way = turn + ((i + random() * 0.4) / RIM) * TAU;
+    const faces = rim ? way + (random() - 0.5) * 0.5 : random() * TAU;
+    const [out, side] = [new THREE.Vector3(Math.cos(faces), 0, Math.sin(faces)), new THREE.Vector3(-Math.sin(faces), (random() - 0.5) * 0.35, Math.cos(faces))];
+    const foot = new THREE.Vector3(Math.cos(way), 0, Math.sin(way)).multiplyScalar(rim ? 0.95 + random() * 0.15 : 0.3);
+    const high = rim ? 0.4 + random() * 0.18 : 0.4;
+    const half = side.clone().multiplyScalar(rim ? 0.58 + random() * 0.12 : 0.6);
+    const run = rim ? 0.72 + random() * 0.25 : 0.9;
+    const stood = flat(foot.clone().addScaledVector(out, rim ? 0 : -0.5).setY(high), half, out.clone().multiplyScalar(run).setY(rim ? -high - 0.02 + random() * 0.1 : 0.25));
+    const hump = 0.16 + random() * 0.14;
+    const lies = flat(foot.clone().addScaledVector(out, rim ? -0.05 : -0.5).setY(hump), half.clone().setY(half.y * 0.5), out.clone().multiplyScalar(run * 0.95).setY(rim ? -hump - 0.02 : (random() - 0.5) * 0.2));
+    put(2, stood, lies, QUAD, random(), upright);
   }
   for (let i = 0; i < FRONDS; i++) {
-    const rim = i < RIM;
-    const k = rim ? (i + random() * 0.6) / RIM : (i - RIM + 0.5) / (FRONDS - RIM);
-    const way = rim ? turn + k * TAU : i * 2.39996 + turn;
-    const out = rim ? 0.85 + random() * 0.25 : 0.95 * Math.sqrt(k);
-    const len = 0.95 + random() * 0.3;
-    const faces = rim ? way + (random() - 0.5) * 1.1 : random() * TAU;
+    const way = i * 2.39996 + turn;
+    const out = 1.15 * Math.sqrt((i + 0.5) / FRONDS);
+    const len = 0.68 + 0.5 * ((i * 0.618 + 0.3) % 1);
+    const faces = i % 3 ? way + (random() - 0.5) * 2 : random() * TAU;
     const at = new THREE.Vector3(Math.cos(way) * out, 0, Math.sin(way) * out);
-    const back = new THREE.Vector3(Math.cos(faces), 0, Math.sin(faces)).multiplyScalar(-len * (rim ? 0.2 : 0.45)); // over its foot, not all to one side of it
-    const stood = frond(at.clone().add(back).setY(rim ? 0.34 + random() * 0.2 : 0.42 + random() * 0.24), faces, len, rim ? 0.1 + random() * 0.35 : 0.25 + random() * 0.5, rim ? -0.5 - random() * 0.5 : -0.15 - random() * 0.5, (random() - 0.5) * 0.9);
+    const back = new THREE.Vector3(Math.cos(faces), 0, Math.sin(faces)).multiplyScalar(-len * 0.45); // over its foot, not all to one side of it
+    const up = 0.08 + random() * 0.5;
+    const stood = frond(at.clone().add(back).setY(0.4 + 0.34 * ((i * 0.382) % 1)), faces, len, up, up - 0.3 - random() * 0.35, (random() - 0.5) * 1.1);
     const lay = faces + (random() - 0.5) * 1.4;
-    const lies = frond(at.clone().add(back).setY(0.03 + random() * 0.15), lay, len * 0.95, (random() - 0.25) * 0.5, -random() * 0.5, (random() - 0.5) * 0.7);
-    put(i % 3, stood, lies, [[0, 1, 2], [0, 2, 3], [3, 2, 4]], random(), (y) => 0.42 + 0.62 * Math.min(1, Math.max(0, y) / 0.85));
+    const arch = 0.1 + random() * 0.45; // humped over what is under it, its foot and its tip down
+    const lies = frond(at.clone().add(back).setY(0.05 + random() * 0.13), lay, len * 0.95, arch, -arch - random() * 0.3, (random() - 0.5) * 0.8);
+    put(i % 2, stood, lies, [[0, 1, 2], [0, 2, 3], [3, 2, 4]], random(), upright);
   }
   const level = (list: number[], size: number, top: number, least: number): void => { // the highest at `top`, and none down in the ground
     let most = 0;
@@ -4180,6 +4208,10 @@ export const KIT: Kit = {
     patTorn: 'whether a cowpat is torn away at a point of its rim, where its picture is cut out',
     patMaterial: 'the one material of every cowpat on the farm, its picture with it; cowpatModel is the piece',
     lingBends: 'packs how the ground bends under a clump of heather into its instance\'s colour, for heatherMaterial',
+    brackenHeight: 'how high up a patch of bracken stands for the size it was dealt, as its material has it',
+    brackenDown: 'how far down into the mat a frond of bracken has come, as its material has it',
+    dressBracken: 'colours and stands every bed of bracken for a day, as brackenStands has it',
+    onSlope: 'packs the slope under a patch of bracken into its instance\'s colour, for brackenMaterial',
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
     addCard: 'adds one leaf card to a buffer, for a tree of another kit that grows its own way (the willow)',
     cardGeometry: 'the cards of such a buffer as a geometry',

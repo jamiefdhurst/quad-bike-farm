@@ -553,7 +553,7 @@ function scatterPlants(
 
 /**
  * The Moor's things. `c` is the props context (props.ts). Returns { group, hedgeSwap, setDate(date), grids, parts } or null on a farm with no moor.
- * `setDate` colours the plants for the farm's date (moorCover.js): purple heather in August and September, rust bracken in the autumn, white cotton grass in June.
+ * `setDate` colours the plants for the farm's date (moorCover.js): purple heather in August and September, bracken standing green in summer and down in a brown mat in winter (the hill's too), white cotton grass in June.
  */
 export function buildMoorProps(c: BuildContext): {
   group: THREE.Group, hedgeSwap: HedgeSwap, setDate(date: MonthDay): void, tintGround(patch: MoorPatch): void, describe(): string, readonly month: number, grids: MoorGridPlace[], plants: MoorPlants,
