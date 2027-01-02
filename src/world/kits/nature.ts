@@ -1453,6 +1453,11 @@ export function heatherMaterial(): HeatherMaterial {
   vec3 lingIs = ling.rgb / max(ling.a, 0.01); // light, flower, wood
   vec2 lingTexel = vMapUv * vec2(textureSize(map, 0));
   float lingMip = max(0.0, 0.5 * log2(max(dot(dFdx(lingTexel), dFdx(lingTexel)), dot(dFdy(lingTexel), dFdy(lingTexel)))));
+  vec3 lingUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  vec3 lingFace = cross(dFdx(vViewPosition), dFdy(vViewPosition));
+  vec3 lingAlong = vViewPosition - lingUp * dot(vViewPosition, lingUp); // as seen level, so looking down on a clump thins nothing
+  float lingTurned = abs(dot(lingFace, lingAlong)) / max(length(lingFace) * length(lingAlong), 1e-20);
+  ling.a *= smoothstep(0.2, 0.36, lingTurned + 0.12 * sin(vMapUv.x * 97.0) * sin(vMapUv.y * 53.0)); // a card turned nearly along your view is a thin stretched strip: it goes, and the ones across it stand for it
   float lingOld = clamp((1.0 - vColor.b) * 2.6, 0.0, 1.0);
   vec3 lingCol = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.94, 0.78, 0.7), lingOld);
   float lingGone = 1.0 - smoothstep(-0.05, 0.05, uLingTops.b - uLingTops.g); // out of flower no two clumps match: brown, olive and a grey green, and some with few dead flowers
@@ -1476,12 +1481,13 @@ export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1
 
 /**
  * A clump of ling (#2210): a few bare branches running out low from its root, sprigs standing on them, each a little bush fanning up from its own foot, and round them the rim, low
- * billows as wide at the ground as over it, lying back a little against the clump, ragged and dark at the foot, so its edge comes down to the ground all the way round.
+ * billows as wide at the ground as over it, lying back a little against the clump, ragged and dark at the foot, so its edge comes down to the ground all the way
+ * round, with a few more running out to it, as a rim seen along itself is nothing.
  * At most 80 triangles, lit from above: the branches' cards first (`userData.stems` of them), then the sprigs, then the rim (`userData.rim`). About 3 m across and knee high before its
  * instance scales it.
  */
 export function heatherModel(random: Random, { height, reach, bare }: HeatherShape = HEATHER_SHAPES[1]): THREE.BufferGeometry {
-  const [STEMS, SPRIGS, RIM] = [5, 22, 13];
+  const [STEMS, SPRIGS, SPOKES, RIM] = [5, 20, 5, 10];
   const pos: number[] = [];
   const uv: number[] = [];
   const colors: number[] = [];
@@ -1524,17 +1530,22 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
     const light = 0.82 + random() * 0.32;
     card(foot.clone().sub(half), foot.clone().add(half), up, [Math.floor(random() * S.n) * W, S.from, S.h], random() < 0.5, [light * 0.62, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
   }
-  for (let i = 0; i < RIM; i++) {
-    const way = turn + ((i + (random() - 0.5) * 0.7) / RIM) * TAU;
-    const out = reach * (0.75 + (random() - 0.5) * 0.1) * edge(way); // close up against the sprigs, none of them standing off alone
-    const foot = new THREE.Vector3(Math.cos(way) * out, -0.025, Math.sin(way) * out);
-    const face = way + Math.PI / 2 + (random() - 0.5) * 0.5;
-    const size = 0.8 + random() * 0.35;
+  /** One of the billows, its foot's middle at `foot` and lying along `face`. */
+  const billow = (i: number, foot: THREE.Vector3, face: number, lean: THREE.Vector3, size: number): void => {
     const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.46 * size);
-    const back = 0.06 + random() * 0.22;
-    const up = new THREE.Vector3(-Math.cos(way) * Math.sin(back), Math.cos(back), -Math.sin(way) * Math.sin(back)).multiplyScalar(height * size + 0.025);
     const light = 0.72 + random() * 0.3;
-    card(foot.clone().sub(half), foot.clone().add(half), up, [(i % R.n) * W, R.from, R.h], random() < 0.5, [light * 0.85, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
+    card(foot.clone().sub(half), foot.clone().add(half), lean.multiplyScalar(height * size + 0.025), [(i % R.n) * W, R.from, R.h], random() < 0.5, [light * 0.85, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
+  };
+  for (let i = 0; i < SPOKES; i++) { // running out to the edge, which is all there is to see of it where you look along the rim
+    const way = turn + ((i + 0.5 + (random() - 0.5) * 0.4) / SPOKES) * TAU;
+    const out = reach * 0.68 * edge(way);
+    billow(i, new THREE.Vector3(Math.cos(way) * out, -0.025, Math.sin(way) * out), way + (random() - 0.5) * 0.3, new THREE.Vector3(0, 1, 0), 0.9 + random() * 0.3);
+  }
+  for (let i = 0; i < RIM; i++) {
+    const way = turn + ((i + (random() - 0.5) * 0.4) / RIM) * TAU;
+    const out = reach * (0.75 + (random() - 0.5) * 0.1) * edge(way); // close up against the sprigs, none of them standing off alone
+    const back = 0.06 + random() * 0.22;
+    billow(i, new THREE.Vector3(Math.cos(way) * out, -0.025, Math.sin(way) * out), way + Math.PI / 2 + (random() - 0.5) * 0.5, new THREE.Vector3(-Math.cos(way) * Math.sin(back), Math.cos(back), -Math.sin(way) * Math.sin(back)), 0.85 + random() * 0.35);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

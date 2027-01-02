@@ -744,8 +744,10 @@ export function addDetailLayer(
               top += grown;
             }
             float kind = texture2D(detailMap, vWorldXZ.yx * 0.013 + 0.3).r; // which clumps are greener, as heatherMaterial has them
-            vec3 standCol = mix(moorLeaf * 0.5, moorColour * vec3(0.46, 0.47, 0.35), clamp(0.05 + 0.75 * high / max(top, 0.001) + (kind - 0.62) * 2.2, 0.0, 1.0)); // the flowers over the top, the leaves and the shade down its side
-            vec3 between = mix(diffuseColor.rgb, vec3(0.1, 0.072, 0.042), 0.6); // the wet ground and the moss lose their green with the distance
+            vec3 standCol = mix(moorLeaf * 0.5, moorColour * vec3(0.43, 0.46, 0.35), clamp(0.05 + 0.7 * high / max(top, 0.001) + (kind - 0.62) * 1.5, 0.0, 0.85)); // the flowers over the top, the leaves and the shade down its side
+            float shoots = textureLod(detailMap, vWorldXZ * 0.11, max(0.0, grain + 1.3)).r;
+            standCol *= mix(0.55, 1.4, smoothstep(0.5, 0.74, shoots)); // and the dark between its shoots
+            vec3 between = mix(diffuseColor.rgb, vec3(0.1, 0.072, 0.037), 0.6); // the wet ground and the moss lose their green with the distance
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(between, standCol, top * smoothstep(0.02, 0.2, cover)), moorFar * smoothstep(0.92, 1.05, moorRed) * (1.0 - 0.8 * trodden));
           }
           // And close to, the litter of a heath over all of it but the green verge: dead twigs and grit, wisps of straw grass and cushions of moss.
@@ -763,8 +765,8 @@ export function addDetailLayer(
             floorCol = mix(floorCol, vec3(0.085, 0.055, 0.036) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.63, 0.55, drift + (litter - 0.6) * 0.12));
             diffuseColor.rgb = mix(diffuseColor.rgb, floorCol, heath);
           }
-          float mossy = smoothstep(0.92, 1.05, moorRed) * (1.0 - smoothstep(0.28, 0.4, moorBlue)) * smoothstep(6.0, 35.0, moorOff);
-          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 0.9, 1.2), mossy * (0.35 + 0.65 * moorDead)); // the flushes lose their green with the distance
+          float mossy = smoothstep(0.72, 0.95, moorRed) * (1.0 - smoothstep(0.28, 0.4, moorBlue)) * smoothstep(6.0, 35.0, moorOff);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.18, 0.86, 1.25), mossy * (0.35 + 0.65 * moorDead)); // the flushes lose their green with the distance
         }
         // Ground the tyres have worn: churned brown where it's soft, dark and glossy where it's a bog, ragged at the edges.
         // Found through the table of tiles: where a tile has been worn its slot in the atlas, else nothing and the ground is as it was painted.
