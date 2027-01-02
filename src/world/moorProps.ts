@@ -444,7 +444,7 @@ const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i
 const OLD_DRAWS = { tussock: 27, heather: 42 };
 
 /** What shows between the clumps of a stand seen from a way off: their shade and the litter under them. */
-const SHOWS_BETWEEN = new THREE.Color(0x6a5a40);
+const SHOWS_BETWEEN = new THREE.Color(0x70543a);
 
 /** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
 const SLOPE_STEP = 1;
@@ -460,8 +460,8 @@ function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number
   group.name = 'moor heather';
   const colors = set.matrices.map((m, i) => {
     const [x, z] = [m.elements[12], m.elements[14]];
-    const y = heightAt(x, z);
-    return new THREE.Color(set.colors[i].r, (heightAt(x + SLOPE_STEP, z) - y) / SLOPE_STEP, (heightAt(x, z + SLOPE_STEP) - y) / SLOPE_STEP);
+    const rise = (dx: number, dz: number): number => (heightAt(x + dx, z + dz) - heightAt(x - dx, z - dz)) / (2 * SLOPE_STEP);
+    return new THREE.Color(set.colors[i].r, rise(SLOPE_STEP, 0), rise(0, SLOPE_STEP));
   });
   for (const tile of tileInstances(set.matrices.map((m) => ({ x: m.elements[12], z: m.elements[14] })), COVER_TILE)) {
     const light = tile.indices.reduce((sum, i) => sum + set.colors[i].r, 0) / tile.indices.length;
@@ -708,7 +708,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heatherLeaf);
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
-    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.45);
+    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.3);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);

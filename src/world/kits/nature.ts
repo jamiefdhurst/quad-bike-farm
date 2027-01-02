@@ -1321,8 +1321,8 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
         for (let i = 0; i < n; i++) {
           const u = Math.max(-1, Math.min(1, ((i + rnd()) / n) * 2 - 1 + heavy * 0.3)); // how far out to the side it goes
           const tall = S.h * (0.93 - 0.42 * u * u - 0.3 * rnd() * rnd() + 0.1 * u * heavy) * (0.72 + 0.28 * rnd());
-          const [x0, x1] = [W / 2 + u * 26 + (rnd() - 0.5) * 10, W / 2 + u * (W / 2 - 34)];
-          const at = (t: number): [number, number] => [x0 + (x1 - x0) * (1 - (1 - t) ** 1.7), (tall - 24) * t ** 1.25];
+          const [x0, x1] = [W / 2 + u * 15 + (rnd() - 0.5) * 8, W / 2 + u * (W / 2 - 30)];
+          const at = (t: number): [number, number] => [x0 + (x1 - x0) * (0.25 * t + 0.75 * t ** 1.5), (tall - 24) * t];
           g.strokeStyle = lingInk(light * 0.7 + 0.1, 0, 1);
           g.lineWidth = 1.5 + rnd() * 1.3;
           g.beginPath();
@@ -1404,10 +1404,10 @@ export function heatherMaterial(): HeatherMaterial {
   vec2 lingAt = instanceMatrix[3].xz;
   float lingHash = fract(52.9829 * fract(dot(fract(lingAt * 0.731), vec2(0.6711, 0.5837))));
   float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition);
-  float lingOut = 46.0 + 26.0 * lingHash; // the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
-  transformed *= 1.0 - smoothstep(lingOut, lingOut + 10.0, lingFar);
+  float lingOut = 54.0 + 18.0 * lingHash; // the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
+  transformed *= 1.0 - smoothstep(lingOut, lingOut + 9.0, lingFar);
   transformed.y *= mix(1.28, 0.84, clamp((instanceColor.r - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller
-  vColor.g *= mix(0.35, 1.0, smoothstep(0.1, 0.45, lingHash));
+  vColor.g *= mix(0.5, 1.0, smoothstep(0.1, 0.5, lingHash));
   transformed.y += dot((mat3(instanceMatrix) * transformed).xz, instanceColor.gb) / length(instanceMatrix[1].xyz);
 #endif`);
     shader.fragmentShader = `uniform vec3 uLingTops;\n${shader.fragmentShader}`
@@ -1433,7 +1433,7 @@ export function heatherMaterial(): HeatherMaterial {
 /** How one clump of heather differs from another: how tall, how far its stems reach, and how much of its middle is bare. */
 export interface HeatherShape { height: number; reach: number; bare: number }
 /** The Moor's clumps (#2210): young and tight, middling, and old and leggy, its stems spread and its middle open. */
-export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.4, reach: 1.5, bare: 0 }, { height: 0.45, reach: 1.6, bare: 0.04 }, { height: 0.5, reach: 1.7, bare: 0.2 }];
+export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.45, bare: 0 }, { height: 0.46, reach: 1.52, bare: 0.03 }, { height: 0.5, reach: 1.62, bare: 0.16 }];
 
 /**
  * A clump of ling (#2210): a few bare branches running out low from its root, and some thirty sprigs standing on them, each a little bush fanning up from its own narrow foot.
@@ -1473,11 +1473,11 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
     const out = reach * t * (0.86 + random() * 0.14);
     const way = Math.atan2(s.out.z, s.out.x) + (random() - 0.5) * (TAU / STEMS) * 1.1; // round its branch to half way to the next
     const size = (1 - 0.45 * t * t) * (0.82 + random() * 0.36);
-    const foot = new THREE.Vector3(Math.cos(way) * out, -0.02 - 0.03 * t, Math.sin(way) * out);
+    const foot = new THREE.Vector3(Math.cos(way) * out, -0.01 - 0.02 * t, Math.sin(way) * out);
     const face = random() * Math.PI;
-    const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.4 * size);
+    const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.48 * size);
     const lean = (random() - 0.5) * 0.7;
-    const up = new THREE.Vector3(-Math.sin(face) * Math.sin(lean) + Math.cos(way) * 0.3 * t, Math.cos(lean), Math.cos(face) * Math.sin(lean) + Math.sin(way) * 0.3 * t).normalize().multiplyScalar(height * size * 1.12);
+    const up = new THREE.Vector3(-Math.sin(face) * Math.sin(lean) + Math.cos(way) * 0.3 * t, Math.cos(lean), Math.cos(face) * Math.sin(lean) + Math.sin(way) * 0.3 * t).normalize().multiplyScalar(height * size * 1.2);
     const k = Math.floor(random() * S.n);
     const light = 0.82 + random() * 0.32;
     card(foot.clone().sub(half), foot.clone().add(half), up, [(k % 3) * W, S.from + Math.floor(k / 3) * S.h, S.h], random() < 0.5, [light * 0.62, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
