@@ -403,9 +403,9 @@ export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?
 export function gateLeafPieces(kind: string, len: number, opts: LeafOpts = {}): GatePiece[] {
   if (opts.latch) {
     const wood = gateLeafPieces(kind, len, { ...opts, latch: 0 }).filter((p) => p.role !== 'iron'); // its ironwork in place of the plain leaf's
-    return [...(kind === 'five-bar' ? grainAlongRails(wood) : wood), springLatch(kind, len, opts.latch)];
+    return [...wood, springLatch(kind, len, opts.latch)];
   }
-  if (kind === 'five-bar') return fiveBarLeaf(len);
+  if (kind === 'five-bar') return grainAlongRails(fiveBarLeaf(len)); // every one, latched or not (#2109)
   if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
   if (kind === 'steel') return steelLeaf(len, opts);
