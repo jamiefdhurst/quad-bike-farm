@@ -1698,8 +1698,8 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
   for (let k = 0; k < 3; k++) {
     if (k < 2) inside(k, 0, () => paintFrond(g, rnd, W));
     else {
-      inside(k, 0, () => { // a spray of smaller ones side by side, each behind the next and at its own length
-        for (const [x, tilt, size, light] of [[0.3, 0.24, 0.6, 0.55], [0.7, -0.22, 0.64, 0.6], [0.5, 0.03, 0.66, 0.72], [0.24, 0.42, 0.52, 0.86], [0.76, -0.42, 0.5, 0.9], [0.48, -0.06, 0.52, 1]]) {
+      inside(k, 0, () => { // a spray of smaller ones side by side, each behind the next and at its own length, all inside the cell or a card would show its straight side
+        for (const [x, tilt, size, light] of [[0.3, 0.13, 0.5, 0.55], [0.7, -0.12, 0.52, 0.6], [0.5, 0.03, 0.66, 0.72], [0.28, 0.2, 0.44, 0.86], [0.72, -0.2, 0.44, 0.9], [0.48, -0.06, 0.52, 1]]) {
           g.save();
           g.translate(W * x, 4);
           g.rotate(tilt);
@@ -1726,15 +1726,15 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
       paintPinna(g, rnd, W * (0.5 + out / 2), W * (0.3 + 0.3 * Math.abs(out) + (0.62 - 0.3 * Math.abs(out)) * rnd()), rnd() * TAU, 60 + rnd() * 70, 34, 0.36 + rnd() * 0.3);
     }
     for (let i = 0; i < 9; i++) paintStalk(g, W * (0.06 + (0.88 * (i + rnd())) / 9), 4 + rnd() * 14, 1.57 + (rnd() - 0.5) * 0.45, W * (0.7 + rnd() * 0.25), (rnd() - 0.5) * 60, 4 + rnd() * 3.5, 0.5 + rnd() * 0.4, 0.35);
-    for (let i = 0; i < 9; i++) paintDeadFrond(g, rnd, W * (0.16 + rnd() * 0.68), 16 + rnd() * 50, rnd() * TAU, 50 + rnd() * 70, 0.3 + rnd() * 0.25);
+    for (let i = 0; i < 9; i++) paintDeadFrond(g, rnd, W * (0.24 + rnd() * 0.52), 56 + rnd() * 50, rnd() * TAU, 45 + rnd() * 40, 0.3 + rnd() * 0.25);
   });
   inside(3, 1, () => { // and the litter the mat lies on: a third of a low heap, its middle at the cell's corner and only its outer edge torn
-    const edge = (along: number): number => W * (0.66 + 0.06 * Math.sin(along * 0.031) + 0.05 * Math.sin(along * 0.083 + 1) + 0.12 * rnd());
+    const edge = (along: number): number => W * (0.5 + 0.06 * Math.sin(along * 0.031) + 0.05 * Math.sin(along * 0.083 + 1) + 0.12 * rnd());
     g.fillStyle = brackenInk(0.3, 0, 0.95);
     g.beginPath();
     g.moveTo(0, 0);
-    for (let d = 0; d <= W * 0.62; d += 9) g.lineTo(edge(d), d);
-    for (let d = W * 0.62; d >= 0; d -= 9) g.lineTo(d, edge(d + 300));
+    for (let d = 0; d <= W * 0.46; d += 9) g.lineTo(edge(d), d);
+    for (let d = W * 0.46; d >= 0; d -= 9) g.lineTo(d, edge(d + 300));
     g.fill();
     for (let i = 0; i < 150; i++) paintDeadFrond(g, rnd, W * 0.66 * rnd(), W * 0.66 * rnd(), rnd() * TAU, 60 + rnd() * 80, 0.44 + 0.55 * (i / 150) * (0.4 + rnd() * 0.6)); // from the shade up
     for (let i = 0; i < 12; i++) paintStalk(g, rnd() * W * 0.7, rnd() * W * 0.7, rnd() * Math.PI, 90 + rnd() * 170, (rnd() - 0.5) * 90, 3 + rnd() * 3, 0.55 + rnd() * 0.4, 0.95);
@@ -1874,7 +1874,7 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
     for (const tri of tris) {
       const [a, b, c] = tri.map((i) => stood[i][0]);
       const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
-      for (const i of tri) lit[i].addScaledVector(n, n.y < 0 ? -1 : 1);
+      if (col < 3) for (const i of tri) lit[i].addScaledVector(n, n.y < 0 ? -1 : 1); // (the stalks, which lie as one heap of litter in winter, straight from above, or a seam would show in it)
     }
     for (const tri of tris) {
       for (const i of tri) {
@@ -1900,7 +1900,7 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
     const way = turn + ((i + random() * 0.5) / UNDER) * TAU;
     const foot = new THREE.Vector3(Math.cos(way) * 0.45, -0.03, Math.sin(way) * 0.45);
     const half = new THREE.Vector3(-Math.sin(way + 0.5), 0, Math.cos(way + 0.5)).multiplyScalar(0.6);
-    const rim = (k: number): THREE.Vector3 => new THREE.Vector3(Math.cos(fall + (k * TAU) / 6), 0, Math.sin(fall + (k * TAU) / 6)).multiplyScalar(HEAP.reach).setY(-0.03);
+    const rim = (k: number): THREE.Vector3 => new THREE.Vector3(Math.cos(fall + (k * TAU) / 6), 0, Math.sin(fall + (k * TAU) / 6)).multiplyScalar(HEAP.reach).setY(0.01); // (no lower, or the ground cuts it off along a straight line short of its torn edge)
     const heap: Corner[] = [[new THREE.Vector3(0, HEAP.high, 0), 0, 0], [rim(i * 2), 1, 0], [rim(i * 2 + 1), 1, 1], [rim(i * 2 + 2), 0, 1]]; // down, the three close up into one low heap of litter
     put(3, flat(foot, half, new THREE.Vector3((random() - 0.5) * 0.2, 0.6, (random() - 0.5) * 0.2)), heap, QUAD, 0.4, (y) => (y > 0.3 ? 0.8 : 0.55));
   }
