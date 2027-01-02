@@ -177,8 +177,9 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   for (const sx of [-1, 1]) {
     add(new THREE.BoxGeometry(0.4, 0.2, 0.06), lens, sx * 0.82, 1.35, 1.02, cab);
     add(new THREE.BoxGeometry(0.16, 0.1, 0.06), amber, sx * 1.07, 1.35, 1.02, cab);
-    add(worldBox(0.05, 0.5, 0.2, 1), dark, sx * 1.35, 2.3, 0.6, cab); // a wing mirror on its arm
-    add(worldBox(0.04, 0.32, 0.2, 1), steel, sx * 1.4, 2.3, 0.6, cab);
+    add(worldBox(0.22, 0.5, 0.07, 1), dark, sx * 1.38, 2.5, 0.6, cab); // a wing mirror, its glass looking back
+    add(worldBox(0.18, 0.44, 0.01, 1), steel, sx * 1.38, 2.5, 0.562, cab);
+    for (const y of [2.32, 2.68]) add(worldBox(0.2, 0.025, 0.025, 1), dark, sx * 1.22, y, 0.6 - 0.05, cab); // on its two arms from the pillar
   }
   add(worldBox(0.5, 0.18, 0.2, 1), dark, 0, 3.32, 0.4, cab); // the sun visor
   // The box body: ribbed sides, a roof, a rear frame with a pair of doors, bars, handles and marker lamps.
