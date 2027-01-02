@@ -313,8 +313,8 @@ export function gorseCollider(box: THREE.Box3, s: number, wx: number, wz: number
 }
 
 /**
- * Gorse: dense, spiny clumps in flower on their south side, on the steep banks (hill.gorseAt), the nature kit's (#2114), leaning with the bank they stand on, each with a collider
- * the size of the clump you see (#899), which you bump off rather than ride through. Their shape is from a stream of their own, and the old one's draws are skipped, so the rest stand where they did.
+ * Gorse: dense, spiny clumps in flower on their south side, on the steep banks (hill.gorseAt), the nature kit's (#2114), leaning with the bank they stand on, each with an
+ * upright collider of the clump's size (#899), which you bump off rather than ride through (it doesn't lean, so its bottom edge is over the turf on the downhill side). Their shape is from a stream of their own, and the old one's draws are skipped, so the rest stand where they did.
  */
 function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, hill: Hill): void {
   const { minX, maxX, minZ, maxZ, top, foot } = GORSE_BOX;

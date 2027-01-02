@@ -7,7 +7,7 @@ import { isSource } from '../tools/sourceFiles.mjs';
 // (.claude/rules/looks.md, the rule of two). This holds it: every IcosahedronGeometry under src/world outside the kit is listed here, file by file, as
 // something that is not a stone (with why) or a stone still to move (with the open issue that moves it), and no file outside the kit has a plant
 // atlas of its own. A new lump outside the kit fails until it is listed or taken from the kit; a move takes its count off. It counts by file, so
-// a file with both (hillProps.ts: the gorse and the wall) could swap a plant's lump for a stone's unseen: the list says which is which.
+// a file with both could swap a plant's lump for a stone's unseen: the list says which is which.
 const KIT = 'src/world/kits/nature.ts';
 
 const NOT_STONES = [

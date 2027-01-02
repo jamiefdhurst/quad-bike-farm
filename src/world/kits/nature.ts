@@ -2144,7 +2144,7 @@ export function gorseMaterial(): THREE.MeshLambertMaterial {
 }
 
 /** Triangles in a clump of gorse, at most (#2114). */
-export const GORSE_TRIANGLES = 200;
+export const GORSE_CLUMP_TRIANGLES = 200;
 /** The box a clump fills at scale 1, m: what the hill's old clump of seven lumps did, so what you bump into is still what you see. Its foot goes down into the ground to `foot`. */
 export const GORSE_BOX = { minX: -0.8869807720184326, maxX: 0.9759248495101929, minZ: -1.0269381999969482, maxZ: 0.8790804147720337, top: 1.3162670135498047, foot: -0.22 } as const;
 /** How a clump's hundred cards are shared out, in the order they are laid: the shade inside it, the mass round its foot, the grass at its edge, and the sprays over its billows. */
@@ -2788,7 +2788,7 @@ if (vCardLeaf > 0.5)
 #endif
 #include <alphatest_fragment>`);
   };
-  mat.customProgramCacheKey = (): string => `${key}|edgeOn${leavesTo ?? ''}`;
+  mat.customProgramCacheKey = (): string => `${key}|edgeOn${leavesTo ?? ''}${last === CARD_EDGE[0] && first === CARD_EDGE[1] ? '' : `|${last},${first}`}`;
   return mat;
 }
 

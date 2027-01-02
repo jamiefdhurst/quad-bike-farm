@@ -8,7 +8,7 @@ import { matrixAt } from '../src/world/tiledInstances.ts';
 import { skipDraws } from '../src/world/lanePlaces.ts';
 import { GORSE_GEOMETRY_DRAWS, GORSE_HALF, gorseSpots, hillWoodDeal } from '../src/world/hillPlaces.ts';
 import { coatMaterial, snowUniforms } from '../src/world/snowCoat.ts';
-import { GORSE_BOX, GORSE_CARDS, GORSE_TRIANGLES, gorseBloom, gorseMaterial, gorseModel } from '../src/world/kits/nature.ts';
+import { GORSE_BOX, GORSE_CARDS, GORSE_CLUMP_TRIANGLES, gorseBloom, gorseMaterial, gorseModel } from '../src/world/kits/nature.ts';
 
 // The hill's gorse (#2114): one model, closed at the ground all the way round on whatever slope it stands, in flower on the side that faces south in the world whichever way
 // its clump was turned, and standing where the old clumps stood.
@@ -55,8 +55,8 @@ describe('a clump of gorse (#2114)', () => {
   it('costs at most 200 triangles and fills its box', () => {
     const box = GORSE_BOX;
     const geo = gorseModel(seeded(4));
-    expect(geo.getAttribute('position').count / 3).toBeLessThanOrEqual(GORSE_TRIANGLES);
-    expect(GORSE_TRIANGLES).toBe(200);
+    expect(geo.getAttribute('position').count / 3).toBeLessThanOrEqual(GORSE_CLUMP_TRIANGLES);
+    expect(GORSE_CLUMP_TRIANGLES).toBe(200);
     geo.computeBoundingBox();
     const { min, max } = geo.boundingBox;
     for (const [got, want] of [[min.x, box.minX], [max.x, box.maxX], [min.z, box.minZ], [max.z, box.maxZ], [max.y, box.top]]) expect(got).toBeCloseTo(want, 5);
