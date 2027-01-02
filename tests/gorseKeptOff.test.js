@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readSource } from '../tools/sourceFiles.mjs';
 import { LAYOUT } from '../src/world/layout.ts';
 import { ROUTE_HALF, SPOT_RADIUS, farmPlacements, toPlan } from '../src/world/farmPlacement.ts';
 import { GORSE_KEPT_OFF, createHill } from '../src/world/hill.ts';
@@ -18,6 +19,13 @@ const toLine = (pts, x, z) => Math.min(...pts.slice(1).map(([bx, bz], i) => {
   const k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
   return Math.hypot(x - ax - k * (bx - ax), z - az - k * (bz - az));
 }));
+
+/** A point every half metre along a line. */
+const along = (pts) => pts.slice(1).flatMap(([bx, bz], i) => {
+  const [ax, az] = pts[i];
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
+  return Array.from({ length: n + 1 }, (_, k) => [ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+});
 
 /** The gorse as the hill's own stream deals it, for a hill with this said of what its clumps keep off. */
 function dealt(hill) {
@@ -41,6 +49,21 @@ describe("the hill's gorse keeps off the footpath and the trough's place (#2138)
       if (troughs.some((t) => Math.hypot(g.x - t.at[0], g.z - t.at[1]) < r + SPOT_RADIUS + GORSE_KEPT_OFF.margin)) reach.push(`the trough at plan (${toPlan(g.x, g.z)})`);
     }
     expect(reach).toEqual([]);
+  });
+
+  it('leaves no dark gorse ground painted on them either, and still paints it under the gorse elsewhere', () => {
+    const paint = readSource('src/world/groundTexture.ts');
+    expect(paint).toContain('hill.gorseGroundAt(x + 0.5, z + 0.5)');
+    expect(paint).not.toContain('gorseAt(');
+    const on = [];
+    let was = 0;
+    for (const line of footpath) for (const [ax, az] of along(line)) for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (hill.gorseAt(ax + dx, az + dz) > 0.3) was++;
+      if (hill.gorseGroundAt(ax + dx, az + dz)) on.push([ax + dx, az + dz]);
+    }
+    expect(was).toBeGreaterThan(0); // the path does cross where gorse grows
+    expect(on).toEqual([]);
+    expect(kept.spots.filter((g) => hill.gorseGroundAt(g.x, g.z)).length).toBeGreaterThan(180);
   });
 
   it('keeps the same widths clear as the placement rules do', () => {

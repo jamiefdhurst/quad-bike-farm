@@ -116,6 +116,7 @@ export interface Hill {
   brackenAt: At;
   gorseAt: At;
   gorseKeptOff(x: number, z: number, r: number): boolean;
+  gorseGroundAt(x: number, z: number): boolean;
   inPasture: In;
   nearHut: In;
   inLane: In;
@@ -449,6 +450,9 @@ export function createHill(layout: HillLayout): Hill | null {
       || (layout.reserved?.troughs ?? []).some(({ at: [tx, tz] }) => Math.hypot(x - tx, z - tz) < r + spot + margin);
   };
 
+  /** Whether the ground at (x, z) is dark as it is under gorse (groundTexture.ts): where it grows thick, but a clump's width off what it keeps off. */
+  const gorseGroundAt = (x: number, z: number): boolean => gorseAt(x, z) > 0.3 && !gorseKeptOff(x, z, 2);
+
   /**
    * Whether a sheep may stand at (x, z) in the sheep field: inside it, on its big side south of the drystone wall (they would walk through the
    * wall, which is only a collider), clear of the thorn bushes and the lane's bank, and off the ground the gateway ramp is cut into.
@@ -478,6 +482,6 @@ export function createHill(layout: HillLayout): Hill | null {
     lane, pasture, stream, laneRect, west, east, riverside, gates, pond, terraces, top, total, waitSpot,
     streamZ, halfAt, depthAt, waterDepthAt, farEdge, westCut, climb, climbSlope, sinkAt, channelAt, profile, weight,
     setRise, get rise() { return rise; },
-    waterAt, mudAt, sheepFieldOk, pondCut, terraceLift, terraceSlope, lineDistance, brackenAt, gorseAt, gorseKeptOff, inPasture, nearHut, inLane, inWest, inEast, inPaddock, inWood, pastFoot, outside: outsideHill,
+    waterAt, mudAt, sheepFieldOk, pondCut, terraceLift, terraceSlope, lineDistance, brackenAt, gorseAt, gorseKeptOff, gorseGroundAt, inPasture, nearHut, inLane, inWest, inEast, inPaddock, inWood, pastFoot, outside: outsideHill,
   };
 }

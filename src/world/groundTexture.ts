@@ -607,7 +607,7 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
         cell(x, z, 1, 1, `rgba(${130 + v * 40},${128 + v * 30},${60 + v * 20},0.22)`);
         const b = hill.brackenAt(x + 0.5, z + 0.5);
         if (b > 0) cell(x, z, 1, 1, `rgba(${88 + v * 30},${80 + v * 20},${42},${0.45 * b})`);
-        if (hill.gorseAt(x + 0.5, z + 0.5) > 0.3) cell(x, z, 1, 1, 'rgba(50,62,30,0.35)');
+        if (hill.gorseGroundAt(x + 0.5, z + 0.5)) cell(x, z, 1, 1, 'rgba(50,62,30,0.35)');
       }
       if (c.due((az1 - az0) * 3)) yield;
     }
