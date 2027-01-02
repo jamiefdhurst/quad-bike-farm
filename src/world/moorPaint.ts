@@ -41,8 +41,8 @@ const HEATHER_OLD = [70, 51, 43];
 const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
 const BRACKEN_LITTER = [118, 84, 50];
-const SPHAGNUM = [112, 118, 62]; // a dull yellow-green, as it is most of the year
-const SPHAGNUM_DARK = [66, 70, 42];
+const SPHAGNUM = [122, 116, 58]; // a dull yellow-green, as it is most of the year
+const SPHAGNUM_DARK = [72, 68, 42];
 const PEAT = [43, 32, 22];
 
 const cache = new WeakMap<MoorLayout, Moor>();
@@ -194,7 +194,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       for (let k = 0; k < 14; k++) {
         const a = (k / 14) * Math.PI * 2 + i;
         const d = 0.25 + 0.5 * moor.patch(f.x + k, f.z + i, 3, 7);
-        patch(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.9 + 1.3 * moor.patch(f.x - k, f.z, 2, 3), 0.7 + 0.9 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [128, 134, 72] : [40, 40, 28], k % 3 ? 0.4 : 0.6);
+        patch(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.9 + 1.3 * moor.patch(f.x - k, f.z, 2, 3), 0.7 + 0.9 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [136, 134, 70] : [40, 40, 28], k % 3 ? 0.4 : 0.6);
       }
     });
   }
@@ -243,7 +243,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
     const west = stream.west.minX;
     const zAt = (x: number): number => stream.z + stream.wander * Math.sin(x * 0.05 + 1.1);
     if (c.over({ minX: west - 4, maxX: M.bounds.maxX, minZ: stream.z - 8, maxZ: stream.z + 8 })) {
-      for (const [w, col, alpha] of [[4.6, [66, 88, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
+      for (const [w, col, alpha] of [[4.6, [74, 76, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
         // A shape, not a line of one width: narrow where the stream rises from the spring (streamHead.ts).
         const xs: number[] = [];
         const end = M.bounds.maxX + w / 2;

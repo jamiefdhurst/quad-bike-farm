@@ -443,6 +443,9 @@ const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i
 /** The draws the old shapes took: the tussock's 9 blades, 3 each (#1430), and one for each corner of the heather's dome (#2210). */
 const OLD_DRAWS = { tussock: 27, heather: 42 };
 
+/** What shows between the clumps of a stand seen from a way off: their shade and the litter under them. */
+const SHOWS_BETWEEN = new THREE.Color(0x6a5a40);
+
 /** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
 const SLOPE_STEP = 1;
 
@@ -705,7 +708,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heatherLeaf);
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
-    farStands.setHex(k.heather);
+    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.45);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);

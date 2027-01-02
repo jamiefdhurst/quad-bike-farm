@@ -87,28 +87,27 @@ describe('the heather is a tangle of shoots on woody stems (#2210)', () => {
       expect(Math.max(...edges.values())).toBe(1); // a hull's faces share their edges
     }
   });
-  it('stands every shoot on a stem, near upright and at an uneven height', async () => {
+  it('stands every sprig by a branch of the one root, near upright, and smaller and lower to the edge of the clump', async () => {
     for (const geo of await shapes()) {
       const cards = cardsOf(geo);
       const stems = cards.slice(0, geo.userData.stems);
-      const shoots = cards.slice(geo.userData.stems);
+      const sprigs = cards.slice(geo.userData.stems);
       expect(stems.length).toBeGreaterThanOrEqual(5);
-      expect(shoots.length).toBeGreaterThan(stems.length * 2);
-      const tops = [];
-      for (const s of shoots) {
+      expect(sprigs.length).toBeGreaterThan(stems.length * 2);
+      for (const s of stems) expect(Math.hypot(s[0].x, s[0].z)).toBeLessThan(0.05); // each from the root
+      const size = { middle: [], edge: [] };
+      for (const s of sprigs) {
         const foot = s[0].clone().lerp(s[1], 0.5);
-        const near = Math.min(...stems.map((c) => {
-          const line = new THREE.Line3(c[0].clone().lerp(c[1], 0.5), c[3].clone().lerp(c[2], 0.5));
-          const on = line.closestPointToPoint(foot, true, new THREE.Vector3());
-          const half = c[0].distanceTo(c[1]) / 2;
-          return Math.hypot(on.x - foot.x, on.z - foot.z) < half && foot.y < on.y + 0.02 ? 0 : 1;
-        }));
-        expect(near).toBe(0); // its foot is down in a stem's twigs
-        const up = s[3].clone().sub(s[0]).normalize();
-        expect(up.y).toBeGreaterThan(0.6);
-        tops.push(s[2].y);
+        const ways = stems.map((c) => c[1].clone().setY(0).normalize().dot(foot.clone().setY(0).normalize()));
+        expect(Math.max(...ways)).toBeGreaterThan(Math.cos(0.9)); // round one of the branches
+        expect(foot.y).toBeLessThan(0.01); // in the ground, not over it
+        expect(s[3].clone().sub(s[0]).normalize().y).toBeGreaterThan(0.8);
+        const out = Math.hypot(foot.x, foot.z);
+        if (out < 0.7) size.middle.push(s[2].y);
+        if (out > 1.2) size.edge.push(s[2].y);
       }
-      expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(0.12);
+      const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      expect(mean(size.edge)).toBeLessThan(mean(size.middle) * 0.85);
     }
   });
 });

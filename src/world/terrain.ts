@@ -719,8 +719,22 @@ export function addDetailLayer(
         // The Moor's heather past where its plants are drawn (#2210): the stands in the colour their tops have today, coming in as the plants go out, so no line shows. The
         // paint is its own mask, as every texture a ground material may have is taken: nothing else painted there is as red for its green and as blue for its green (moorPaint.ts).
         if (vWorldXZ.x > moorRect.x && vWorldXZ.x < moorRect.z && vWorldXZ.y > moorRect.y && vWorldXZ.y < moorRect.w) {
+          float moorOff = length(vViewPosition);
+          float ragged = texture2D(detailMap, vWorldXZ * 0.021).r - 0.6;
           float stand = smoothstep(1.3, 1.62, diffuseColor.r / max(diffuseColor.g, 0.002)) * smoothstep(0.46, 0.58, diffuseColor.b / max(diffuseColor.g, 0.002));
-          diffuseColor.rgb = mix(diffuseColor.rgb, moorColour * mix(0.72, 1.28, detail2), 0.92 * stand * smoothstep(48.0, 78.0, length(vViewPosition)));
+          stand = smoothstep(0.3, 0.75, stand + ragged * 1.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, moorColour * mix(0.5, 1.5, detail2) * mix(0.75, 1.25, detail), 0.9 * stand * smoothstep(44.0, 76.0, moorOff));
+          // And close to, the litter of a heath over all of it but the green verge: dead twigs and grit, wisps of straw grass and cushions of moss.
+          float heath = smoothstep(0.92, 1.1, diffuseColor.r / max(diffuseColor.g, 0.002)) * (1.0 - smoothstep(25.0, 60.0, moorOff));
+          if (heath > 0.0) {
+            float litter = texture2D(detailMap, vWorldXZ * 2.3).r;
+            float straw = texture2D(detailMap, vec2(vWorldXZ.x * 0.9 + vWorldXZ.y * 0.5, vWorldXZ.y * 2.6 - vWorldXZ.x * 1.4)).r;
+            float moss = texture2D(detailMap, vWorldXZ * 0.37 + 0.41).r + (litter - 0.6) * 0.5;
+            vec3 floorCol = diffuseColor.rgb * mix(0.35, 1.65, smoothstep(0.35, 0.85, litter));
+            floorCol = mix(floorCol, vec3(0.3, 0.235, 0.115) * mix(0.6, 1.2, litter), 0.6 * smoothstep(0.66, 0.8, straw));
+            floorCol = mix(floorCol, vec3(0.115, 0.125, 0.04) * mix(0.5, 1.5, litter), 0.75 * smoothstep(0.63, 0.74, moss));
+            diffuseColor.rgb = mix(diffuseColor.rgb, floorCol, heath);
+          }
         }
         // Ground the tyres have worn: churned brown where it's soft, dark and glossy where it's a bog, ragged at the edges.
         // Found through the table of tiles: where a tile has been worn its slot in the atlas, else nothing and the ground is as it was painted.
