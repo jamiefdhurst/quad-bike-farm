@@ -7,6 +7,7 @@ import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from 
 import { patchColor, patchBlend } from './patchwork.ts';
 import { inVillage, type VillageShapeLayout } from './village.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
+import { DRY_ROUGHNESS, SOAKED_ROUGHNESS, WET_TURF_GLARE, WET_TURF_ROUGHNESS } from './wetGround.ts';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';
@@ -66,7 +67,7 @@ export interface LawnPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.
 export interface SnowClearPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2>; cell: Uniform<number> }
 
 /** What every ground material reads alike. */
-interface GroundShared {
+export interface GroundShared {
   detailTex: THREE.Texture; quarryRect: THREE.Vector4; pitHole: THREE.Vector4; groundHole: THREE.Vector4; bridgeCut: THREE.Vector4; frost: Uniform<number>; snow: Uniform<number>; roadWet: Uniform<number>;
   skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch;
   wear: { map: THREE.Texture, index: THREE.Texture, origin: THREE.Vector2, tile: number, dims: THREE.Vector2, atlas: number };
@@ -76,7 +77,7 @@ interface GroundShared {
 }
 
 /** What one ground material's painting covers, as uniforms it keeps. */
-interface OwnUniforms {
+export interface OwnUniforms {
   origin: THREE.Vector2; size: THREE.Vector2; tarmacMap: Uniform<THREE.Texture>; tarmacOrigin: Uniform<THREE.Vector2>; tarmacSize: Uniform<THREE.Vector2>;
 }
 
@@ -247,7 +248,7 @@ export function createTerrain(
   let wet = 0;
   const wetten = (m: THREE.MeshStandardMaterial): void => {
     m.color.setScalar(1 - 0.24 * wet);
-    m.roughness = 0.95 - 0.25 * wet;
+    m.roughness = DRY_ROUGHNESS + (SOAKED_ROUGHNESS - DRY_ROUGHNESS) * wet; // the bogs' and the tarmac's own shine starts from this; the turf's is put back (wetGround.ts)
   };
   // Where the tarmac is, for the shine (roadWet.js): the farm road, the lane and the village's streets, a texture over the ground it was made for
   // and none (a blank texel far away) where there is no road.
@@ -269,7 +270,7 @@ export function createTerrain(
     tarmacSize: { value: noTarmac.size },
   });
   const makeMaterial = (map: THREE.Texture, own: OwnUniforms, part: Partial<GroundShared> = {}): THREE.MeshStandardMaterial => {
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: DRY_ROUGHNESS });
     addDetailLayer(m, { ...shared, ...part }, own);
     wetten(m);
     materials.add(m);
@@ -581,7 +582,7 @@ export function createTerrain(
  * read through them, not through the mesh's uvs, so a tile can be given a painting of its own or the overview's) and the tarmac map over it, as
  * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
-function addDetailLayer(
+export function addDetailLayer(
   material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, bridgeCut, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
   { origin, size, tarmacMap, tarmacOrigin, tarmacSize }: OwnUniforms,
 ): void {
@@ -735,11 +736,14 @@ function addDetailLayer(
         diffuseColor.rgb += vec3(0.12) * snowGlint;
         // Wet tarmac: dark and glossy, drying in patches (each spot has its own point at which it goes dull), not under frost, snow or mud.
         float dryPoint = clamp(0.5 + (texture2D(detailMap, vWorldXZ * 0.04).r * 0.7 + texture2D(detailMap, vWorldXZ * 0.17).r * 0.3 - 0.5) * 3.2, 0.05, 0.95);
-        float wetRoad = tarmacHere * smoothstep(dryPoint - 0.05, dryPoint + 0.1, uRoadWet) * (1.0 - 0.8 * onRoad) * (1.0 - frostAmt) * (1.0 - snowAmt);
+        // The tarmac's map is soft at its edges: what lies over its middle line is road and what lies under is verge, or the road's shine ran out over the grass in a white fringe.
+        float roadHere = smoothstep(0.4, 0.75, tarmacHere);
+        float wetRoad = roadHere * smoothstep(dryPoint - 0.05, dryPoint + 0.1, uRoadWet) * (1.0 - 0.8 * onRoad) * (1.0 - frostAmt) * (1.0 - snowAmt);
         diffuseColor.rgb *= 1.0 - 0.45 * wetRoad;`,
       )
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLEARED_GROUND_NORMAL}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor *= 1.0 - 0.4 * wornBog;\n        roughnessFactor = mix(roughnessFactor, 0.55, frostAmt * 0.5);\n        roughnessFactor = mix(roughnessFactor, 0.85, snowAmt * 0.6);\n        roughnessFactor = mix(roughnessFactor, 0.08, wetRoad);')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${WET_TURF_ROUGHNESS}\n        roughnessFactor *= 1.0 - 0.4 * wornBog;\n        roughnessFactor = mix(roughnessFactor, 0.55, frostAmt * 0.5);\n        roughnessFactor = mix(roughnessFactor, 0.85, snowAmt * 0.6);\n        roughnessFactor = mix(roughnessFactor, 0.08, wetRoad);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${WET_TURF_GLARE}`)
       // The sky in the wet road, strongest where you look along it.
       .replace('#include <opaque_fragment>', 'float skyLook = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);\n        outgoingLight += uSkyTint * wetRoad * (0.04 + 0.35 * skyLook);\n        #include <opaque_fragment>');
   };

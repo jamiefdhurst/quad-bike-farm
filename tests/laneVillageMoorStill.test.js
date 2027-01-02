@@ -197,7 +197,9 @@ const BEFORE = {
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1651 drew its grid and sheep signs as the regulations have them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
   // #1752 moved its grid and sheep sign at the south grid out of a passing place and the chevrons: re-recorded for their posts, and all else is main's (the test below, by the lane's passing places).
-  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: '674e6bcd' },
+  // The spring's pool laid in a lip of wet earth and its stones bedded in the slope: drawn re-recorded, its colliders main's, and with the spring left out every other mesh is
+  // main's (the test at the end).
+  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: 'b2749a88' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -277,7 +279,7 @@ const BEFORE = {
   // and with main's src/vehicle put back everything drawn is main's, by main's own hash.
   // #1548 built a bus stop each side of the street in place of the one shelter, after everything else, and closed the pavement's back edge: re-recorded for its twelve colliders, and with
   // them taken out and main's one box put back every collider is main's 901 and ba3bd1e8 (the last test below). No chance drawn is another's.
-  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: 'f99af003' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: 'c14ec5ea' }, // the gardens' two apple trees' bark run on up their trunks, and every other mesh as it was; the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -813,5 +815,23 @@ describe("the A-road's cat's eyes, clear of its dashes (#1675)", () => {
       eyes.removeFromParent();
     };
     expect(built('buildARoadProps', without)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: '90c14716' });
+  });
+});
+
+describe("the Moor's spring", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('is all of the Moor that changed when its water was laid in a lip of earth: without it every mesh is where it was, and no chance drawn is another\'s', () => {
+    const chance = streamFor('buildMoorProps');
+    const [sx, sz] = LAYOUT.moor.spring.at;
+    const without = (scene) => {
+      const its = [];
+      scene.updateMatrixWorld(true);
+      scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && Math.hypot(o.matrixWorld.elements[12] - sx, o.matrixWorld.elements[14] - sz) < 1.2 && !its.includes(o)) its.push(o); });
+      const lip = scene.getObjectByName('springLip'); // laid out where it is, so its own place is the farm's middle
+      for (const o of [...its, lip]) o?.removeFromParent();
+    };
+    const now = built('buildMoorProps', without, chance);
+    expect([now.colliders, now.colliderHash, now.drawnHash, chance()]).toEqual([363, '029fb73f', 'c548d915', 0.26137244027235773]);
   });
 });
