@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { PAT_AGES, PAT_PAGE, cowpatModel, patHeight, patMaterial } from '../src/world/kits/nature.ts';
+import { PAT_AGES, PAT_PAGE, cowpatModel, patHeight, patMaterial, patTorn } from '../src/world/kits/nature.ts';
 import { seeded } from '../src/world/propStreams.ts';
 
 // What the fresh and the old cowpat's look rests on (#1686): a fresh one slumps out to nothing with the grass up through its edge, and an old one is a cracked crust
@@ -34,6 +34,13 @@ describe('a fresh cowpat (#1686)', () => {
     }
     expect(round.size).toBe(16);
     expect(over).toBeGreaterThan(30);
+  });
+
+  it('is torn at its edge and never split through to its middle, nor is the crusted one torn at all', () => {
+    const roughs = [-3, -1, 0, 1, 3];
+    expect(roughs.some((r) => patTorn('fresh', 0.3, r))).toBe(true);
+    for (const r of roughs) for (const rim of [0.8, 1]) expect(patTorn('fresh', rim, r)).toBe(false);
+    for (const r of roughs) expect(patTorn('crusted', 0.01, r)).toBe(false);
   });
 
   it('is painted from its own part of the page and its grass from the white patch, neither straying into the other', () => {

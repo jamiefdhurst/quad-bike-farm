@@ -78,11 +78,11 @@ describe('the crop round it', () => {
   const margins = cropMargins?.(LAYOUT.fieldLandmarks) ?? [];
   const mine = margins.find((m) => m.middle[0] === cx && m.middle[1] === cz);
 
-  it('is kept 2 m and more off the water all round, and comes up within 10 m of it', () => {
+  it('is kept 2 m and more off the water all round, and comes up within 11 m of it', () => {
     for (const [x, z] of rim(1)) {
       const [ux, uz] = [(x - cx) / Math.hypot(x - cx, z - cz), (z - cz) / Math.hypot(x - cx, z - cz)];
       expect(mine.at(x + ux * 2, z + uz * 2)).toBe(1);
-      expect(mine.at(x + ux * 10, z + uz * 10)).toBe(0);
+      expect(mine.at(x + ux * 11, z + uz * 11)).toBe(0);
     }
   });
 

@@ -2503,7 +2503,7 @@ const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tin
  * How much of a pat there is at its rim, 0 or 1, where its page is cut out (#1686): the fresh one's thin edge is torn into the grass and the old one's crumbled. A whole
  * edge, as the crusted one still has under its skin, drew as a hard dark line round a shape laid on the ground.
  */
-const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.5 : 0.24) + 0.34 * rough;
+export const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < Math.min(0.8, (age === 'fresh' ? 0.5 : 0.24) + 0.34 * rough); // never the whole way in, or a notch split it to its middle
 /** The sky on fresh dung, which shines wet along its folds whatever the weather. */
 const PAT_GLINT = [116, 120, 108] as const;
 
@@ -3829,6 +3829,7 @@ export const KIT: Kit = {
   about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
   helpers: {
     patHeight: 'how high a cowpat stands at a point and where its folds and rim are, which its model and its picture are both worked out from',
+    patTorn: 'whether a cowpat is torn away at a point of its rim, where its picture is cut out',
     patMaterial: 'the one material of every cowpat on the farm, its picture with it; cowpatModel is the piece',
     lingBends: 'packs how the ground bends under a clump of heather into its instance\'s colour, for heatherMaterial',
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
