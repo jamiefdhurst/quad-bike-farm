@@ -741,7 +741,7 @@ const BOLLARD_DRAWS = 420;
 
 /** A round bollard: a painted post with a domed top, `r` thick and `h` tall, standing at (x, z). */
 function bollard(f: Frame, mat: THREE.Material, x: number, z: number, h: number, r: number): void {
-  f.add(new THREE.CylinderGeometry(r, r * 1.08, h, 14), mat, x, h / 2, z);
+  f.add(new THREE.CylinderGeometry(r, r * 1.08, h + 0.02, 14), mat, x, h / 2 - 0.01, z); // 2 cm into what it stands on, so its foot isn't level with the foot of that
   f.add(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat, x, h, z);
 }
 
@@ -775,7 +775,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const bay = (dx: number): void => {
     f.box(doorW + 0.5, doorH + 0.4, 0.14, M.iron, dx, doorH / 2 + 0.2, front + 0.02, 0.6);
     f.add(worldBox(doorW, doorH, 0.06, doorW, doorH), shutter, dx, doorH / 2 + 0.02, front + 0.08);
-    f.box(doorW + 0.5, 0.35, 0.3, M.iron, dx, doorH + 0.5, front + 0.12, 0.6); // the shutter box
+    f.box(doorW + 0.52, 0.35, 0.3, M.iron, dx, doorH + 0.5, front + 0.12, 0.6); // the shutter box, a centimetre wider each side than the frame it laps
     for (const sx of [-1, 1]) bollard(f, bollardMat, dx + sx * (doorW / 2 + 0.55), front + 0.9, 0.9, 0.07);
   };
   bay(-4.4);
@@ -836,7 +836,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
         const px = pk.x + (k - 0.5) * (pk.w + 0.04);
         const py = y - 0.07 + pk.h / 2; // standing on the shelf's top (y - 0.08), not level with it
         tinted(f.box(pk.w, pk.h, 0.1, enamel, px, py, front + 0.2, 0.6), pk.box);
-        f.add(new THREE.PlaneGeometry(pk.w - 0.01, pk.h - 0.01), pk.label, px, py, front + 0.2 + 0.052); // the printed front, clear of the box's face
+        f.add(new THREE.PlaneGeometry(pk.w - 0.01, pk.h - 0.01), pk.label, px, py, front + 0.2 + 0.055); // the printed front, 5 mm clear of the box's face
       }
     }
   }
@@ -852,10 +852,11 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const bayY = ctx.heights.heightAt(bayWorld.x, bayWorld.z) - f.y0 + 0.07;
   const lineMat = M.groundPaint;
   const paint = (w: number, d: number, x: number, z: number): THREE.Mesh => f.box(w, 0.012, d, lineMat, x, bayY, z, 0.6);
-  paint(bayLen, 0.1, bayX, bayZ - bayWid / 2);
-  paint(bayLen, 0.1, bayX, bayZ + bayWid / 2);
-  paint(0.1, bayWid + 0.1, bayX - bayLen / 2, bayZ);
-  paint(0.1, bayWid + 0.1, bayX + bayLen / 2, bayZ);
+  // The long sides run corner to corner and the ends stand between them, so no line lies over another.
+  paint(bayLen + 0.1, 0.1, bayX, bayZ - bayWid / 2);
+  paint(bayLen + 0.1, 0.1, bayX, bayZ + bayWid / 2);
+  paint(0.1, bayWid - 0.1, bayX - bayLen / 2, bayZ);
+  paint(0.1, bayWid - 0.1, bayX + bayLen / 2, bayZ);
   signBoard({ M, night: ctx.night }, f, fasciaTexture(random, { text: 'MOT TEST', sub: 'PARK IN THE BAY, SEE THE BOARD', bg: '#e8c23a', fg: '#1b2a44', accent: '#1b2a44', font: 'bold 96px Arial, Helvetica, sans-serif', width: 1024, height: 256 }), 1.0, 0.25, 6.0, 2.75, front + 0.02, 1, 0.3); // clear of the roller door's frame
   f.box(0.5, 0.7, 0.04, M.weathered, 5.4, 1.5, front + 0.07, 0.6); // the board the clipboard hangs on
   f.box(0.36, 0.5, 0.025, M.paintDark, 5.4, 1.5, front + 0.1, 0.6); // the clipboard
@@ -933,7 +934,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
       const fz = s * 0.185;
       const about = s > 0 ? 0 : Math.PI;
       r.add(new THREE.PlaneGeometry(0.5, 0.75), face, px, 1.15, fz + s * 0.002).rotation.y = about;
-      r.add(new THREE.PlaneGeometry(0.58, 0.14), header, px, 1.83, s * 0.212).rotation.y = about;
+      r.add(new THREE.PlaneGeometry(0.58, 0.14), header, px, 1.83, s * 0.215).rotation.y = about;
       r.add(new THREE.PlaneGeometry(0.31, 1.06), side, px + s * 0.293, 1.15, 0).rotation.y = (s * Math.PI) / 2;
     }
     // A holster, nozzle and hose on each side, on the pump's right-hand flank: the spout hangs in the holster and the hose runs from the
@@ -980,7 +981,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const yellow = 0xe8c23a;
   for (const px of posts) {
     for (const [from, to] of [[-1, 0.85], [1.85, cy]]) r.box(0.34, to - from, 0.34, M.paint, px, (from + to) / 2, 0, 0.6); // sunk a metre, so it never floats where the land falls away, and none behind its cladding
-    r.box(0.56, 0.5, 0.56, M.concrete, px, 0.25, 0, 1); // the plinth
+    r.box(0.56, 0.53, 0.56, M.concrete, px, 0.235, 0, 1); // the plinth, its foot under the island's
     tinted(r.box(0.58, 0.08, 0.58, enamel, px, 0.54, 0, 0.6), yellow); // its yellow cap
     tinted(r.box(0.4, 1.1, 0.4, enamel, px, 1.35, 0, 0.6), navy); // the navy cladding
     r.box(0.44, 0.1, 0.44, M.iron, px, cy - 0.4, 0, 0.6); // the collar under the roof
@@ -1001,7 +1002,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const { x: bx, z: bz, yaw: turn } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;
   w.box(0.12, 2.0, 0.12, M.iron, bx, by + 1.0, bz, 0.6); // the post stops at the board's foot, so it never shows through the text
-  w.box(0.2, 0.2, 0.2, M.iron, bx, by + 0.1, bz, 0.6);
+  w.box(0.2, 0.22, 0.2, M.iron, bx, by + 0.09, bz, 0.6);
   const priceMat = new THREE.MeshStandardMaterial({
     map: priceBoardTexture(random, 'HOLLIS MOTORS', [{ label: 'UNLEADED', price: '1.52', band: '#2f8a46' }, { label: 'DIESEL', price: '1.58', band: '#333' }]),
     roughness: 0.5,

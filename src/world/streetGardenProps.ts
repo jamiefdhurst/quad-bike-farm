@@ -277,7 +277,7 @@ function hangGate(ctx: StreetContext, f: Frame, g: StreetGarden, gate: FrontGate
       add(worldBox(w, tall + 0.3, w, 1), M.iron, p, y + (tall - 0.3) / 2);
       add(new THREE.ConeGeometry(w * 0.72, 0.1, 4, 1, true).rotateY(Math.PI / 4), M.iron, p, y + tall + 0.05);
     } else {
-      for (const q of gatePostPieces(kind, kind === 'pier' ? { w, h: tall, sink: 0.35, tile: 1.2, cap: { w: w + 0.08, h: 0.08 } } : { w, h: tall, sink: 0.35, cap: w + 0.05 })) if (q.role !== 'footing') add(q.geo, q.role === 'cap' ? cap : mat, p, y);
+      for (const q of gatePostPieces(kind, kind === 'pier' ? { w, h: tall + 0.01, sink: 0.35, tile: 1.2, cap: { w: w + 0.08, h: 0.08 } } : { w, h: tall + 0.01, sink: 0.35, cap: w + 0.05 })) if (q.role !== 'footing') add(q.geo, q.role === 'cap' ? cap : mat, p, y);
     }
     solidOn(ctx, f, { ...p, hx: w / 2, hz: w / 2, turn: gate.turn }, tall, at);
   }
@@ -293,7 +293,7 @@ function hangGate(ctx: StreetContext, f: Frame, g: StreetGarden, gate: FrontGate
     iron(0.34, 0.03, 0.008, 0.17, up, -0.021);
     iron(0.05, 0.05, 0.03, -0.012, up, -0.015); // its knuckle on the pin in the post
   }
-  iron(0.05, 0.12, 0.008, long - 0.05, 0.62, 0.038);
+  iron(0.04, 0.12, 0.008, long - 0.05, 0.62, 0.038); // the latch's plate, inside the last pale's edges
   iron(0.012, 0.09, 0.02, long - 0.05, 0.615, 0.05);
   iron(0.13, 0.022, 0.012, long - 0.02, 0.66, -0.024); // the bar into the post
 }
@@ -388,10 +388,11 @@ function standBins(f: Frame, g: StreetGarden, at: GroundOf): THREE.BufferGeometr
 function pavingEdges(g: StreetGarden, at: GroundOf, curve: GroundOf): THREE.BufferGeometry {
   const t = g.terrace;
   const inset = 0.022;
+  const tuck = 0.01; // a side's strip stands 4 mm further in than the front's and back's, whose ends show past it, and stops this far short of their outer faces
   const lines: Array<[Point, Point]> = [[{ x: t.minX, z: t.maxZ - inset }, { x: t.maxX, z: t.maxZ - inset }]];
-  const side = (x: number, inward: number, from: number, to: number): void => { lines.push([{ x: x + inward * inset, z: from }, { x: x + inward * inset, z: to }]); };
-  side(t.minX, 1, t.minZ, t.maxZ);
-  side(t.maxX, -1, t.minZ, t.maxZ);
+  const side = (x: number, inward: number, from: number, to: number): void => { lines.push([{ x: x + inward * (inset + 0.004), z: from }, { x: x + inward * (inset + 0.004), z: to }]); };
+  side(t.minX, 1, t.minZ, t.maxZ - tuck);
+  side(t.maxX, -1, t.minZ, t.maxZ - tuck);
   for (const p of g.paths) {
     side(p.minX, 1, t.maxZ, g.line(p.minX));
     side(p.maxX, -1, t.maxZ, g.line(p.maxX));
@@ -399,7 +400,7 @@ function pavingEdges(g: StreetGarden, at: GroundOf, curve: GroundOf): THREE.Buff
   if (g.apron.length) {
     const [back, front] = g.apron;
     const right = back.maxX > g.house.maxX;
-    side(right ? back.maxX : back.minX, right ? -1 : 1, back.minZ, front.maxZ);
+    side(right ? back.maxX : back.minX, right ? -1 : 1, back.minZ + tuck, front.maxZ - tuck);
     lines.push([{ x: back.minX, z: back.minZ + inset }, { x: back.maxX, z: back.minZ + inset }], [{ x: front.minX, z: front.maxZ - inset }, { x: front.maxX, z: front.maxZ - inset }]);
   }
   return mergeGeometries(lines.map(([a, c]) => {

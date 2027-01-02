@@ -108,10 +108,10 @@ const coil = (cx: number, cy: number, r0: number, r1: number, from: number, turn
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 });
 export const BRACKET: ReadonlyArray<{ wide: number, thick: number, line: readonly Point[] }> = [
-  { wide: 0.032, thick: 0.03, line: [[0.02, LAMP.arm], [LAMP.reach + 0.05, LAMP.arm]] },
+  { wide: 0.033, thick: 0.03, line: [[0.02, LAMP.arm], [LAMP.reach + 0.05, LAMP.arm]] },
   { wide: 0.026, thick: 0.022, line: coil(LAMP.reach + 0.045, LAMP.arm + 0.052, 0.054, 0.014, -Math.PI / 2, 0.95, 8) }, // its end curled up and over
   { wide: 0.026, thick: 0.024, line: eased([[0.05, 3.4], [0.19, 3.44], [0.33, 3.57], [0.47, 3.8], [0.63, 3.932]]) },
-  { wide: 0.02, thick: 0.02, line: coil(0.2, 3.782, 0.158, 0.028, Math.PI / 2, 1.3, 14) },
+  { wide: 0.018, thick: 0.02, line: coil(0.2, 3.782, 0.158, 0.028, Math.PI / 2, 1.3, 14) },
 ];
 
 // The street bench --------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -119,12 +119,13 @@ export const BRACKET: ReadonlyArray<{ wide: number, thick: number, line: readonl
 /** m: the bench's length, how far its two cast ends are from its middle, and a slat's thickness. */
 export const BENCH = { long: 1.8, ends: 0.79, slat: 0.03 };
 /** An end's bars from the side, [towards the front, up]: the back leg up to the backrest's top, the front leg up over the arm to the back, the scroll at the arm's front, the seat's rail and the arch under it. */
+// (each bar's sides 4 mm inside the one's it joins, so no two are level)
 export const BENCH_END: ReadonlyArray<{ wide: number, thick: number, line: readonly Point[] }> = [
   { wide: 0.05, thick: 0.042, line: [[-0.3, 0.012], [-0.255, 0.11], [-0.215, 0.26], [-0.21, 0.42], [-0.245, 0.62], [-0.292, 0.845]] },
-  { wide: 0.044, thick: 0.038, line: [[0.265, 0.012], ...eased([[0.232, 0.11], [0.226, 0.22], [0.248, 0.33], [0.262, 0.43], [0.25, 0.55], [0.205, 0.626], [0.12, 0.652]]), [-0.06, 0.645], [-0.246, 0.632]] },
-  { wide: 0.038, thick: 0.024, line: eased([[0.16, 0.645], [0.25, 0.65], [0.293, 0.622], [0.29, 0.583], [0.26, 0.574], [0.248, 0.597]]) },
-  { wide: 0.038, thick: 0.034, line: [[-0.21, 0.402], [-0.05, 0.386], [0.1, 0.388], [0.256, 0.408]] },
-  { wide: 0.032, thick: 0.026, line: eased([[-0.222, 0.205], [-0.13, 0.31], [0.01, 0.345], [0.14, 0.31], [0.229, 0.2]]) },
+  { wide: 0.042, thick: 0.038, line: [[0.265, 0.012], ...eased([[0.232, 0.11], [0.226, 0.22], [0.248, 0.33], [0.262, 0.43], [0.25, 0.55], [0.205, 0.626], [0.12, 0.652]]), [-0.06, 0.645], [-0.246, 0.632]] },
+  { wide: 0.034, thick: 0.024, line: eased([[0.16, 0.645], [0.25, 0.65], [0.293, 0.622], [0.29, 0.583], [0.26, 0.574], [0.248, 0.597]]) },
+  { wide: 0.034, thick: 0.034, line: [[-0.21, 0.402], [-0.05, 0.386], [0.1, 0.388], [0.256, 0.408]] },
+  { wide: 0.026, thick: 0.026, line: eased([[-0.222, 0.205], [-0.13, 0.31], [0.01, 0.345], [0.14, 0.31], [0.229, 0.2]]) },
 ];
 /** A slat: its middle from the side, how wide it is, and how far it leans back from lying flat, rad. */
 export interface Slat { z: number; y: number; wide: number; lean: number }

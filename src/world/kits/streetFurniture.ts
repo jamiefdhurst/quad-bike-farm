@@ -550,7 +550,7 @@ export function busStopFlag(name: 'village' | 'road' = 'village', { times = fals
   add(new THREE.CylinderGeometry(r + 0.012, r + 0.018, 0.4, 14), 0, 0.02, 0); // the sleeve it is socketed in
   const all = h + under;
   const plate = letteredPlate(w, all, [{ patch: BUS_PATCHES.stop, h }, { patch: BUS_PATCHES[name], h: under }]).map((g) => g.translate(-out - w / 2, foot + all / 2, 0));
-  add(new THREE.BoxGeometry(0.022, all + 0.02, 0.026), -out - 0.006, foot + all / 2, 0); // the channel down the plate's edge
+  add(new THREE.BoxGeometry(0.022, all + 0.02, 0.029), -out - 0.006, foot + all / 2, 0); // the channel down the plate's edge
   for (const y of [foot + 0.07, foot + all - 0.07]) {
     add(new THREE.CylinderGeometry(r + 0.007, r + 0.007, 0.036, 14), 0, y, 0);
     add(new THREE.BoxGeometry(0.03, 0.03, 0.036), -out + 0.006, y, 0);
