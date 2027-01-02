@@ -79,7 +79,7 @@ export interface MoorPatch {
   /** How far out the plants are drawn, m (Graphics' `roughDistance`), which the ground takes over from. */
   reach: Uniform<number>;
 }
-export const MOOR_EDGES = 32;
+export const MOOR_EDGES = 64;
 export const MOOR_PEAT = 2;
 
 /** The snow the blade has cleared, over the ground (snowClearView). */

@@ -76,7 +76,7 @@ describe('the ground takes the heather on from where its plants stop (#2210)', (
     for (let z = rect.value.y; z < rect.value.w; z += 3) {
       const row = ((z - rect.value.y) / (rect.value.w - rect.value.y)) * (edge.value.length - 1);
       const [a, b] = [edge.value[Math.floor(row)], edge.value[Math.min(edge.value.length - 1, Math.floor(row) + 1)]]; // as the shader reads it
-      expect(a + (b - a) * (row % 1)).toBeLessThan(laneEdgeAt(lane, z) + 3); // past the lane's middle only where a bend falls between two of them, under its tarmac, where it has faded to almost nothing
+      expect(a + (b - a) * (row % 1)).toBeLessThan(laneEdgeAt(lane, z) - 2);
     }
     expect(peat.value.map((p) => p.toArray())).toEqual(banks.map((p) => [...p.a, ...p.b]));
   });

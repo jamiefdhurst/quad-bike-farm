@@ -709,7 +709,12 @@ export function buildMoorProps(c: BuildContext): {
     patch.leaf.value = farStands.leaf;
     const { y: top, w: foot } = patch.rect.value;
     const east = paintedEast(layout);
-    for (let i = 0; i <= MOOR_EDGES; i++) patch.edge.value[i] = east(top + ((foot - top) * i) / MOOR_EDGES);
+    const step = (foot - top) / MOOR_EDGES;
+    for (let i = 0; i <= MOOR_EDGES; i++) { // the furthest west it is between the places either side, so the line drawn between them never crosses the verge at a bend
+      let least = Infinity;
+      for (let off = -step; off <= step; off += step / 16) least = Math.min(least, east(top + step * i + off));
+      patch.edge.value[i] = least;
+    }
     patch.peat.value.forEach((v, i) => { const p = M.peat[i]; if (p) v.set(p.a[0], p.a[1], p.b[0], p.b[1]); });
     const reach = reachOf(c.drawDistance);
     Object.defineProperty(patch.reach, 'value', { get: () => reach.value });
