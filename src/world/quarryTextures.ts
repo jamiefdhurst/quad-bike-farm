@@ -1,5 +1,5 @@
 // The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, the cabin's cladding, the hazard signs and the drums,
-// and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
+// and the lane entrance's bellmouth (#1002; its loose tarmac is kits/roads.ts's pit kind, #2249); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
 // drums, rust streaks, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
 
 import { canvasTexture } from './outbuildingProps.ts';
@@ -15,26 +15,6 @@ export const BELLMOUTH_UV = { v: 10, u0: -3.2, dealt: -1.2, pad: 0.6 };
 
 /** The texture's [u, v] at (u, v) in the gate's frame, for a bellmouth reaching `reach` m to the lane. */
 export const bellmouthUv = (u: number, v: number, reach: number): number[] => [(v + BELLMOUTH_UV.v) / (2 * BELLMOUTH_UV.v), (u - BELLMOUTH_UV.u0) / (reach + BELLMOUTH_UV.pad - BELLMOUTH_UV.u0)];
-
-/** Old road tarmac for a loose lump of it, one tile 0.5 m square: near black with grey aggregate showing, a pale crazed top. */
-export function tarmacTexture(random: () => number): Texture {
-  return canvasTexture(64, 64, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#3b3b3d';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 380; i++) {
-      const v = 70 + Math.floor(random() * 90);
-      ctx.fillStyle = `rgba(${v},${v},${v - 4},0.55)`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
-    }
-    ctx.strokeStyle = 'rgba(20,20,20,0.6)';
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(random() * w, random() * h);
-      for (let k = 0; k < 4; k++) ctx.lineTo(random() * w, random() * h);
-      ctx.stroke();
-    }
-  });
-}
 
 /**
  * The bellmouth's own painting (#1002), over the whole of it once (`bellmouthUv`): crushed hardcore at the gate breaking up into old tarmac towards the

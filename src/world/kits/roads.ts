@@ -1,10 +1,11 @@
 // The farm's tarmac, by kind (#1471): one maker, `tarmacTexture(random, kind)`, for every tarmac a road is laid or painted in, so no place draws its
-// own copy (the rule of two, .claude/rules/looks.md). The pit's broken tarmac (quarryTextures.ts) is a third, still its own.
+// own copy (the rule of two, .claude/rules/looks.md).
 //
 //   lane   the village street's carriageway, and the plan's old tarmac: speckle, darker wheel tracks, a pale gritty edge, and a look's repairs,
 //          tar bands and crumbling edges (`tarmacPixels`, roadMesh.ts), seeded by the look rather than drawn from `random`, as it always was
 //   drive  old farm-drive tarmac, a strip across the drive that repeats along it: grey-black chippings in a worn binder, the stones showing where
 //          the wheels have worn it, laid over the drive's and her track's paint as a detail layer (tarmacTracks.ts)
+//   pit    old road tarmac broken up, for a loose lump of it: near black with grey aggregate showing and a few cracks (the Old Pit's bellmouth, quarryProps.ts, #2249)
 //
 // Back Lane, the lane and the A-road are laid in `plainTarmacTexture` (#1758): 2 m square of stone and binder, with nothing in it to know it by when it comes
 // round again. What each stretch is known by is on the road's own mesh (roadWear.ts).
@@ -19,7 +20,7 @@ export const TARMAC_TILE = { along: 6.5 };
 /** How far the drive tarmac's tile reaches past the road's edge each side (m): the edge broken into gravel, crisp stones on the verge's paint. */
 export const TARMAC_EDGE = 0.9;
 
-export const TARMAC_KINDS = ['lane', 'drive'];
+export const TARMAC_KINDS = ['lane', 'drive', 'pit'];
 
 const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 
@@ -192,6 +193,28 @@ export function plainTarmacTexture(random: () => number): THREE.CanvasTexture {
   return texture;
 }
 
+/** Old road tarmac for a loose lump of it, one tile 0.5 m square (#1002): near black with grey aggregate showing, a pale crazed top. */
+function pit(random: () => number): THREE.CanvasTexture {
+  const texture = canvasTexture(64, 64, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#3b3b3d';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 380; i++) {
+      const v = 70 + Math.floor(random() * 90);
+      ctx.fillStyle = `rgba(${v},${v},${v - 4},0.55)`;
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+    ctx.strokeStyle = 'rgba(20,20,20,0.6)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(random() * w, random() * h);
+      for (let k = 0; k < 4; k++) ctx.lineTo(random() * w, random() * h);
+      ctx.stroke();
+    }
+  });
+  texture.name = 'pit tarmac';
+  return texture;
+}
+
 /** The lane's tarmac, as it always was: the look's pixels on a canvas, as a texture. */
 function lane(look: TarmacLook): THREE.CanvasTexture {
   return new THREE.CanvasTexture(roadTexture(look));
@@ -199,13 +222,17 @@ function lane(look: TarmacLook): THREE.CanvasTexture {
 
 /**
  * A tarmac texture of `kind` (one of `TARMAC_KINDS`): the lane's from `look` (its seed, repairs and bands, as roadMesh.ts's `TarmacLook`), the drive's
- * drawn from `random` for a road `halfWidth` m each side of its middle.
+ * drawn from `random` for a road `halfWidth` m each side of its middle, the pit's drawn from `random` for a broken lump.
  */
 export function tarmacTexture(random: (() => number) | null, kind = 'lane', look: TarmacLook = {}, { halfWidth = 3 }: { halfWidth?: number } = {}): THREE.CanvasTexture {
   if (kind === 'lane') return lane(look);
   if (kind === 'drive') {
     if (!random) throw new TypeError('the drive\'s tarmac is drawn from a random stream');
     return drive(random, halfWidth);
+  }
+  if (kind === 'pit') {
+    if (!random) throw new TypeError('the pit\'s tarmac is drawn from a random stream');
+    return pit(random);
   }
   throw new Error(`no tarmac of kind "${kind}": ${TARMAC_KINDS.join(', ')}`);
 }
@@ -216,7 +243,7 @@ export const KIT: Kit = {
   about: 'The farm\'s tarmac by kind, for the roads laid as meshes and the ones painted into the ground',
   pieces: [
     {
-      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the village street\'s seeded carriageway, or the drive\'s chippings in a worn binder', takes: 'random, kind, look, { halfWidth }', kinds: TARMAC_KINDS,
+      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the village street\'s seeded carriageway, the drive\'s chippings in a worn binder, or the Old Pit\'s broken lumps', takes: 'random, kind, look, { halfWidth }', kinds: TARMAC_KINDS,
       sample: (kind = 'lane') => texturePanel(tarmacTexture(sampleRandom(), kind), 2, 2),
     },
     {
