@@ -4,6 +4,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { buildYardFurniture } from '../src/world/yardKit.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { buildLineUpBays } from '../src/world/lineUpBays.ts';
 import { buildVerge } from '../src/world/laneVerge.ts';
 import { buildOne, heights } from './helpers/pitHillWood.js';
@@ -56,10 +58,10 @@ function read(scene) {
 }
 
 const PLACES = {
-  yard: () => {
+  yard: (ground = heights) => {
     const scene = new THREE.Scene();
     const random = streamFor('buildYardFurniture');
-    buildYardFurniture({ scene, layout: LAYOUT, heights, fixedBox: () => {}, random, drawDistance: null });
+    buildYardFurniture({ scene, layout: LAYOUT, heights: ground, fixedBox: () => {}, random, drawDistance: null });
     return { ...read(scene), next: random().toFixed(8) };
   },
   lineUp: () => {
@@ -79,7 +81,8 @@ const PLACES = {
 
 /** Main's, before #1422. */
 const BEFORE = {
-  yard: { weeds: 76, weedHash: '061f2b91', restHash: 'c6585a5c', next: '0.17010283' },
+  // #2195 laid the yard level past its gully: both re-recorded for what stands north of it and comes up with the concrete; on the old fall it is all main's (the last test).
+  yard: { weeds: 76, weedHash: 'd4ce28d9', restHash: 'ed025118', next: '0.17010283' },
   lineUp: { restHash: 'a2783bce' },
   // #1751 swings Back Lane's hedge out over 5 m before each passing place, not 2 m into it, so the verge is wider there: 21 more of the plants dealt find room, and the next chance drawn is main's.
   // #1749 graded the ground through Back Lane's gates: re-recorded for the few beside them that follow it up or down, the same 3454 where they were in x and z.
@@ -112,5 +115,14 @@ describe('every weed stands where it stood (#1422)', () => {
     const now = PLACES[name]();
     if (process.env.WEED_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+
+  it('yard: all of it as main had it, on the slab falling on past its gully as it did (#2195)', () => {
+    const { farmstead } = LAYOUT;
+    const { yard } = farmstead;
+    // A drain that runs on out past the slab's north edge is the one plane it was.
+    const was = createTerrainHeight({ ...LAYOUT, farmstead: { ...farmstead, yard: { ...yard, drain: { ...yard.drain, z1: farmstead.slab.minZ - 200 } } } }, new Track(LAYOUT.trackPoints));
+    expect(was.heightAt(yard.drain.x, yard.drain.z1 - 4)).toBeCloseTo(heights.heightAt(yard.drain.x, yard.drain.z1) - 0.05, 6);
+    expect(PLACES.yard(was)).toEqual({ weeds: 76, weedHash: '061f2b91', restHash: 'c6585a5c', next: '0.17010283' });
   });
 });

@@ -54,7 +54,7 @@ export interface SlabPlane {
   at(x: number, z: number): number;
   /** `bank`: the steepest the ground falls or rises from the slab, `BANK` unless a drive's ramp asks for gentler. */
   laid(x: number, z: number, h: number, bank?: number): number;
-  /** m the plane rises a metre east (x) and south (z). */
+  /** m the plane rises a metre east (x) and south (z), up the drain from its gully. */
   fall: { x: number, z: number };
 }
 
@@ -70,12 +70,14 @@ function softClamp(v: number, c: number, t: number): number {
 
 /**
  * The slab laid flat through `level` at `through` (the barn's floor at the yard's anchor, so its doors open onto it), falling `SLAB_FALL` along
- * `drain` from its head (`z0`) to its gully (`z1`). Beyond its edges the ground is held within a bank of `BANK` of the plane, so the land comes up
- * or down to meet it.
+ * `drain` from its head (`z0`) to its gully (`z1`) and level past the gully, which is its lowest
+ * point (#2195). Beyond its edges the ground is held within a bank of `BANK` of the plane, so the land comes up or down to meet it.
  */
 export function slabPlane(rect: Rect, through: { x: number, z: number }, level: number, drain: { x: number, z0: number, z1: number }): SlabPlane {
   const fall = { x: 0, z: Math.sign(drain.z0 - drain.z1) * SLAB_FALL };
-  const at = (x: number, z: number): number => level + fall.x * (x - through.x) + fall.z * (z - through.z);
+  /** How far down the drain's line z is: itself as far as the gully, and the gully's from there on. */
+  const falling = (z: number): number => (drain.z0 >= drain.z1 ? Math.max(z, drain.z1) : Math.min(z, drain.z1));
+  const at = (x: number, z: number): number => level + fall.x * (x - through.x) + fall.z * (falling(z) - falling(through.z));
   const laid = (x: number, z: number, h: number, bank = BANK): number => {
     const d = outsideSlab(rect, x, z);
     const p = at(x, z);
