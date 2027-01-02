@@ -52,16 +52,17 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   const { M, S, heights, random } = ctx;
   const y = heights.heightAt(x, z);
   const g = new THREE.Group();
+  g.name = 'village-sign';
   g.position.set(x, y, z);
   g.rotation.y = yaw;
   const box = (w: number, h: number, d: number, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => put(g, worldBox(w, h, d, 0.6), mat, px, py, pz);
   for (const sx of [-1, 1]) {
     box(0.14, 3.5, 0.14, M.timber, sx * 1.1, 1.75, 0); // the posts, up into the roof's ridge board
-    box(0.22, 0.1, 0.22, M.stone, sx * 1.1, 0.05, 0); // a stone footing
+    box(0.22, 0.12, 0.22, M.stone, sx * 1.1, 0.04, 0); // a stone footing, under the post's foot
   }
   box(2.5, 0.16, 0.16, M.timber, 0, 2.6, 0); // the head rail the board hangs from
   box(2.5, 0.12, 0.16, M.timber, 0, 0.7, 0); // and the sill under it
-  box(2.1, 1.4, 0.12, M.paintDark, 0, 1.65, 0); // the board's frame
+  box(2.1, 1.4, 0.11, M.paintDark, 0, 1.65, 0); // the board's frame, 8 mm behind the plate on each side (3 mm flickered from across the road)
   // Its back is bare painted plate, as whoever sees it is leaving (#1529). It was lettered too, so its grain's draws are still taken before the face's.
   skipDraws(random, VILLAGE_SIGN_DRAWS);
   const bare = new THREE.PlaneGeometry(1.95, 1.3);
@@ -78,14 +79,14 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   const ang = Math.atan2(rise, half);
   const slope = Math.hypot(half, rise) + 0.1;
   for (const s of [-1, 1]) {
-    const slab = put(g, worldBox(2.9, 0.07, slope, 1), M.clay, 0, 2.95 + rise / 2 - 0.02, s * half / 2);
+    const slab = put(g, worldBox(s > 0 ? 2.91 : 2.9, 0.07, slope, 1), M.clay, 0, 2.95 + rise / 2 - 0.02, s * half / 2);
     slab.rotation.x = s * ang;
   }
   put(g, new THREE.BoxGeometry(2.95, 0.1, 0.1), M.timber, 0, 2.95 + rise + 0.02, 0);
   for (const sx of [-1, 1]) {
     const gable = new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, rise)]);
     const geo = new THREE.ExtrudeGeometry(gable, { depth: 0.05, bevelEnabled: false });
-    put(g, geo, M.timber, sx * 1.4, 2.93, 0).rotation.y = Math.PI / 2;
+    put(g, geo, M.timber, sx > 0 ? 1.39 : -1.4, 2.93, 0).rotation.y = Math.PI / 2;
   }
   // The planter: a stone trough of soil with a rim, the plants sunk in it.
   box(2.4, 0.34, 0.8, M.stone, 0, 0.17, 0.95);

@@ -283,7 +283,7 @@ function gardenLeaf(len: number): GatePiece[] {
   };
   const lying = (l: number, h: number, d: number): THREE.BufferGeometry => worldBox(h, l, d, 0.5, 1.7).rotateZ(Math.PI / 2);
   for (const x of [0.035, len - 0.035]) board(worldBox(0.07, 0.8, 0.036, 0.5, 1.7).translate(x, 0.46, 0));
-  for (const y of [0.2, 0.7]) board(lying(len - 0.13, 0.08, 0.03).translate(len / 2, y, 0));
+  for (const y of [0.2, 0.7]) board(lying(len - 0.13, 0.08, 0.029).translate(len / 2, y, 0)); // (3.5 mm inside the stiles' faces: level to 3 mm, they flickered)
   board(lying(Math.hypot(len - 0.16, 0.42), 0.07, 0.02).rotateZ(Math.atan2(0.42, len - 0.16)).translate(len / 2, 0.45, 0));
   const n = Math.max(3, Math.round(len / 0.135));
   const [w, t] = [0.075, 0.018];

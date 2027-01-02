@@ -99,7 +99,7 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   const shares = across.map((x) => (x - south[1]) / (south[2] - south[1]));
   const outRow = (z: number, [a, b]: Pt): Vertex[] => shares.map((t) => on(a + (b - a) * t, z));
   const down = cuts(fc.maxZ, corner.pavedZ);
-  const last = cuts(corner.pavedZ, out.maxZ - MOUTH_KERB.wide - 0.02);
+  const last = cuts(corner.pavedZ, Math.min(...across.map((x) => corner.streetEdge(x))) - MOUTH_KERB.wide - 0.02); // short of the street's edge where that comes in furthest: past it the concrete folded back on itself
   const narrow: Pt = [out.minX, out.maxX];
   const splayed = down.map((z) => outRow(z, corner.outAcross(z)));
   laid.sheet(splayed);
@@ -189,13 +189,13 @@ function forecourtKerbs(corner: Corner, kerb: Laid, heightAt: HeightAt): void {
   const { wide, lift } = MOUTH_KERB;
   const strip = (points: readonly Pt[], dx: number, dz: number, up: number): void => layKerbStrip(kerb, heightAt, points, [dx, dz], up);
   const [inMouth, outMouth] = corner.mouths;
-  // A thumb into the footway's own kerb at each end, so no line of grass shows between them.
-  const on = (points: readonly Pt[]): Pt[] => {
-    const past = ([ax, az]: Pt, [bx, bz]: Pt): Pt => { const d = Math.hypot(bx - ax, bz - az); return [bx + ((bx - ax) * 0.03) / d, bz + ((bz - az) * 0.03) / d]; };
-    return [past(points[1], points[0]), ...points.slice(1, -1), past(points[points.length - 2], points[points.length - 1])];
+  // A thumb into the footway's own kerb at each end, so no line of grass shows between them, and bearing in off the road there by (ix, iz), so its face isn't level with that kerb's.
+  const on = (points: readonly Pt[], [ix, iz]: Pt): Pt[] => {
+    const past = ([ax, az]: Pt, [bx, bz]: Pt): Pt => { const d = Math.hypot(bx - ax, bz - az); return [bx + ((bx - ax) * 0.03) / d + ix, bz + ((bz - az) * 0.03) / d + iz]; };
+    return [past(points[1], points[0]), ...points, past(points[points.length - 2], points[points.length - 1])];
   };
-  strip(on(inMouth), wide, 0, lift);
-  strip(on(outMouth), 0, -wide, lift);
+  strip(on(inMouth, [0.006, 0]), wide, 0, lift);
+  strip(on(outMouth, [0, -0.006]), 0, -wide, lift);
   const { apronOut: out } = corner;
   const pier = corner.walls[7].sides[0]; // the south wall's, which the edging turns in to
   const [pierX, pierZ] = [pier.from[0] + CORNER_WALL.pier / 2, pier.to[1] - 0.08];
@@ -236,18 +236,20 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D): 
   const group = ctx.rootGroup('garage-walls');
   group.add(paving.mesh(M.paving), kerb.mesh(M.kerb));
   for (const w of corner.walls) {
+    const deeper = w.sides[0].from[1] === w.sides[0].to[1] ? 0.01 : 0; // those across the lane go a centimetre further down than those along it, so no two feet are level where they meet; the collider stays
     group.add(drystoneWall({
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
       heights: { heightAt: (x, z) => at(w.foot(x, z), FOOTWAY.lift)[1] }, // it stands over the footway beside it, and goes down to the slab on its other side
       look: {
-        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.028, stoneLonger: w.thick === CORNER_WALL.pier ? 0 : -0.02, // (a pier's cap is as far over every side; a length's pieces meet end to end, or they flicker where they lap)
+        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + deeper + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.028, stoneLonger: w.thick === CORNER_WALL.pier ? 0 : -0.02, // (a pier's cap is as far over every side; a length's pieces meet end to end, or they flicker where they lap)
          copingSink: 0.02, copingTile: 0.5,
         footing: 'middle', throughStones: false,
       },
       collider: (p) => {
         const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
         const [along, across] = [p.length / 2, w.thick / 2];
-        fixedBox(p.x, (p.top + p.bottom) / 2, p.z, alongZ ? across : along, (p.top - p.bottom) / 2 + 0.05, alongZ ? along : across);
+        const bottom = p.bottom + deeper;
+        fixedBox(p.x, (p.top + bottom) / 2, p.z, alongZ ? across : along, (p.top - bottom) / 2 + 0.05, alongZ ? along : across);
       },
     }));
   }

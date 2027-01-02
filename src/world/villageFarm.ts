@@ -94,14 +94,15 @@ export const apronTop = (heights: YardContext['heights'], { yard: y }: SmallFarm
 
 /**
  * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,
- * in pieces no longer than 6 m standing on the ground at their middles with 60 cm in it, under a rounded coping of the same stone 16 cm deep and 8 cm proud of
+ * in pieces no longer than 6 m, each meeting the next end to end under a 7 mm joint in the coping (where they lapped they flickered), standing on the ground at their middles with 60 cm in it, under a rounded coping of the same stone 16 cm deep and 8 cm proud of
  * each face, and solid a piece from 10 cm under the ground to 10 cm over the wall's top, as thick as the coping.
+ * The `lower` run's foot is 2 cm further down and its coping a centimetre less proud, so at a corner neither is level with the other run's.
  */
-function wallRun(ctx: YardContext, sides: readonly WallSide[], d: number, h: number): THREE.Group {
+function wallRun(ctx: YardContext, sides: readonly WallSide[], d: number, h: number, lower: boolean): THREE.Group {
   const { M, heights, fixedBox, random } = ctx;
   return drystoneWall({
     sides, heights, fixedBox, random, stone: M.stone, cap: M.stone,
-    look: { height: h, thickness: d, piece: SMALL_FARM_PIECE, sink: 0.6, tile: 0.8, coping: 0.16, copingOver: 0.16, copingLonger: 0.04, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
+    look: { height: h, thickness: d, piece: SMALL_FARM_PIECE, sink: lower ? 0.62 : 0.6, tile: 0.8, coping: 0.16, copingOver: lower ? 0.14 : 0.16, copingLonger: -0.027, copingEnds: 0.033, stoneLonger: -0.02, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
     collider: (p) => {
       const along = p.length / 2;
       const across = (d + 0.16) / 2;
@@ -151,7 +152,7 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
   // The runs, the piers and the yard's things stand where the placement list has them (villagePlaces.ts, #1228).
   const walls = new THREE.Group();
   walls.name = 'village-farm-walls';
-  for (const run of smallFarmWallRuns(farm)) walls.add(wallRun(ctx, run.sides, wall, run.h));
+  for (const run of smallFarmWallRuns(farm)) walls.add(wallRun(ctx, run.sides, wall, run.h, run.h < farm.wallHeight));
   ctx.root.add(walls);
   ctx.groups.push(walls);
   const spots = smallFarmYardSpots(farm);
@@ -165,6 +166,7 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
     const hz = gz - half;
     const gy = heights.heightAt(hx, hz);
     const g = new THREE.Group();
+    g.name = 'village-farm-gate';
     g.position.set(hx, gy, hz);
     g.rotation.y = Math.PI / 2;
     const L = 3.6;
@@ -174,10 +176,10 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
       g.add(o);
       return o;
     };
-    for (const py of [0.25, 0.5, 0.75, 1.0, 1.25]) bar(L, 0.08, 0.04, L / 2, py);
+    for (const py of [0.25, 0.5, 0.75, 1.0, 1.25]) bar(L - 0.02, 0.08, 0.04, L / 2, py); // each a centimetre short of the stiles' outer edges
     for (const px of [0.05, L - 0.05]) bar(0.1, 1.4, 0.05, px, 0.65);
-    bar(0.08, 0.08, 0.05, 0, 0.5).scale.set(1, 1, 1);
-    const brace = bar(Math.hypot(L, 1) - 0.2, 0.08, 0.04, L / 2, 0.75);
+    bar(0.08, 0.08, 0.06, 0, 0.5);
+    const brace = bar(Math.hypot(L, 1) - 0.2, 0.08, 0.03, L / 2, 0.75); // thinner than the bars it crosses
     brace.rotation.z = Math.atan2(1, L);
     for (const py of [0.3, 1.2]) {
       bar(0.34, 0.06, 0.07, 0.1, py); // the strap along the top and bottom rails

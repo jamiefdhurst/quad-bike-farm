@@ -277,7 +277,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `tarmacTexture` | A tarmac texture of a kind: the village street's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look, { halfWidth } | lane, drive |  | 1 | 2 | 1 | 2 |
+| `tarmacTexture` | A tarmac texture of a kind: the village street's seeded carriageway, the drive's chippings in a worn binder, or the Old Pit's broken lumps | random, kind, look, { halfWidth } | lane, drive, pit |  | 1 | 2 | 1 | 3 |
 | `plainTarmacTexture` | The roads' tarmac: plain stone and binder that tiles with nothing in it to show where, for a road whose own mesh carries its wear and repairs | random |  |  | 1 | 2 | 1 | 1 |
 
 ### Detail layer

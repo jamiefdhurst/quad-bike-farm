@@ -210,6 +210,14 @@ describe('the pub\'s car park (#542)', () => {
   });
 });
 
+/** True if a ray down onto the pair `f` (coplanarOverlaps) meets two faces of `group` within 3 mm of each other. */
+function meets(group, f) {
+  const out = new THREE.Vector3().setComponent(f.axis, f.dir);
+  const ray = new THREE.Raycaster(new THREE.Vector3(...f.at).addScaledVector(out, 0.1), out.clone().negate(), 0, 0.3);
+  const hits = ray.intersectObject(group, true).filter((h) => h.object.visible && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(out) > 0.99);
+  return hits.length > 1 && hits[1].distance - hits[0].distance <= 0.003;
+}
+
 describe('the new buildings, built', () => {
   let village;
   let scene;
@@ -282,6 +290,38 @@ describe('the new buildings, built', () => {
     const fights = coplanarOverlaps(quickRays(group), { gap: 0.003, textured: true });
     const where = (f) => group.worldToLocal(new THREE.Vector3(...f.at)).toArray().map((v) => v.toFixed(3)).join(', '); // in the building's own frame
     expect(fights.slice(0, 5).map((f) => `${f.area.toFixed(5)} m2 at ${where(f)}`), `${fights.length} pairs`).toEqual([]);
+  });
+
+  // Counted on main before #2249's build: the garage 155 (217 without the boxes below), the small farm's yard wall 437 and its gate 63, the street's gardens 12 to 45 each (299), its furniture 42, and the
+  // village signs 10 and 14. What isn't drawn (the boxes you press a key at) is left out. Some gates, benches and signs stand a degree or two off square, and the count takes a face's
+  // place at one corner, so a pair in a garden or the furniture counts if a ray at it meets both faces within 3 mm of each other, which is when they flicker.
+  const homes = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 's1', 's2', 's3', 's4', 's5'].map((id) => `village-${id}-garden`);
+  it.each(['village-garage', 'village-farm-walls', 'village-farm-gate', 'village-furniture', 'village-sign', ...homes])('builds %s with no two faces in one plane either (#1077)', (name) => {
+    const groups = [];
+    villageScene.traverse((o) => { if (o.name === name && !o.isMesh) groups.push(o); });
+    expect(groups.length).toBe(name === 'village-sign' ? 2 : 1);
+    villageScene.updateMatrixWorld(true);
+    for (const group of groups) {
+      const hidden = [];
+      group.traverse((o) => { if (o.isMesh && o.visible && o.material.visible === false) hidden.push(o); });
+      for (const o of hidden) o.visible = false;
+      const fights = coplanarOverlaps(quickRays(group), { gap: 0.003, textured: true }).filter((f) => (name !== 'village-furniture' && !homes.includes(name)) || meets(group, f));
+      for (const o of hidden) o.visible = true;
+      const where = (f) => group.worldToLocal(new THREE.Vector3(...f.at)).toArray().map((v) => v.toFixed(3)).join(', ');
+      expect(fights.slice(0, 5).map((f) => `${f.area.toFixed(5)} m2 at ${where(f)}`), `${fights.length} pairs`).toEqual([]);
+    }
+  });
+
+  // Its lengths meet end to end (#2249), and the coping's joint is the wider, so without its ends let out the wall's stone stood in front of the coping's end at each corner.
+  it('carries the coping of the small farm\'s yard wall out past its stone at the corners', () => {
+    villageScene.updateMatrixWorld(true);
+    const walls = villageScene.getObjectByName('village-farm-walls');
+    const all = [];
+    walls.traverse((o) => { if (o.isMesh) for (let i = 0, p = o.geometry.attributes.position; i < p.count; i++) all.push([p.getX(i), p.getY(i), p.getZ(i)]); });
+    const foot = Math.min(...all.map((v) => v[1])) + 0.1;
+    const reach = (points, axis, way) => Math.max(...points.map((v) => v[axis] * way));
+    const stone = all.filter((v) => v[1] < foot);
+    for (const way of [1, -1]) expect(reach(all, 0, way) - reach(stone, 0, way)).toBeGreaterThan(0.02);
   });
 });
 

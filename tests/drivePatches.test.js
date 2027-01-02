@@ -10,6 +10,7 @@ import { tarmacPixels } from '../src/world/roadMesh.ts';
 import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { createRandom } from '../src/core/random.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { headlessContext } from './helpers/worldModels.js';
 
 // The drive's tarmac, sharp from the seat (#1471): its repairs laid by hand, a little off the drive's line, and its potholes and the gateways' washes
 // where DRIVE_PLAN puts them, carried onto the layer laid over its paint.
@@ -86,7 +87,7 @@ describe('the tarmac laid over the drive and her track (#1471)', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
   it('is a kind of the roads kit, and the lane\'s is the tarmac it always was', () => {
-    expect(TARMAC_KINDS).toEqual(['lane', 'drive']);
+    expect(TARMAC_KINDS).toEqual(['lane', 'drive', 'pit']);
     const look = { seed: 311, bands: 5 };
     // A canvas that keeps the pixels put on it, as the lane's are put (roadTexture).
     const put = [];
@@ -160,5 +161,54 @@ describe('the marks laid in the layer\'s strips (#1471)', () => {
     }
     expect(seen).toBeGreaterThan(30);
     expect(new Set(Array.from({ length: fade.count }, (_, i) => (mark.getW(i) === -1 ? fade.getX(i).toFixed(3) : '')).filter(Boolean)).size).toBeGreaterThan(3);
+  });
+});
+
+describe('the Old Pit\'s broken tarmac (#2249)', () => {
+  /** A document whose canvases write down every stroke put on them, in `strokes`. */
+  const noting = (strokes) => ({
+    createElement: () => {
+      const ctx = new Proxy({}, { get: (_, k) => (...args) => void strokes.push([k, ...args]), set: (_, k, v) => (strokes.push([k, v]), true) });
+      return { width: 0, height: 0, getContext: () => ctx, style: {} };
+    },
+  });
+  /** As the pit drew its own before it was the kit's (quarryTextures.ts on main, 2 January 2027), stroke for stroke. */
+  const pitsOwn = (random, ctx, w, h) => {
+    ctx.fillStyle = '#3b3b3d';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 380; i++) {
+      const v = 70 + Math.floor(random() * 90);
+      ctx.fillStyle = `rgba(${v},${v},${v - 4},0.55)`;
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+    ctx.strokeStyle = 'rgba(20,20,20,0.6)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(random() * w, random() * h);
+      for (let k = 0; k < 4; k++) ctx.lineTo(random() * w, random() * h);
+      ctx.stroke();
+    }
+  };
+
+  it('is the roads kit\'s pit kind, the same strokes from the same draws as the pit\'s own was', () => {
+    const [was, is] = [[], []];
+    const [a, b] = [createRandom(2249), createRandom(2249)];
+    pitsOwn(a, noting(was).createElement().getContext(), 64, 64);
+    vi.stubGlobal('document', noting(is));
+    const { image } = tarmacTexture(b, 'pit');
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    expect([image.width, image.height]).toEqual([64, 64]);
+    expect(is).toEqual(was);
+    expect(b()).toBe(a()); // as many drawn, so nothing dealt after it in the pit moves
+    expect(() => tarmacTexture(null, 'pit')).toThrow(/random/);
+  });
+
+  it('is what the lumps at the pit\'s bellmouth are made of, and the pit has no tarmac of its own', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    expect(Object.keys(await import('../src/world/quarryTextures.ts'))).not.toContain('tarmacTexture');
+    const { buildPitEntrance } = await import('../src/world/quarryProps.ts');
+    const maps = new Set();
+    buildPitEntrance({ ...headlessContext(), scene: new THREE.Scene(), fixedBox: () => {} }).traverse((o) => { if (o.isMesh && o.material.map) maps.add(o.material.map.name); });
+    expect([...maps]).toContain('pit tarmac');
   });
 });

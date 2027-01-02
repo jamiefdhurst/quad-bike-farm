@@ -330,7 +330,7 @@ function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow' | 'gabled' |
     if (b.kind === 'barn' || !('design' in b) || b.design !== design || root.children.length) continue;
     const M = makeVillageMaterials(k.seeded(1511), { doorColours: typeof b.door === 'string' ? [b.door] : [], renders: ['paint' in b ? b.paint : undefined] });
     if (!S) continue;
-    const { group } = k.trace(buildHouse)({ ...FLAT, root, S, groups: [], M }, { ...b, x: 0, z: 0, yaw: 0 }, 3);
+    const { group } = k.trace(buildHouse)({ ...FLAT, root, S, groups: [], M }, { ...b, x: 0, z: 0, yaw: 0, ...('plot' in b ? { plot: undefined } : {}) }, 3); // (its plot is places along the lane, which here would leave its garden no width and its plants no ground)
     if (door) {
       group.updateMatrixWorld(true);
       for (const o of [...group.children]) {

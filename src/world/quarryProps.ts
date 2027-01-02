@@ -19,7 +19,8 @@ import { timberTexture } from './kits/timber.ts';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { quarryPlants } from './quarry.ts';
 import { Parts } from './parts.ts';
-import { rustTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
+import { rustTexture, bellmouthTexture, bellmouthUv } from './quarryTextures.ts';
+import { tarmacTexture } from './kits/roads.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { hawthornShapeAt, pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { HAWTHORN_SHAPES, hawthornModel, ashStandardModel, farCrownTree, scrubBirchGeometry, deadTreeGeometry } from './landmarkProps.ts';
@@ -908,7 +909,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     drape.renderOrder = -1; // see-through only where it feathers into the haul road: before the puddles on it, and any smoke or rain over it
     drape.receiveShadow = true;
     group.add(drape);
-    const tarmac = new THREE.MeshStandardMaterial({ map: tarmacTexture(random), roughness: 0.85 });
+    const tarmac = new THREE.MeshStandardMaterial({ map: tarmacTexture(random, 'pit'), roughness: 0.85 });
     for (const k of plan.chunks) parts.add(tarmac, tarmacChunkGeometry(k.size, k.shape), k.x, surface(k.u, k.v) - 0.012, k.z, k.tilt, k.yaw, k.tilt * 0.5);
   }
   const water = new THREE.MeshStandardMaterial({ color: 0x353a3f, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0, depthWrite: false });
