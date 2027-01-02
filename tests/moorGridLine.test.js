@@ -67,7 +67,7 @@ describe('the line each of the Moor\'s cattle grids closes (#1760)', () => {
     // Across the lane, it may also step aside up to half a metre each way, and is through where nothing stops it at any of them.
     const through = [];
     const far = hedgeOffset(lane, g.s, -MOOR_SIDE);
-    for (let off = -far; off <= hedgeOffset(lane, g.s, MOOR_SIDE); off += 0.05) {
+    for (let off = -far; off <= hedgeOffset(lane, g.s, MOOR_SIDE) - 0.1; off += 0.05) { // (from there the rails turn back along the lane: the next test)
       let open = true;
       for (let along = -0.5; along <= 0.5 && open; along += 0.05) {
         const p = sidePoint(lane, g.s + along, MOOR_SIDE, off);

@@ -452,6 +452,7 @@ export function buildBridleGate(random: Random, fall = 0): THREE.Group {
   const g = new THREE.Group();
   g.name = 'bridleGate';
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 74, 54]), roughness: 0.95 });
+  wood.name = 'bridleTimber'; // for whoever hangs rails on its post
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const w = 1.4;
   for (const sz of [-1, 1]) {

@@ -21,18 +21,31 @@ export const moorFlockOn = (date: { month: number }): boolean => date.month >= M
 /** How far past the lane's middle a sheep may stand where the lane is open to the common: onto the tarmac of its west half, no further. */
 export const LANE_FLOCK_REACH = 1.5;
 
+/** A cattle grid as the flock minds it (moorPlaces.ts `MoorGridPlace`): its middle, the lane's way there, and which way along it leads off the common. */
+export interface FlockGrid { x: number; z: number; tx: number; tz: number; out: number }
+const GRID_KEEP = 2.3; // m short of a grid's line a sheep stops: clear of its bars
+const GRID_PAST = 30; // m past it the lane is no place for the flock
+
 /** How far from the lane's middle, on the common's side, the flock may graze its verge between the grids. */
 export const LANE_BAND = 9;
 
 /**
  * Whether a sheep may stand at (x, z): on the common (`moor.clear`) or the lane's verge and west half between the grids, and out of the flushes, the outcrops' humps and
- * any water, the stream at the lane's ford included (`gridZ` is [lowest, highest] z of the two, `waterAt` the hill's).
+ * any water, the stream at the lane's ford included (`gridZ` is [lowest, highest] z of the two, `waterAt` the hill's). `grids` are the two as they stand: no sheep goes past
+ * the line its grid, gate and rails close across the lane (#1760), which runs at a slant to the map.
  */
-export function moorFlockAllowed(moor: FlockMoor, gridZ: number[], waterAt: (x: number, z: number) => number): (x: number, z: number) => boolean {
+export function moorFlockAllowed(
+  moor: FlockMoor, gridZ: number[], waterAt: (x: number, z: number) => number, grids: readonly FlockGrid[] = [],
+): (x: number, z: number) => boolean {
   const [z0, z1] = gridZ;
   return (x, z) => {
     if (!moor.inside(x, z) || moor.wetAt(x, z) > 0.3 || moor.reliefAt(x, z) > 0.25) return false;
     if (waterAt(x, z) >= 0.05) return false; // as the hill's flocks: before the lane's band, or they stood in the ford (#1090)
+    for (const g of grids) {
+      const [dx, dz] = [x - g.x, z - g.z];
+      const out = (dx * g.tx + dz * g.tz) * g.out;
+      if (out > -GRID_KEEP && out < GRID_PAST && Math.abs(dz * g.tx - dx * g.tz) < LANE_BAND) return false;
+    }
     const edge = moor.laneEdge(z);
     // `moor.clear` keeps 9 m off the lane (it is the plants' and rocks' rule), but the flock may graze its verge and cross it between the grids.
     if (z > z0 && z < z1 && x >= edge - LANE_BAND && x < edge + LANE_FLOCK_REACH) return true;

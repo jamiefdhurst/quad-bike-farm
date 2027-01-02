@@ -660,7 +660,7 @@ export function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'sc
   const grids = moorGrids(road, layout); // the tarmac stops just under the outer edges of the sills of the Moor's cattle grids, which stand over their pits (#1760)
   for (const g of grids) bare.push({ from: g.s - MOOR_GRID_LENGTH / 2 - GRID_SILL, to: g.s + MOOR_GRID_LENGTH / 2 + GRID_SILL });
   const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: onRoad(roadTarmac(), road.halfWidth), wear: wearOf(net, 'backLane', (x, z) => heights.heightAt(x, z)) });
-  const [along, across] = [MOOR_GRID_LENGTH / 2 + GRID_SILL - 0.05, gridWidth(road) / 2];
+  const [along, across] = [MOOR_GRID_LENGTH / 2 + GRID_SILL - 0.01, gridWidth(road) / 2];
   const pits = grids.map((g) => ({ x: g.x, z: g.z, yaw: Math.atan2(-g.tz, g.tx), minX: -along, maxX: along, minZ: -across, maxZ: across }));
   cutHoles(carriageway.geometry, [...laneDrains(road).map((d) => ({ x: d.x, z: d.z, yaw: d.yaw, ...drainHole(-d.side) })), ...pits]);
   inStretches(carriageway);

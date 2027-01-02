@@ -81,8 +81,8 @@ export function bridleGateAt(lane: Pick<Road, 'samples' | 'length'>, gr: MoorGri
 /** m: half a grid rail's collider's thickness, its posts' own. */
 export const GRID_RAIL = { thick: 0.07 };
 
-/** A length of post and rail by a grid, from one place on the ground to another; `ditch` where it crosses the lane's ditch and has low rails down in it. */
-export interface GridRail { name: string; from: [number, number]; to: [number, number]; ditch?: boolean }
+/** A length of post and rail by a grid, from one place on the ground to another; `ditch` where it crosses the lane's ditch and has low rails down in it, `onGate` where its rails start from the bridle gate's own post. */
+export interface GridRail { name: string; from: [number, number]; to: [number, number]; ditch?: boolean; onGate?: boolean }
 
 /**
  * The post and rail that closes the rest of the common's line by a grid (#1760). On the common's side from the bridle gate's far post back to the hedge, which stops
@@ -99,9 +99,9 @@ export function gridRails(lane: Road, gr: MoorGridPlace): GridRail[] {
   const post = GRID_RAIL.thick;
   const back = gr.s + gr.out * (GRID_HEDGE_BACK + 0.25);
   return [
-    { name: "the common's rails", from: at(gr.s + gr.out * 0.02, MOOR_SIDE, gr.gate.off + BRIDLE_SOLID.half + post), to: at(back, MOOR_SIDE, hedgeOffset(lane, back, MOOR_SIDE) - 0.1) },
+    { name: "the common's rails", from: at(gr.s + gr.out * 0.02, MOOR_SIDE, gr.gate.off + BRIDLE_SOLID.half - 0.05), to: at(back, MOOR_SIDE, hedgeOffset(lane, back, MOOR_SIDE) - 0.1), onGate: true },
     { name: 'the verge rails', from: at(gr.s, far, gridWidth(lane) / 2 + GRID_KERB.width + post), to: at(gr.s, far, hedge - 1.25) },
-    { name: 'the ditch rails', from: at(gr.s, far, hedge - 1.25), to: at(gr.s, far, hedge - 0.15), ditch: true },
+    { name: 'the ditch rails', from: at(gr.s, far, hedge - 1.25), to: at(gr.s, far, hedge + 0.2), ditch: true },
   ];
 }
 

@@ -6,13 +6,15 @@ import { Track } from '../src/world/track.ts';
 import { Flock, DEFAULT_FLOCK_PARAMS, FLOCK_PARAM_RANGES } from '../src/world/flock.ts';
 import { moorFlockOn, moorFlockAllowed, moorFlockCentre, LANE_FLOCK_REACH } from '../src/world/moorFlock.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { moorGrids } from '../src/world/moorPlaces.ts';
+import { sidePoint, hedgeOffset, MOOR_SIDE } from '../src/world/laneHedges.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const two = LAYOUT;
 const heights = createTerrainHeight(two, new Track(two.trackPoints));
 const moor = heights.moor;
 const gridZ = two.moor.grids.map((g) => g.near[1]).sort((a, b) => a - b);
-const allowed = moorFlockAllowed(moor, gridZ, (x, z) => heights.hill.waterAt(x, z));
+const allowed = moorFlockAllowed(moor, gridZ, (x, z) => heights.hill.waterAt(x, z), moorGrids(roadNetwork(two).road('backLane'), two));
 const centre = moorFlockCentre(moor, two.moor.gate);
 
 describe('the Moor\'s summer flock (#821)', () => {
@@ -72,5 +74,26 @@ describe('the Moor\'s summer flock (#821)', () => {
       }
     }
     expect(stood).toBeGreaterThan(10000);
+  });
+
+  it('may not stand on a grid, or anywhere between the hedges past the line it closes (#1760)', () => {
+    const lane = roadNetwork(two).road('backLane');
+    for (const g of moorGrids(lane, two)) {
+      const out = [];
+      for (let along = -1.8; along <= 20; along += 0.25) {
+        for (const side of [-1, 1]) {
+          for (let off = 0; off < hedgeOffset(lane, g.s, side); off += 0.25) {
+            const p = sidePoint(lane, g.s + g.out * along, side, off);
+            if (allowed(p.x, p.z)) out.push([g.id, along, side * off]);
+          }
+        }
+      }
+      expect(out).toEqual([]);
+      const inside = [5, 10, 15, 20, 30, 40, 50, 60].filter((m) => {
+        const p = sidePoint(lane, g.s - g.out * m, MOOR_SIDE, 4);
+        return allowed(p.x, p.z);
+      });
+      expect(inside.length).toBeGreaterThan(0); // and along the common from it, it may
+    }
   });
 });

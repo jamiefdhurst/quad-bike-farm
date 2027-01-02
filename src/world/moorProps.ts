@@ -220,16 +220,15 @@ export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number,
 const RAIL_UP = [0.2, 0.46, 0.78, 1.1];
 const DITCH_STEP = 0.2;
 
-/** The post and rail that closes the common's line by a grid (moorPlaces.ts `gridRails`), standing on the ground as it is, its rails along the ground's fall. */
-export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number, z: number) => number): THREE.Group {
+/** The post and rail that closes the common's line by a grid (moorPlaces.ts `gridRails`), standing on the ground as it is, its rails along the ground's fall, in the gate's own `timber`. */
+export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number, z: number) => number, timber: THREE.Material = paletteMaterial('timber')): THREE.Group {
   const group = new THREE.Group();
   group.name = 'moorGridRails';
-  const timber = paletteMaterial('timber', { colour: 0xc0b2a2 }); // weathered as dark as the gate beside it
   const posts: Array<[number, number]> = [];
-  for (const { from, to, ditch } of rails) {
+  for (const { from, to, ditch, onGate } of rails) {
     const flat = Math.hypot(to[0] - from[0], to[1] - from[1]);
     const turn = Math.atan2(to[0] - from[0], to[1] - from[1]); // local z along the run
-    for (const at of [from, to]) {
+    for (const at of onGate ? [to] : [from, to]) {
       if (posts.some((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) < 0.05)) continue;
       posts.push(at);
       for (const p of fencePostPieces('short')) {
@@ -625,7 +624,9 @@ export function buildMoorProps(c: BuildContext): {
     fixedBox(gp.x, gy + 0.55, gp.z, BRIDLE_SOLID.half, 0.8, BRIDLE_SOLID.thick, gp.turn);
     // And post and rail closing the rest of the line, to the hedge on both sides.
     const rails = gridRails(lane, gr);
-    const fence = buildGridRails(rails, heights.heightAt);
+    let wood: THREE.Material | undefined;
+    gate.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.name === 'bridleTimber') wood = o.material; });
+    const fence = buildGridRails(rails, heights.heightAt, wood);
     mergeInto(fence); // one draw a grid
     group.add(fence);
     for (const r of rails) {
