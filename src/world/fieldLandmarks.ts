@@ -137,7 +137,7 @@ export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => nu
 export interface CropMargin { at(x: number, z: number): number; outline: Array<[number, number]>; middle: readonly [number, number] }
 
 /** m round each thing that stands in the middle of a crop, where the drill and the sprayer go by it. The trees in the hedges and the meadows have no crop to keep off. */
-export const CROP_KEPT_OFF: Partial<Record<string, number>> = { loneOak: 4.6, oldGateposts: 3.4, castRoller: 2.8 };
+export const CROP_KEPT_OFF: Partial<Record<string, number>> = { loneOak: 5.4, oldGateposts: 3.4, castRoller: 2.8 };
 /** How far out the pond's margin goes, a part of its dish (`pondShape`): 3 to 5 m past the water. */
 const POND_MARGIN = 1.27;
 const MARGIN_STEPS = 96;

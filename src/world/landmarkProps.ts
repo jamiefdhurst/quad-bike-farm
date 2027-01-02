@@ -30,7 +30,7 @@ import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from './kits/fixings.ts';
 import { drawnGround } from './riverWater.ts';
-import { pondSheet, POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
+import { cropMargins, pondSheet, POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';
 
@@ -1136,13 +1136,27 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     random(); // the old round's shade
     const turn = pads() * TAU;
     for (let n = 0; n < 3; n++) {
-      const size = Math.min(0.2, r * 0.46) * (0.6 + pads() * 0.4);
+      const size = Math.min(0.24, r * 0.48) * (0.6 + pads() * 0.4);
       const out = r - size;
       const [x, z] = [px + Math.cos(turn + (n * TAU) / 3) * out, pz + Math.sin(turn + (n * TAU) / 3) * out];
       if (sheet.covers(cx + (x - cx) * 1.12, cz + (z - cz) * 1.12)) weed.push(lilyPad(pads, x, level + 0.012, z, size));
     }
   }
   group.add(mesh(mergeGeometries(weed), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'lilyPads'));
+  // Rough grass in the margin the drill goes round (#1686), thickest at its edge, and none in the water or where the stock come down.
+  const [belt] = cropMargins([spot]);
+  const rough = streamFor('pondMarginGrass');
+  const tufts: THREE.Matrix4[] = [];
+  for (let tries = 0; belt && tufts.length < 130 && tries < 900; tries++) {
+    const [ex = cx, ez = cz] = belt.outline[Math.floor(rough() * belt.outline.length)] ?? [];
+    const k = rough() < 0.65 ? 0.9 + rough() * 0.11 : 0.55 + rough() * 0.4;
+    const [x, z] = [cx + (ex - cx) * k, cz + (ez - cz) * k];
+    const [turn, s] = [rough() * TAU, 0.45 + rough() * 0.55];
+    if (sheet.covers(cx + (x - cx) * 0.94, cz + (z - cz) * 0.94) || Math.hypot(x - drink.position.x, z - drink.position.z) < 3) continue;
+    tufts.push(matrixAt(x, drawn1m.heightAt(x, z) - 0.03, z, turn, s * 1.2, s, s * 1.2));
+  }
+  const [[, tuft] = []] = weedModels(rough, ['grass'], { light: true });
+  if (tuft) group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', tileSize: 400 }));
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
   const lx = cx + spotRx * 0.45;

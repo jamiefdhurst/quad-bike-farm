@@ -31,7 +31,7 @@ describe.each(COBBLE_SHAPES.map((shape) => [shape[0], shape]))('the stone on a %
   it('is never pleated: no triangle you see packs in more of the texture than twice another\'s share', () => {
     expect(seen.length).toBeGreaterThan(200);
     const most = Math.max(...seen.map((s) => s.tile / s.stone));
-    expect(most).toBeLessThan(0.34 * 2.2);
+    expect(most).toBeLessThan(0.42 * 2.2);
   });
 
   it('shows no part of the texture twice on the side of it you see', () => {

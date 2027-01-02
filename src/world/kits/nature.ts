@@ -2398,7 +2398,7 @@ const PATS: Record<PatAge, { plops: Plop[]; slump?: boolean; fold: number; ragge
       { x: 0, z: 0, r: 0.175, top: 0.015, folds: 2.1, turn: 0.4 }, { x: 0.08, z: 0.05, r: 0.118, top: 0.022, folds: 2.1, turn: 3.9 }, { x: -0.075, z: 0.035, r: 0.11, top: 0.026, folds: 2.2, turn: 5.6 },
       { x: 0.02, z: -0.05, r: 0.112, top: 0.034, folds: 2.5, turn: 1.5 }, { x: 0.005, z: 0.02, r: 0.07, top: 0.043, folds: 1.7, turn: 4.4 },
     ],
-    slump: true, fold: 0.007, ragged: 1.5, round: 150, through: 6, blade: 0.066,
+    slump: true, fold: 0.007, ragged: 1.5, round: 190, through: 8, blade: 0.07,
   },
   crusted: {
     plops: [
@@ -2421,7 +2421,7 @@ const plopRim = (p: Plop, a: number, ragged: number): number =>
 const CRUST_LUMPS = lumpyNoise(seeded(1688), 11);
 const CRUST_PITS = lumpyNoise(seeded(1689), 34);
 const CRUST_CRACKS: ReadonlyArray<{ wide: number; line: ReadonlyArray<readonly [number, number]> }> = ([
-  [-0.15, 0.035, -0.35, 19, 0.0042], [0.055, -0.15, 1.9, 13, 0.0034], [0.05, -0.03, 1.7, 10, 0.0034], [-0.07, -0.02, -1.9, 8, 0.0026],
+  [-0.15, 0.035, -0.35, 19, 0.0052], [0.055, -0.15, 1.9, 13, 0.0044], [0.05, -0.03, 1.7, 10, 0.0044], [-0.07, -0.02, -1.9, 8, 0.0034],
 ] as const).map(([x0, z0, turn, steps, wide], n) => {
   const random = seeded(1690 + n);
   let [x, z, way] = [x0, z0, turn];
@@ -2494,7 +2494,7 @@ function patRim(age: PatAge, a: number): number {
 
 /** Each age's colours, 0 to 255: down in a groove, on top of a fold, at the rim, and the chopped stalks in it. */
 const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tint; stalks: number }> = {
-  fresh: { groove: [27, 24, 12], top: [86, 76, 41], rim: [70, 66, 32], stalk: [122, 116, 58], stalks: 150 },
+  fresh: { groove: [27, 24, 12], top: [86, 76, 41], rim: [76, 78, 33], stalk: [122, 116, 58], stalks: 150 },
   crusted: { groove: [38, 29, 19], top: [122, 101, 72], rim: [56, 43, 28], stalk: [156, 134, 96], stalks: 130 },
   old: { groove: [44, 34, 23], top: [172, 158, 126], rim: [84, 70, 48], stalk: [208, 194, 162], stalks: 700 },
 };
@@ -2503,7 +2503,9 @@ const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tin
  * How much of a pat there is at its rim, 0 or 1, where its page is cut out (#1686): the fresh one's thin edge is torn into the grass and the old one's crumbled. A whole
  * edge, as the crusted one still has under its skin, drew as a hard dark line round a shape laid on the ground.
  */
-const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.3 : 0.24) + 0.34 * rough;
+const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.4 : 0.24) + 0.34 * rough;
+/** The sky on fresh dung, which shines wet along its folds whatever the weather. */
+const PAT_GLINT = [138, 141, 134] as const;
 
 /** Paints the cowpats' page (#1686): each age from above, its folds darker in their grooves, blotched, with the chopped stalks that show as it dries, cut out along its rim (`patTorn`). */
 function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
@@ -2520,14 +2522,17 @@ function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
         const v = (j + 0.5) / h;
         const [x, z] = [(u - 0.5) * PAT_SPAN, (v - 0.5) * PAT_SPAN];
         const at = patHeight(age, x, z);
-        const lit = (1 - at.groove * 0.85) * (0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v));
+        const lit = (1 - at.groove * 0.85) * (age === 'old' ? 0.84 + 0.2 * noise(u, v) + 0.24 * fine(u, v) : 0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v)); // the old one's blotches fainter, or they hid its cracks
+        const around = (Math.atan2(z, x) / TAU + 1) % 1; // the fresh one's edge is torn by the blades that stand in it, so its notches run in from the rim
+        const rough = age === 'fresh' ? 0.9 * fine(around, 0.5) + 0.5 * fine((around * 2.3) % 1, 0.3) : fine(u, v) + 0.5 * noise(u, v);
+        const glint = age === 'fresh' ? 0.5 * at.rim * (1 - at.groove) * Math.max(0, Math.min(1, (noise((u + 0.5) % 1, v) + 0.6 * fine(u, (v + 0.5) % 1) - 0.12) * 3)) : 0;
         const k = Math.max(0, Math.min(1, lit));
         const o = (j * w + i) * 4;
         for (let c = 0; c < 3; c++) {
           const body = (tone.groove[c] ?? 0) + ((tone.top[c] ?? 0) - (tone.groove[c] ?? 0)) * k;
-          data[o + c] = (tone.rim[c] ?? 0) * (0.8 + 0.4 * k) * (1 - at.rim) + body * at.rim;
+          data[o + c] = ((tone.rim[c] ?? 0) * (0.8 + 0.4 * k) * (1 - at.rim) + body * at.rim) * (1 - glint) + (PAT_GLINT[c] ?? 0) * glint;
         }
-        data[o + 3] = at.rim > 0 && patTorn(age, at.rim, fine(u, v) + 0.5 * noise(u, v)) ? 0 : 255;
+        data[o + 3] = at.rim > 0 && patTorn(age, at.rim, rough) ? 0 : 255;
       }
     }
   });
@@ -2611,6 +2616,9 @@ export function patMaterial(): THREE.MeshStandardMaterial {
 /** What the cowpats took from a builder's own numbers before #1686, the meadow's lumpy disc and the neighbour's folded one: still taken, so all it deals after them is as it was. */
 export const OLD_PAT_DRAWS = { lumpy: 165, folded: 5 } as const;
 
+/** What the fresh and the old cowpat's grass took from a builder's numbers as they were first built. */
+const OLD_BLADE_DRAWS: Partial<Record<PatAge, number>> = { fresh: 95 * 8, old: 110 * 8 + 12 * 7 };
+
 /**
  * A cowpat of `age` (#1686), lying on the ground at its middle: its folds from `patHeight`, its rim let down into the ground, and the grass standing round it, which
  * grows longer and greener the older it is, leaning out of `random`. Each age is one shape, so a field of them is an age's tiles, turned and sized by where they lie.
@@ -2618,6 +2626,12 @@ export const OLD_PAT_DRAWS = { lumpy: 165, folded: 5 } as const;
 export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.BufferGeometry {
   const { plops, round, through, blade } = PATS[age];
   const [u0, u1] = PAT_PAGE[age];
+  const before = OLD_BLADE_DRAWS[age];
+  if (before) { // rebuilt, with grass of its own number: what it took stays taken, so the next age's grass is as it was
+    const from = random();
+    skipDraws(random, before - 1);
+    random = seeded(Math.floor(from * 1e6));
+  }
   const parts: THREE.BufferGeometry[] = [];
   const rings = [0.001, 0.14, 0.27, 0.39, 0.5, 0.61, 0.71, 0.8, 0.88, 0.95, 0.995, 1.05];
   const segs = 48;
@@ -2651,7 +2665,7 @@ export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.Buffer
   const tint = new THREE.Color();
   const grow = (x: number, z: number, y: number, yaw: number, len: number): void => {
     const [dx, dz] = [Math.cos(yaw), Math.sin(yaw)];
-    const half = 0.0035 + random() * 0.003;
+    const half = (0.0035 + random() * 0.003) * (age === 'fresh' ? 0.65 : 1);
     const bow = 0.25 + random() * 0.75;
     const lush = random();
     const at = (t: number, side: number): [number, number, number] => {
@@ -2847,7 +2861,7 @@ export const COBBLE_SHAPES: ReadonlyArray<readonly [StoneShape, number, number, 
 /**
  * How much of the stone's tile a cobble's own radius takes, from its top down its sides: a tile is about as far as you see round one from any side, so nothing on it shows twice.
  */
-const COBBLE_TILE = 0.34;
+const COBBLE_TILE = 0.42;
 
 /**
  * A river cobble: the kit's rock with its split faces worn away towards an egg and flattened, longer than it is wide and wider than it is deep. Its stone is laid
