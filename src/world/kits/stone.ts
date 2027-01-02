@@ -511,9 +511,10 @@ function pit(random: () => number): Texture {
 }
 
 /**
- * A river cobble's surface (#1686): one stone and not a mass of them, sandstone or flint worn smooth, after the cobbles at Nash Point in Glamorgan
- * (Wikimedia Commons, "Cobbles Nash Point"). A fine even grain, tones that drift softly across it, its bedding left as a band or two you can
- * hardly see, a thin pale vein here and there and a few small pits where it has been knocked. No pebbles set in it, and no lichen, which the water keeps off. Each stone's own tone is its tint.
+ * A river cobble's surface (#1686): one stone and not a mass of them, sandstone or flint worn smooth, after the cobbles at Nash Point in
+ * Glamorgan (Wikimedia Commons, "Cobbles Nash Point"). A fine even grain, tones that drift softly across it, its bedding left as a band or two
+ * you can hardly see, a thin pale vein here and there and a few small pits where it has been knocked. No pebbles set in it, and no lichen, which
+ * the water keeps off. Each stone's own tone is its tint.
  */
 export function wornStoneTexture(random: () => number): Texture {
   return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {

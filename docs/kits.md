@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 9 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`, `crackWillowModel`, `pollardModel`.
 
-72 kit modules, 381 pieces.
+72 kit modules, 382 pieces.
 
 ## Kits by thing
 
@@ -213,7 +213,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `cowpatModel` | A cowpat with grass at its rim: fresh, wet and slumped in folds, crusted over, or an old flat crust, pale and cracked, with the grass grown up round it | random, age | fresh, crusted, old |  | 1 | 1,650 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, soil at its foot: the shape alone, for a place that sizes it and then lays its stone on with `layStoneUvs` | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 2 |
 | `laidRock` | The same rock with its stone texture laid on, a tile a metre from the side each face looks, ready to be drawn | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 6 |
-| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 2 |
+| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 0 |
+| `pitStoneMaterial` | The Old Pit's one stone material: flint and gravel set in sand, moss to the north | nothing |  |  | 1 | 288 | 1 | 2 |
 | `riverStoneMaterial` | The river cobbles' material: stone worn clean by water under each one's own tint, with no moss, and glossy where its tint is dark with wet | random |  |  | 1 | 288 | 1 | 2 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 7 |

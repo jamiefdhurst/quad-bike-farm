@@ -65,7 +65,7 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
-import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, laidRock, cobbleTint, rockMaterial, riverStoneMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken } from '../world/kits/nature.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, laidRock, cobbleTint, pitStoneMaterial, riverStoneMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken } from '../world/kits/nature.ts';
 import { brackenStands, moorColours } from '../world/moorCover.ts';
 import { fieldOaks } from '../world/fieldOaks.ts';
 import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream } from '../world/kits/willow.ts';
@@ -618,7 +618,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   }),
   // The Old Pit's stones (#1004) as buildBoulders makes them: two big boulders, and a slab and a long one of the loose stones.
   piece('world', 'pitStones', (k) => {
-    const material = rockMaterial();
+    const material = pitStoneMaterial();
     return inARow(1.7, ([['boulder', 3], ['boulder', 3], ['slab', 2], ['long', 2]] as const).map(([shape, detail]) => new THREE.Mesh(k.trace(laidRock)(k.random, detail, shape), material)));
   }),
   // Her farmhouse (#910), on its own shape from the farm's plan.

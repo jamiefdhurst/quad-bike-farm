@@ -55,7 +55,7 @@ import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fenci
 import { buildPitHeaps } from './pitHeaps.ts';
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint, sinkInSlope } from './pitGrowth.ts';
-import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, laidRock, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, laidRock, pitStoneMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
 import type { BuildContext } from './buildContext.ts';
@@ -289,7 +289,7 @@ export const PIT_STONES = {
 function buildBoulders(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THREE.Group): void {
   const { heights, fixedBox } = c;
   const random = streamFor('pitStones');
-  const material = rockMaterial();
+  const material = pitStoneMaterial();
   // A stone sits in the ground, not on it: its middle at the ground's height, lower again on a slope, so the scree comes up round it.
   const sunk = (x: number, z: number, h: number): number => {
     const y = heights.heightAt(x, z);
@@ -709,7 +709,7 @@ function buildLip(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THRE
   // The scree's loose stones, and with them the flints turned up in the rough (quarryPlants' `stones`): small, so a light shape and the rough's draw distance.
   const stones = scree.map((p) => matrixAt(p.x, ground(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s * (1.1 + (p.shape ?? NaN) * 0.5), p.s * (0.6 + (p.shape ?? NaN) * 0.3), p.s));
   for (const [x = NaN, z = NaN, size = NaN] of plants.stones) stones.push(matrixAt(x, ground(x, z) - size * 0.3, z, random() * TAU, size * (1.1 + random() * 0.4), size * (0.55 + random() * 0.3), size));
-  if (stones.length) group.add(drawDistance.add(placeInNumbers({ geometry: laidRock(random, 0), material: rockMaterial() }, stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
+  if (stones.length) group.add(drawDistance.add(placeInNumbers({ geometry: laidRock(random, 0), material: pitStoneMaterial() }, stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
   site.add(group);
   return group;
 }

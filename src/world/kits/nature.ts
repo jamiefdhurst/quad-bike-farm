@@ -3267,6 +3267,13 @@ export function riverStoneMaterial(random: Random = streamFor('riverStoneTexture
   return withWet(new THREE.MeshStandardMaterial({ map: wornStoneTexture(random), vertexColors: true, roughness: 0.95, metalness: 0 }));
 }
 
+let pitStone: THREE.MeshStandardMaterial | null = null;
+/** The Old Pit's one stone material: its boulders, its loose stones and its scree share it, as the field stones share theirs. */
+export function pitStoneMaterial(): THREE.MeshStandardMaterial {
+  pitStone ??= rockMaterial();
+  return pitStone;
+}
+
 let fieldStone: THREE.MeshStandardMaterial | null = null;
 /**
  * The field stones' one material (#899): `rockMaterial` of the `field` kind (thin beds, grain and lichen, moss to the north), from a stream of its
@@ -4336,6 +4343,7 @@ export const KIT: Kit = {
       kinds: STONE_SHAPE_NAMES, sample: (shape = 'boulder') => sampleMesh(laidRock(sampleRandom(), 3, isStoneShape(shape) ? shape : 'boulder'), fieldStoneMaterial()),
     },
     { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint, with moss on its north side', takes: 'random, kind', sample: () => materialBall(rockMaterial(sampleRandom())) },
+    { name: 'pitStoneMaterial', about: 'The Old Pit\'s one stone material: flint and gravel set in sand, moss to the north', takes: 'nothing', sample: () => materialBall(pitStoneMaterial()) },
     { name: 'riverStoneMaterial', about: 'The river cobbles\' material: stone worn clean by water under each one\'s own tint, with no moss, and glossy where its tint is dark with wet', takes: 'random', sample: () => materialBall(riverStoneMaterial(sampleRandom())) },
     { name: 'fieldStoneMaterial', about: 'The field stones\' one material: thin beds, grain and lichen, moss to the north', takes: 'nothing', sample: () => materialBall(fieldStoneMaterial()) },
     { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
