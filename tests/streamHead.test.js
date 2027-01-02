@@ -39,7 +39,7 @@ describe('the head of the Moor\'s stream', () => {
     const [first] = sections;
     expect(first.d).toBeLessThan(1.5); // the spring's wet lip runs out to about there
     expect(first.shows).toBeLessThan(0.001);
-    const start = sections.filter((c) => c.d < 2.5);
+    const start = sections.filter((c) => c.d > 1.6 && c.d < 3);
     for (const c of start) {
       expect(c.wide).toBeLessThan(0.6);
       expect(c.deep).toBeLessThan(0.1);
@@ -47,14 +47,21 @@ describe('the head of the Moor\'s stream', () => {
     }
   });
 
+  it('runs unbroken from the edge of the spring\'s own water, over its lip', () => {
+    const [first] = sections;
+    expect(first.d).toBeLessThan(0.7);
+    expect(first.y).toBeGreaterThan(heights.heightAt(sx + first.d, LAYOUT.moor.spring.at[1]) + 0.1); // up on the lip, not under it
+    expect(sections.filter((c) => c.d > 0.9).every((c) => c.shows > 0.99)).toBe(true);
+  });
+
   it('widens and deepens all the way to its full channel, with no step, and is the channel\'s own water from there', () => {
-    const head = sections.filter((c) => c.d < 17);
+    const head = sections.filter((c) => c.d < 25);
     for (let i = 1; i < head.length; i++) {
       expect(head[i].wide - head[i - 1].wide).toBeLessThan(0.45);
       expect(head[i].y).toBeLessThan(head[i - 1].y + 0.02); // it never runs uphill
     }
     const { hill } = heights;
-    for (const c of sections.filter((q) => q.d >= 16 && q.d < 60)) {
+    for (const c of sections.filter((q) => q.d >= 24 && q.d < 60)) {
       expect(c.wide).toBeCloseTo(hill.halfAt(sx + c.d) * 1.9, 3);
       expect(c.deep).toBeCloseTo(hill.waterDepthAt(sx + c.d), 3);
     }
@@ -64,7 +71,7 @@ describe('the head of the Moor\'s stream', () => {
     view.update(0.1, 1, 0.22, 1);
     const pos = view.mesh.geometry.getAttribute('position');
     expect(pos.getY(0) - sections[0].y).toBeCloseTo(0, 3);
-    const k = sections.findIndex((c) => c.d >= 20);
+    const k = sections.findIndex((c) => c.d >= 25);
     expect(pos.getY(k * 2) - sections[k].y).toBeCloseTo(0.22, 3);
   });
 });

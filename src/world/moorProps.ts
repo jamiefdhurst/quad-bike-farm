@@ -29,7 +29,7 @@ import { buildBridleGate } from './kits/gates.ts';
 import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
 import { GRID_BAR, cattleGridMaterials, cattleGridPieces, gridBarGeometry, gridBarPlaces, wetEarthMaterial } from './kits/ground.ts';
-import { STREAM_HEAD, bankAt, headSection } from './streamHead.ts';
+import { SPRING, STREAM_HEAD, bankAt, headSection, springEdge, springLevel } from './streamHead.ts';
 import type { Hill } from './hill.ts';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
 import { paletteMaterial } from './kits/palette.ts';
@@ -254,11 +254,6 @@ export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number,
   return group;
 }
 
-/** The spring's pool, m: how far across it is from its middle, and how far down the slope of the ring of stones' middle that is, as the water gathers to the low side. */
-const SPRING = { radius: 0.55, down: 0.12, sides: 22 };
-/** How far out the water reaches at `a` round the spring (radians, east at 0 and south a quarter on): a hollow worn by water, not a circle. */
-const springEdge = (a: number): number => SPRING.radius * (1 + 0.08 * Math.sin(2 * a + 1) + 0.05 * Math.sin(5 * a));
-
 /** The spring's earth under its water, above it, and mossed: as bright as the turf it runs out into. */
 const [wetBed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]];
 /** A mesh of wet earth from its corners, each with its tint and how much of it shows, laid on the ground. */
@@ -328,18 +323,17 @@ function springRunnel(heightAt: (x: number, z: number) => number, [cx, cz]: read
   const sides = [-1, 1].flatMap((side) => [[side, 1, 0.34], [side, 0.45, 0.2], [side, 0, 0.07], [side, -1, -0.02]]); // from the outside in on each side: which, where between the bank's crest (0) and its foot (1) or down in the bed (-1), and how far past the water
   const across = [...sides.slice(0, 4), ...sides.slice(4).reverse()];
   let rows = 0;
-  for (let d = 1; d <= H.banksTo; d += 0.25) {
+  for (let d = H.lipTo; d <= H.banksTo; d += 0.25) {
     const x = west + d;
     const z = stream.streamZ(x);
     const bed = heightAt(x, z);
-    const w = headSection(Math.max(d, H.from), { half: stream.halfAt(x) * 0.95, depth: stream.waterDepthAt(x) }, bankAt(heightAt, x, z, stream.halfAt(x)));
-    const shows = THREE.MathUtils.smoothstep(d, 1, 1.5) * (1 - THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo));
-    const sunk = 0.12 * THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo); // under the channel's own bed by the end, or it would cover the water there
+    const w = headSection(d, { half: stream.halfAt(x) * 0.95, depth: stream.waterDepthAt(x) }, bankAt(heightAt, x, z, stream.halfAt(x)));
+    const shows = THREE.MathUtils.smoothstep(d, H.lipTo, H.lipTo + 0.5) * (1 - THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo)); // faded out, not cut off
     across.forEach(([side, foot, out], k) => {
       const r = side * (w.half + out + (foot > 0 ? 0.07 * Math.sin(d * 1.9 + side * 2) * foot : 0));
       const ground = heightAt(x, z + r);
       const y = foot < 0 ? bed + 0.035 : foot === 1 ? ground + 0.02 : Math.max(ground + 0.03, bed + w.depth + 0.025 * (1 - foot));
-      pos.push(x, y - sunk, z + r);
+      pos.push(x, y, z + r);
       uv.push((x - cx) / 0.9, (z + r - cz) / 0.9);
       const tint = foot < 0 ? wetBed : foot === 0 ? mud : mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, foot === 1 ? 0.9 : 0.55));
       const worn = 0.92 + 0.08 * Math.sin(d * 5.1 + k * 2);
@@ -367,12 +361,7 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random' | 'drawDistance'
   const geo = stoneGeometry(random, 0);
   const mat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), roughness: 0.95, flatShading: true });
   const x = sx + SPRING.down;
-  // Level with the highest ground round its edge, so none of it stands up through the water.
-  let level = -Infinity;
-  for (let i = 0; i < SPRING.sides; i++) {
-    const a = (i / SPRING.sides) * Math.PI * 2;
-    level = Math.max(level, heights.heightAt(x + Math.cos(a) * springEdge(a), sz + Math.sin(a) * springEdge(a)) + 0.045);
-  }
+  const level = springLevel(heights.heightAt, [x, sz]);
   const surface = new THREE.CircleGeometry(1, SPRING.sides).rotateX(-Math.PI / 2);
   const at = surface.getAttribute('position');
   for (let i = 1; i < at.count; i++) {

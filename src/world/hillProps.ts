@@ -18,7 +18,7 @@ import { leadFoam, riffleFoam } from './riverPlaces.ts';
 import { drawnEdge, drawnGround, farWater, foamStrips, joinedOnto, stretchesOf, thinned, waterSections, waterStrips } from './riverWater.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
-import { STREAM_HEAD, bankAt, headSection } from './streamHead.ts';
+import { STREAM_HEAD, bankAt, headSection, overLip } from './streamHead.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -99,7 +99,7 @@ const STREAM_SPATE = new THREE.Color(0x6a5636); // after rain it runs browner wi
  * The stream's water: a ribbon along its line, level across, following the channel's fall along it, a little past the side hedges.
  * Returns the view: `update(dt, level, rise, flow)` lifts the surface by `rise` metres, browns it with `level` and drifts the streaks at `flow`.
  */
-function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
+function buildStream({ scene, heights, layout }: BuildContext, hill: Hill): StreamView {
   const p = hill.pasture;
   // The pasture's stream is a run of cross-sections { x, z, half, y }; the brook beyond the hedge is one or more (it is left out where it goes under the
   // lane in a culvert, and runs on under a bridge).
@@ -107,13 +107,15 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const xs: number[] = [];
   const west = hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) : null; // west past Back Lane's ford (#686) to the spring
   const full = (west ?? p.minX - 6) + (west === null ? 3 : STREAM_HEAD.to);
-  if (west !== null) for (let d = STREAM_HEAD.from; d < STREAM_HEAD.to; d += STREAM_HEAD.step) xs.push(west + d);
+  if (west !== null) for (let d = STREAM_HEAD.from; d < STREAM_HEAD.to - 0.1; d += d < 2 ? STREAM_HEAD.step / 4 : STREAM_HEAD.step) xs.push(west + d);
   for (let x = full; x <= p.maxX + 3; x += 1) xs.push(x);
   const section = (x: number): Section & { half: number } => {
     const c = { x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) };
     if (west === null || x >= full) return c;
     const h = headSection(x - west, { half: c.half, depth: hill.waterDepthAt(x) }, bankAt(heights.heightAt, x, c.z, c.half)); // rising from the spring's seep
-    return { ...c, half: h.half, y: heights.heightAt(x, c.z) + h.depth, shows: h.shows, lift: h.lift };
+    const spring = layout.moor?.spring.at;
+    const lip = spring ? overLip(heights.heightAt, [spring[0] ?? NaN, spring[1] ?? NaN], x - west) : -Infinity;
+    return { ...c, half: h.half, y: Math.max(heights.heightAt(x, c.z) + h.depth, lip), shows: h.shows, lift: h.lift };
   };
   const brook = heights.brook;
   // The brook's and the river's (riverWater.ts, #1678): each run a few strips side by side, so it thins away over a bar and its edge is a curve.
