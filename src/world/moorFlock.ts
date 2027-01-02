@@ -25,13 +25,14 @@ export const LANE_FLOCK_REACH = 1.5;
 export const LANE_BAND = 9;
 
 /**
- * Whether a sheep may stand at (x, z): on the common (`moor.clear`) or the lane's verge and west half between the grids, and out of the flushes and the outcrops' humps
- * (`gridZ` is [lowest, highest] z of the two).
+ * Whether a sheep may stand at (x, z): on the common (`moor.clear`) or the lane's verge and west half between the grids, and out of the flushes, the outcrops' humps and
+ * any water, the stream at the lane's ford included (`gridZ` is [lowest, highest] z of the two, `waterAt` the hill's).
  */
-export function moorFlockAllowed(moor: FlockMoor, gridZ: number[]): (x: number, z: number) => boolean {
+export function moorFlockAllowed(moor: FlockMoor, gridZ: number[], waterAt: (x: number, z: number) => number): (x: number, z: number) => boolean {
   const [z0, z1] = gridZ;
   return (x, z) => {
     if (!moor.inside(x, z) || moor.wetAt(x, z) > 0.3 || moor.reliefAt(x, z) > 0.25) return false;
+    if (waterAt(x, z) >= 0.05) return false; // as the hill's flocks: before the lane's band, or they stood in the ford (#1090)
     const edge = moor.laneEdge(z);
     // `moor.clear` keeps 9 m off the lane (it is the plants' and rocks' rule), but the flock may graze its verge and cross it between the grids.
     if (z > z0 && z < z1 && x >= edge - LANE_BAND && x < edge + LANE_FLOCK_REACH) return true;

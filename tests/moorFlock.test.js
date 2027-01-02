@@ -5,13 +5,14 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { Flock, DEFAULT_FLOCK_PARAMS, FLOCK_PARAM_RANGES } from '../src/world/flock.ts';
 import { moorFlockOn, moorFlockAllowed, moorFlockCentre, LANE_FLOCK_REACH } from '../src/world/moorFlock.ts';
+import { roadNetwork } from '../src/world/roads.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const two = LAYOUT;
 const heights = createTerrainHeight(two, new Track(two.trackPoints));
 const moor = heights.moor;
 const gridZ = two.moor.grids.map((g) => g.near[1]).sort((a, b) => a - b);
-const allowed = moorFlockAllowed(moor, gridZ);
+const allowed = moorFlockAllowed(moor, gridZ, (x, z) => heights.hill.waterAt(x, z));
 const centre = moorFlockCentre(moor, two.moor.gate);
 
 describe('the Moor\'s summer flock (#821)', () => {
@@ -50,5 +51,26 @@ describe('the Moor\'s summer flock (#821)', () => {
     }
     for (const s of flock.sheep) expect(allowed(s.x, s.z)).toBe(true);
     expect(onLane).toBeGreaterThan(0); // they do wander onto the road, for Amy to watch for
+  });
+
+  it('may not stand in the stream at the lane\'s ford, and everywhere it may stand on the Moor is dry (#1090)', () => {
+    const ford = roadNetwork(two).road('backLane').ford;
+    const wet = [];
+    for (let z = ford.at[1] - 6; z <= ford.at[1] + 6; z += 0.25) {
+      const x = moor.laneEdge(z) + 1; // on the lane's west half, which the lane band lets it stand on
+      if (heights.hill.waterAt(x, z) >= 0.05) wet.push(allowed(x, z));
+    }
+    expect(wet.length).toBeGreaterThan(3);
+    expect(wet).not.toContain(true);
+    const b = two.moor.bounds;
+    let stood = 0;
+    for (let z = b.minZ; z <= b.maxZ; z += 1) {
+      for (let x = b.minX; x <= b.maxX + 20; x += 1) {
+        if (!allowed(x, z)) continue;
+        stood++;
+        if (heights.hill.waterAt(x, z) >= 0.05) expect.fail(`${x}, ${z} is in the water`);
+      }
+    }
+    expect(stood).toBeGreaterThan(10000);
   });
 });

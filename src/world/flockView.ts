@@ -11,7 +11,7 @@ import type { FlockParams } from './flock.ts';
 export interface MoorFlockGame {
   world: {
     layout: { moor?: { grids: Array<{ near: number[] }>, gate: { z: number } } | null };
-    heights: { moor?: FlockMoor | null };
+    heights: { moor?: FlockMoor | null, hill?: { waterAt(x: number, z: number): number } | null };
     groundHeightAt(x: number, z: number): number;
   };
   scene: THREE.Object3D;
@@ -164,7 +164,7 @@ export function setUpMoorFlock(
   const plan = layout.moor;
   if (!plan) throw new TypeError('the Moor has ground but no plan'); // reading its grids threw
   const gridZ = plan.grids.map((g) => g.near[1]).sort((a, b) => a - b);
-  const allowed = moorFlockAllowed(moor, gridZ);
+  const allowed = moorFlockAllowed(moor, gridZ, (x, z) => heights.hill?.waterAt(x, z) ?? 0);
   const c = moorFlockCentre(moor, plan.gate);
   const flock = new Flock({ allowed, random, params, count });
   if (!flock.place(c)) return;

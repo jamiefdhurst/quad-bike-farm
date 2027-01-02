@@ -3,8 +3,7 @@ import { createRiver, describeRiverZone } from './river.ts';
 import { yardHeard, tapAt, tapHeard, tinAt } from './yardBed.ts';
 import { moorHeard, moorBirds } from './moorBed.ts';
 import { createMoorSense } from './moorSense.ts';
-import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
-import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorProps.ts';
+import { createCattleGrid, gridNear, laneGridsFor } from './cattleGrid.ts';
 import { roadNetwork, EDGE } from './roads.ts';
 import { LAYOUT } from './layout.ts';
 import { Track } from './track.ts';
@@ -177,8 +176,7 @@ export class World {
     this.river = createRiver(layout, this.heights.brook); // the river's crossing and what zone a point is in (river.js)
     this.roads = roadNetwork(layout); // every road: world/roads.ts
     this.cattleGrid = createCattleGrid(layout); // across the drive by the lane, or null
-    const moorLane = this.roads.road('backLane');
-    this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter((g) => !!g); // every grid a wheel can cross: the drive's and the Moor's two (#821)
+    this.cattleGrids = [this.cattleGrid, ...laneGridsFor(layout, this.roads)].filter((g) => !!g); // every grid a wheel can cross: the drive's and the Moor's two (#821)
     this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed and the muck heap round the farmstead
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
     const village = villageShape(layout);
