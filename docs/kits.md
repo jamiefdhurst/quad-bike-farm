@@ -250,7 +250,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 77 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 78 |
 
 ### Stone
 
@@ -393,7 +393,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `numberPlate` | A plate with its registration on it, on its back with two screws, for the front or the rear, long, square or a bike's, bent to a bumper if asked | reg, { end, shape, bend, plain } | suffix, rear, suffix, front, prefix, rear, prefix, front, before 1973, since 2001, square, a bike's, going by |  | 3 | 92 | 3 | 9 |
+| `numberPlate` | A plate with its registration on it, on its back with two screws, for the front or the rear, long, square or a bike's, bent to a bumper if asked | reg, { end, shape, bend, plain } | suffix, rear, suffix, front, prefix, rear, prefix, front, before 1973, since 2001, square, a bike's, going by |  | 3 | 92 | 3 | 11 |
 | `curvedPlate` | One of the pair of curved plates along the sides of an old motorbike's front mudguard, its registration bent round with it | reg, { inner, outer, from, to, side } |  |  | 1 | 64 | 1 | 1 |
 
 ### Fixings

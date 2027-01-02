@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { numberPlate } from './kits/numberPlates.ts';
 
 export const LORRY_GROUND_OFFSET = 0;
 export const LORRY_R = 0.5; // m: the tyres' radius
@@ -19,7 +20,8 @@ export const LORRY_LAYOUT = {
     { name: 'wheel_rr', x: -LORRY_TRACK / 2, z: -LORRY_WHEELBASE / 2 + 0.6, front: false, radius: LORRY_R },
   ],
 };
-export const LORRY_SEAT = { x: -0.5, y: 1.9, z: 3.0 };
+export const LORRY_SEAT = { x: -0.5, y: 2.04, z: 3.0 };
+export const LORRY_FLOOR = 1.72; // m: the top of its cab's floor
 
 const paintTexture = (colour: string): THREE.CanvasTexture => canvasTexture(128, 128, (ctx, w, h) => {
   ctx.fillStyle = colour;
@@ -88,7 +90,7 @@ function wheel(name: string, side: number): THREE.Group {
  * The lorry, standing on the ground at the origin: `bodyColor` is the box and the cab's paint. The wheels are named as the farm's vehicles' are, with
  * a `spin` child each, and set by trafficView.ts from `LORRY_LAYOUT`; `userData.lensMaterial` and `tailMaterial` are the lamps it lights after dark.
  */
-export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.ColorRepresentation } = {}): THREE.Group {
+export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
   const object = new THREE.Group();
   object.name = 'lorry';
   const colour = `#${new THREE.Color(bodyColor).getHexString()}`;
@@ -96,7 +98,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.Co
   const box = new THREE.MeshStandardMaterial({ map: boxTexture(colour), roughness: 0.6 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1d1f21, roughness: 0.7 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.5, metalness: 0.6 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.85 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.35 });
   const lens = new THREE.MeshStandardMaterial({ color: 0xf4f0dc, roughness: 0.2, emissive: 0x000000 });
   const tail = new THREE.MeshStandardMaterial({ color: 0x9c1410, roughness: 0.3, emissive: 0x000000 });
   const amber = new THREE.MeshStandardMaterial({ color: 0xd88a14, roughness: 0.3 });
@@ -121,12 +123,49 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.Co
   const cab = new THREE.Group();
   cab.position.set(0, 0, 3.1);
   object.add(cab);
-  add(worldBox(2.3, 1.2, 1.9, 1), paint, 0, 1.55, 0, cab); // the lower cab
-  add(worldBox(2.3, 1.1, 1.5, 1), paint, 0, 2.7, -0.2, cab); // the upper cab and its roof
-  add(worldBox(2.3, 0.1, 1.9, 1), paint, 0, 2.15, 0.0, cab);
+  // The cab is a shell (#1740), so its driver is seen in it: the floor over the engine, a front, two sides and a back, pillars round the glass and a roof.
+  add(worldBox(2.3, LORRY_FLOOR - 0.95, 1.9, 1), paint, 0, (LORRY_FLOOR + 0.95) / 2, 0, cab);
+  add(worldBox(2.3, 0.4, 0.09, 1), paint, 0, 1.92, 0.905, cab);
+  add(worldBox(2.3, 1.41, 0.09, 1), paint, 0, 2.425, -0.905, cab);
+  add(worldBox(2.29, 0.1, 0.41, 1), paint, 0, 2.17, 0.745, cab); // the scuttle under the windscreen
+  add(worldBox(2.3, 0.12, 1.5, 1), paint, 0, 3.19, -0.2, cab); // the roof
+  add(worldBox(2.14, 0.11, 0.1, 1), paint, 0, 3.075, 0.5, cab); // the rail over the windscreen
+  for (const sx of [-1, 1]) {
+    add(worldBox(0.08, 0.5, 1.72, 1), paint, sx * 1.11, 1.97, 0, cab); // the side under the window
+    add(worldBox(0.08, 0.91, 0.14, 1), paint, sx * 1.11, 2.675, 0.48, cab); // the pillar at the windscreen and the one behind the door
+    add(worldBox(0.08, 0.91, 0.12, 1), paint, sx * 1.11, 2.675, -0.8, cab);
+    add(worldBox(0.08, 0.14, 1.15, 1), paint, sx * 1.11, 3.06, -0.165, cab); // over the window
+  }
+  // Inside: the dash, a seat each side with its back and headrest, and the wheel, which a driver holds by its grips (visitors/laneDrivers.ts).
+  add(worldBox(2.1, 0.3, 0.12, 1), dark, 0, 2.085, 0.475, cab); // its top comes just over the foot of the glass, behind it
+  add(worldBox(2.1, 0.012, 1.7, 1), dark, 0, LORRY_FLOOR + 0.006, 0, cab); // the mat
+  for (const sx of [-1, 1]) {
+    add(worldBox(0.5, 0.2, 0.5, 1), dark, sx * 0.5, LORRY_SEAT.y - 0.21, -0.08, cab);
+    add(worldBox(0.46, 0.62, 0.1, 1), dark, sx * 0.5, LORRY_SEAT.y + 0.2, -0.34, cab).rotation.x = -0.12;
+    for (const side of [-1, 1]) {
+      add(worldBox(0.07, 0.56, 0.16, 1), dark, sx * 0.5 + side * 0.215, LORRY_SEAT.y + 0.2, -0.31, cab).rotation.x = -0.12; // the sides of its back, round hers
+      add(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), steel, sx * 0.5 + side * 0.07, LORRY_SEAT.y + 0.53, -0.39, cab); // the headrest's posts
+    }
+    add(worldBox(0.26, 0.16, 0.08, 1), dark, sx * 0.5, LORRY_SEAT.y + 0.64, -0.4, cab);
+  }
+  const wheelAt = new THREE.Group();
+  wheelAt.name = 'steeringWheel';
+  wheelAt.position.set(LORRY_SEAT.x, LORRY_SEAT.y + 0.17, 0.34);
+  wheelAt.rotation.x = -0.5; // raked towards her
+  cab.add(wheelAt);
+  add(new THREE.TorusGeometry(0.21, 0.015, 5, 18).rotateX(Math.PI / 2), dark, 0, 0, 0, wheelAt);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), dark, 0, 0, 0, wheelAt);
+  add(new THREE.CylinderGeometry(0.025, 0.03, 0.5, 8), dark, 0, -0.25, 0, wheelAt); // its column
+  for (const a of [-1, 0, 1]) add(new THREE.BoxGeometry(0.03, 0.012, 0.2).translate(0, 0, 0.1).rotateY(a * 2.1 + Math.PI), dark, 0, 0, 0, wheelAt);
+  for (const [name, sx] of [['gripLeft', 1], ['gripRight', -1]] as const) {
+    const grip = new THREE.Object3D();
+    grip.name = name;
+    grip.position.set(sx * 0.21, 0, 0);
+    wheelAt.add(grip);
+  }
   add(new THREE.BoxGeometry(2.06, 0.82, 0.04), glass, 0, 2.62, 0.56, cab); // windscreen
   for (const sx of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.04, 0.75, 1.0), glass, sx * 1.16, 2.62, -0.25, cab); // side windows
+    add(new THREE.BoxGeometry(0.04, 0.765, 1.14), glass, sx * 1.128, 2.604, -0.165, cab); // side windows
     add(new THREE.BoxGeometry(0.03, 1.05, 1.05), paint, sx * 1.16, 1.55, -0.1, cab); // a door panel proud of the wall
     add(new THREE.BoxGeometry(0.06, 0.04, 0.2), dark, sx * 1.2, 1.7, 0.3, cab); // its handle
     add(worldBox(0.1, 0.05, 0.45, 1), steel, sx * 1.12, 0.62, 0.25, cab); // the step
@@ -138,8 +177,9 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.Co
   for (const sx of [-1, 1]) {
     add(new THREE.BoxGeometry(0.4, 0.2, 0.06), lens, sx * 0.82, 1.35, 1.02, cab);
     add(new THREE.BoxGeometry(0.16, 0.1, 0.06), amber, sx * 1.07, 1.35, 1.02, cab);
-    add(worldBox(0.05, 0.5, 0.2, 1), dark, sx * 1.35, 2.3, 0.6, cab); // a wing mirror on its arm
-    add(worldBox(0.04, 0.32, 0.2, 1), steel, sx * 1.4, 2.3, 0.6, cab);
+    add(worldBox(0.22, 0.5, 0.07, 1), dark, sx * 1.38, 2.5, 0.6, cab); // a wing mirror, its glass looking back
+    add(worldBox(0.18, 0.44, 0.01, 1), steel, sx * 1.38, 2.5, 0.562, cab);
+    for (const y of [2.32, 2.68]) add(worldBox(0.2, 0.025, 0.025, 1), dark, sx * 1.22, y, 0.6 - 0.05, cab); // on its two arms from the pillar
   }
   add(worldBox(0.5, 0.18, 0.2, 1), dark, 0, 3.32, 0.4, cab); // the sun visor
   // The box body: ribbed sides, a roof, a rear frame with a pair of doors, bars, handles and marker lamps.
@@ -167,8 +207,15 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.Co
   for (const sx of [-1, 1]) {
     add(new THREE.BoxGeometry(0.22, 0.14, 0.06), tail, sx * 1.1, 1.3, -3.0, body);
     add(new THREE.BoxGeometry(0.1, 0.08, 0.08), amber, sx * 1.24, 3.6, 2.9, body); // marker lamps at the top corners
-    const reg = add(new THREE.BoxGeometry(0.5, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xe6c01a, roughness: 0.5 }), sx * 0.4, 0.9 - 0.0, -3.02, body);
-    void reg;
+  }
+  if (reg) { // its plates: white in front on the bumper, yellow behind on the underrun bar
+    const front = numberPlate(reg, { end: 'front', plain: true });
+    front.position.set(0, 0.55, 1.152);
+    cab.add(front);
+    const rear = numberPlate(reg, { end: 'rear', plain: true });
+    rear.position.set(0, 1.0, -3.052);
+    rear.rotation.y = Math.PI;
+    body.add(rear);
   }
   object.userData.lensMaterial = lens;
   object.userData.tailMaterial = tail;

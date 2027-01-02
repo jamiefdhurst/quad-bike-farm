@@ -667,6 +667,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   show(out, 'electric fence', () => `${g.fence.live ? 'on' : 'off'}; last zapped: ${g.fence.lastZap ? `${g.fence.lastZap.id} (${g.fence.lastZap.kind})` : 'nobody yet'}`);
   button(out, 'Zap you on the fence', () => debugZapFence(g));
   show(out, 'the lane and the gates', () => `${g.trafficHost.describe()}; south gate ${needs(g.trafficHost.gate('south'), 'the south gate').isOpen ? 'open' : 'shut'}, bypass gate ${g.trafficHost.gate('bypass')?.isOpen ? 'open' : 'shut'}; yard gates ${YARD_GATES.map((id) => (g.trafficHost.gate(id)?.isOpen ? 'open' : 'shut')).join(', ')}; field gates ${g.trafficHost.gates.filter(isFieldGate).filter((gt) => gt.isOpen).length} of ${g.trafficHost.gates.filter(isFieldGate).length} open`);
+  show(out, 'passing drivers', () => g.trafficHost.view.drivers?.describe() ?? 'none'); // at the wheel, near enough to be whole, and in what (#1740)
   show(out, 'the lane\'s spares', () => g.trafficHost.view.describeSpares()); // made behind the card, the most of one out at once, any copied in play (#1827)
   button(out, 'Swing the south gate', () => g.trafficHost.toggle(needs(g.trafficHost.gate('south'), 'the south gate')));
   // The drive has no gate across it, only the field gate beside its cattle grid (the bypass).

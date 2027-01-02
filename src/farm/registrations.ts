@@ -3,7 +3,7 @@
 
 import { dealRegistration, THIS_YEAR, type Years } from '../world/registrations.ts';
 import { LAYOUT } from '../world/layout.ts';
-import { VISITOR_KINDS } from '../world/traffic.ts';
+import { VISITOR_KINDS, LANE_KINDS, A_ROAD_KINDS } from '../world/traffic.ts';
 import { CAR_PARK_REGS, SMALL_FARM_PARKED } from '../world/villagePlaces.ts';
 import { OWN_PLATES } from '../vehicle/ownPlates.ts';
 import type { Random } from '../core/saveData.ts';
@@ -21,7 +21,7 @@ export const PLATE_YEARS: Record<string, Years> = {
 /** Every registration on the farm or its roads that isn't dealt: the farm's own, the girls', yours, the visitors' and the ones parked for good. */
 export const KNOWN_REGISTRATIONS: readonly string[] = [
   ...Object.values(OWN_PLATES), ...Object.values(VISITOR_KINDS).flatMap((k) => k.regs), ...LAYOUT.neighbourFarm.parked.flatMap((p) => ('reg' in p && p.reg ? [p.reg] : [])),
-  SMALL_FARM_PARKED.reg, ...CAR_PARK_REGS,
+  SMALL_FARM_PARKED.reg, ...CAR_PARK_REGS, ...new Set([LANE_KINDS, A_ROAD_KINDS].flatMap((kinds) => Object.values(kinds).flatMap((k) => k.regs))),
 ];
 
 /** A registration for one of `model`, right for its age and in nobody else's hands (`dealt` is the ones dealt before), or undefined for one with no plate. */

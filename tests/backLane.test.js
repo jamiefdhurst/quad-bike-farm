@@ -76,7 +76,7 @@ describe('Back Lane', () => {
       expect(worst, `${at.toFixed(1)} m along`).toBeLessThan(0.03);
     });
 
-    it('cuts no deeper than 1.5 m into a bank anywhere, so no cutting is needed', () => {
+    it('cuts deeper than 1.5 m into a bank only where the layout says it may', () => {
       const cuts = net.cuttings(heights.naturalAt, 2, heights.naturalAt);
       expect(cuts.filter((c) => c.road === 'backLane' && !c.flagged)).toEqual([]);
     });

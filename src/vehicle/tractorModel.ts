@@ -37,6 +37,9 @@ const REST = 0.12; // suspension rest length: matches the spec's suspensionRestL
 const wheelY = (r: number) => r + REST + TRACTOR_GROUND_OFFSET; // where each suspension mount sits in the chassis frame
 
 /** Where the wheels, their mounts and the bodywork box are, for QuadPhysics. */
+/** Where whoever drives it sits: her hips, on the cushion. */
+export const TRACTOR_SEAT = { x: 0, y: 1.15, z: -0.8 };
+
 export const TRACTOR_LAYOUT = {
   spawnSag: 0.155, // how far the springs sink under its weight when it first lands, measured: it starts already sunk
   wheels: [
@@ -242,7 +245,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   }
   const riderAnchor = new THREE.Object3D();
   riderAnchor.name = 'riderAnchor';
-  riderAnchor.position.set(0, 1.15, -0.8);
+  riderAnchor.position.set(TRACTOR_SEAT.x, TRACTOR_SEAT.y, TRACTOR_SEAT.z);
   root.add(riderAnchor);
   // Where a girl driving it puts her feet: on the footplates, just behind the pedals (npc/carFeet.ts places them, #193).
   const F = HARTLEY_FOOT;

@@ -20,7 +20,7 @@ export interface PlacesTreeGame extends AnimalButtonsGame {
   fenceParams: { live: number };
   trafficHost: {
     describe(): unknown;
-    view: { describeSpares(): unknown };
+    view: { describeSpares(): unknown, drivers: { describe(): string } | null };
     debugPass(): unknown;
     debugBackLane(): unknown;
     debugARoad(): unknown;
@@ -71,6 +71,7 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
   const lane = group(() => ({
     now: text(() => g.trafficHost.describe(), 'what is on the lane and who is visiting'),
     spares: text(() => g.trafficHost.view.describeSpares(), 'the lane\'s spare bodies (#1827): how many of each are made behind the start card, the most of one body out at once, and how many copies were made in play (a pool that ran short, or more asked for in the tuning)'),
+    drivers: text(() => g.trafficHost.view.drivers?.describe() ?? 'no drivers without the girls\' model', 'who is driving what goes by (#1740): how many are at the wheel, how many of the women are near enough to be their whole selves rather than still figures, and what each has on today'),
     pass: flag(() => false, (v) => v && g.trafficHost.debugPass(), 'set to true: a vehicle goes along the lane now'),
     backLane: flag(() => false, (v) => v && g.trafficHost.debugBackLane(), 'set to true: a vehicle sets off round Back Lane now'),
     aRoad: flag(() => false, (v) => v && g.trafficHost.debugARoad(), 'set to true: a car, van or lorry sets off down the A-road now'),

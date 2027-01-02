@@ -8,7 +8,9 @@ import { shapeFigure } from '../npc/figure.ts';
 import { figureOf } from '../npc/figures.ts';
 import { CHARACTERS } from '../npc/characters.ts';
 import { PostieFigure, type Driver } from '../visitors/postieView.ts';
-import { ROLES, dealRole, roleOutfit, type RoleWeather } from '../npc/roles.ts';
+import { TrafficView } from '../visitors/trafficView.ts';
+import { LANE_KINDS, A_ROAD_KINDS, paintOf } from '../world/traffic.ts';
+import { RolesToday, ROLES, dealRole, roleOutfit, type RoleWeather } from '../npc/roles.ts';
 import { createRandom } from '../core/random.ts';
 import type { BenchPose } from './benchPieces.ts';
 
@@ -77,7 +79,51 @@ const mover = (weather: RoleWeather) => (): object => roleOutfit(ROLES.mover, de
 const heightOf = (id: string): number => CHARACTERS.find((c) => c.id === id)?.params.height ?? 1.7;
 const inWax = (outfit: Outfit) => (): Outfit => ({ ...outfit, coat: '#4a4a32' });
 
+
+/**
+ * A vehicle that goes by with its driver in it (#1740): herself, or posed `far`, the still figure she is from further off. `temperature` dresses her, so a
+ * cold one has her jumper on; `who` is which of the drivers (visitors/laneDrivers.ts).
+ */
+function passing(model: string, who = 0, temperature = 18): Omit<BenchFigure, 'name'> {
+  return {
+    build: (gltf) => {
+      const group = new THREE.Group();
+      const kind = [...Object.values(LANE_KINDS), ...Object.values(A_ROAD_KINDS)].find((k) => k.model === model);
+      if (!kind) throw new Error(`no ${model} goes by`);
+      const view = new TrafficView(group, () => 0, gltf, null, () => 0, new RolesToday(1, 1, () => ({ temperature })));
+      const { colour, reg } = paintOf(kind, 0);
+      const body = view.make(model, colour, true, reg);
+      view.place(body, { x: 0, z: 0, yaw: 0, speed: 0 }, 0, 0);
+      const drivers = view.drivers;
+      if (!drivers) throw new Error('no drivers without the girls\' model');
+      const only = new Map([[model, model]]);
+      while (drivers.buildNext(only, () => body));
+      for (let i = 0; i < who; i++) drivers.sit({ ...body, seat: new THREE.Group() }); // the ones before her are out in others
+      drivers.sit(body);
+      const eye = new THREE.Object3D();
+      eye.position.set(0, 0, 1);
+      for (const o of body.object.getObjectsByProperty('name', 'headlightBeam')) o.removeFromParent(); // unlit, but the bench would frame them
+      group.userData.seen = (near: number): void => {
+        group.updateMatrixWorld(true);
+        drivers.update(0.02, eye, near);
+      };
+      group.userData.seen(9);
+      for (const d of drivers.drivers) if (!d.at) d.rig.root.removeFromParent();
+      return group;
+    },
+    poses: [{ name: 'far', pose: (group) => group.userData.seen(0) }],
+  };
+}
+
 export const BENCH_FIGURES: readonly BenchFigure[] = [
+  { name: 'vanDriver', ...passing('passingCrag') },
+  { name: 'torDriver', ...passing('tor', 1) },
+  { name: 'tractorDriver', ...passing('tractor') },
+  { name: 'tractorDriverCold', ...passing('tractor', 1, 3) },
+  { name: 'utvDriver', ...passing('utv', 1) },
+  { name: 'finchDriver', ...passing('finch') },
+  { name: 'griffinDriver', ...passing('griffin', 1) },
+  { name: 'lorryDriver', ...passing('lorry') },
   { name: 'bev', build: bev({ temperature: 20, rain: 0 }), poses: POSES },
   { name: 'bevFleece', build: bev({ temperature: 10, rain: 0 }), poses: POSES },
   { name: 'bevJacket', build: bev({ temperature: 2, rain: 0 }), poses: POSES },

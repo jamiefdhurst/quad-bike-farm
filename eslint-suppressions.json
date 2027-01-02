@@ -789,11 +789,6 @@
       "count": 1
     }
   },
-  "src/visitors/trafficView.ts": {
-    "farm/material-from-kit": {
-      "count": 1
-    }
-  },
   "src/workshop/bench.ts": {
     "farm/material-from-kit": {
       "count": 1
@@ -1133,7 +1128,7 @@
   },
   "src/world/lorryModel.ts": {
     "farm/material-from-kit": {
-      "count": 14
+      "count": 13
     }
   },
   "src/world/moneyTin.ts": {
