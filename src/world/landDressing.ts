@@ -11,14 +11,14 @@ import { silveredTimberMaterial } from './kits/timber.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { fieldGearMaterials, ringFeederModel, troughModel } from './kits/stockGear.ts';
 import { hoseGeometry } from './kits/cables.ts';
-import { cowpatModel, plantMaterial, weedMaterial, weedModel, type WeedKind } from './kits/nature.ts';
+import { cowpatModel, patMaterial, weedMaterial, OLD_PAT_DRAWS, PAT_AGES, weedModel, type WeedKind } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { piece } from './dairyKit.ts';
 import { chainAlong } from './entranceKit.ts';
 import { Parts } from './parts.ts';
 import { matrixAt } from './tiledInstances.ts';
 import { enableShadows } from './assets.ts';
-import { streamFor } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import type { BuildContext, FixedBox } from './buildContext.ts';
 
 type HeightAt = (x: number, z: number) => number;
@@ -112,10 +112,6 @@ function buildLandGates(gateways: readonly LandGateway[], heightAt: HeightAt, fi
   return group;
 }
 
-let patMat: THREE.Material | null = null;
-/** The one material every field's cowpats are drawn in. */
-const patMaterial = (): THREE.Material => (patMat ??= plantMaterial());
-
 /** Stands `o` at (x, z) square to the ground's own slope there, turned `yaw`. */
 function onSlope(o: THREE.Object3D, x: number, z: number, yaw: number, heightAt: HeightAt, y: number): void {
   const up = new THREE.Vector3(heightAt(x - 0.8, z) - heightAt(x + 0.8, z), 1.6, heightAt(x, z - 0.8) - heightAt(x, z + 0.8)).normalize();
@@ -188,7 +184,12 @@ export function buildLandStock(k: LandStock, heightAt: HeightAt): THREE.Group {
   patch('thistle', 5, 0, 0, 3.4, 5.5);
   patch('grass', 5, 0, 0, 1.6, 2.4); // where they can't reach round the trough
   patch('grass', 9, f.x, f.z, 5, 8);
-  for (let i = 0; i < 8; i++) stand(pats, cowpatModel(random, { folded: true }), ...round(f.x, f.z, 1.9, 6.5), 0.7 + random() * 0.45, 0);
+  const dung = streamFor('fieldDung');
+  const pat = (i: number): THREE.BufferGeometry => {
+    skipDraws(random, OLD_PAT_DRAWS.folded); // what the pat here was made from before (#1686), so the rest lie where they did
+    return cowpatModel(dung, PAT_AGES[i % PAT_AGES.length]);
+  };
+  for (let i = 0; i < 8; i++) stand(pats, pat(i), ...round(f.x, f.z, 1.9, 6.5), 0.7 + random() * 0.45, 0);
   const flat = (geos: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g)));
   for (const growth of [new THREE.Mesh(flat(weeds), weedMaterial('dock')), new THREE.Mesh(flat(pats), patMaterial())]) {
     growth.name = 'growth';

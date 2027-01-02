@@ -14,8 +14,8 @@ import { plank } from './kits/timber.ts';
 import { WATER_ORDER } from './kits/water.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
+import { riversidePlaces, gravelOpacity, gravelWide, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, patMaterial, OLD_PAT_DRAWS, PAT_AGES, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { buildRiverBanks } from './riverBanks.ts';
@@ -31,9 +31,10 @@ import { Parts } from './parts.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { Random } from '../core/saveData.ts';
+import type { Brook } from './brook.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
-import type { RiversidePlaces, RiversidePlant } from './riverPlaces.ts';
+import type { CrossRut, RiversidePlaces, RiversidePlant } from './riverPlaces.ts';
 
 /** What the meadow's thistle and dock took from `riversideModels` before they came from the weed kit (#1680): still taken, so every tint after them is as it was. */
 export const OLD_WEED_DRAWS = { thistle: 28, dock: 102 } as const;
@@ -169,11 +170,77 @@ function underSnow(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMate
   };
 }
 
+/**
+ * Gravel laid over a way through the water, a hand's breadth under the surface, or `onBed`, where its cobbles lie so the strip doesn't cross their faces (#1723): a strip across it `wide` m to each side of x, its pebbles breaking the surface. With
+ * shaped banks (#999) it runs on up both landings (`landing` m) to the field, narrowing as it climbs, so it tapers into the banks rather than stopping on the grass. Each
+ * pebble is drawn more or less solid, so as the strip fades they drop out one by one (the material's `alphaTest`) rather than all on a line.
+ */
+function gravelSheet(
+  brook: Brook, { x: middle, wide, landing, onBed = false }: { x: number, wide: number, landing: number, onBed?: boolean }, heights: Pick<TerrainHeight, 'heightAt'>, material: THREE.MeshStandardMaterial,
+): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> {
+  const shaped = !!brook.banks;
+  const gpos = [];
+  const guv = [];
+  const gcol = [];
+  const gidx = [];
+  const cols = 18;
+  const half0 = brook.halfAt(middle);
+  const ends = half0 + landing * 0.85 + GRAVEL_FADE; // a metre further up each landing than it lies, as it thins away
+  const rowsAt = shaped ? Array.from({ length: Math.ceil((ends * 2) / 0.5) + 1 }, (_, i, n = Math.ceil((ends * 2) / 0.5)) => -ends + (ends * 2 * i) / n) : [-(half0 + 0.5), half0 + 0.5];
+  for (const dz of rowsAt) {
+    const up = Math.max(0, Math.abs(dz) - half0) / Math.max(1, landing * 0.85);
+    const w = gravelWide(wide, up);
+    for (let i = 0; i <= cols; i++) {
+      const x = middle + (i / cols - 0.5) * 2 * w;
+      const zc = brook.zAt(x);
+      const z = zc + dz;
+      const y = heights.heightAt(x, zc) + brook.waterDepthAt(x) - 0.03;
+      gpos.push(x, onBed ? heights.heightAt(x, z) + 0.01 : Math.max(y, heights.heightAt(x, z) + 0.02), z);
+      guv.push(x / 3, z / 3);
+      gcol.push(1, 1, 1, shaped ? gravelOpacity(x, z, Math.min(i, cols - i) * ((2 * w) / cols), ends - Math.abs(dz), Math.min(1, up)) : 1);
+    }
+  }
+  for (let r = 0; r + 1 < rowsAt.length; r++) {
+    for (let i = 0; i < cols; i++) {
+      const a = r * (cols + 1) + i;
+      const b = a + cols + 1;
+      gidx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const ggeo = new THREE.BufferGeometry();
+  ggeo.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3));
+  ggeo.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
+  ggeo.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 4));
+  ggeo.setIndex(gidx);
+  ggeo.computeVertexNormals();
+  const gravel = new THREE.Mesh(ggeo, material);
+  gravel.name = 'gravel';
+  underSnow(gravel);
+  gravel.renderOrder = WATER_ORDER.gravel;
+  gravel.receiveShadow = true;
+  return gravel;
+}
+
 /** The points across a rut, -1 to 1, where how much of it shows is set (`rutOpacity`). */
 const RUT_ACROSS = [-1, -0.5, 0.5, 1];
 
-/** The crossing's two ruts (riverPlaces.js `ruts`): strips laid on the ground and the bed from the top of the north landing to the top of the south one, biting in and fading out at both (#1677). */
-function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'heightAt'>): THREE.Mesh {
+/** Where a rut's own `path` is at z, between the two of its points either side. */
+function pathX(path: NonNullable<CrossRut['path']>, z: number): number {
+  const i = Math.max(1, path.findIndex((p) => p[1] >= z));
+  const [a, b] = [path[i - 1], path[i]];
+  if (!a || !b) return path.at(-1)?.[0] ?? NaN;
+  return a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (z - a[1]) / (b[1] - a[1])));
+}
+
+/** The material of every crossing's ruts. */
+const rutMaterial = (): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+
+/**
+ * A crossing's two ruts (riverPlaces.js `ruts`, `fordRuts`): strips laid on the ground and the bed from the top of the north landing to the top of the south one, biting in
+ * and fading out at both (#1677). One that carries a track's own wheel line on (`path`, #1723) follows it, and bites in sooner, as the track's line under it is already worn.
+ */
+function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'heightAt'>, material: THREE.MeshStandardMaterial): THREE.Mesh {
   const pos: number[] = [];
   const uv: number[] = [];
   const colour: number[] = [];
@@ -183,13 +250,13 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
     const n = Math.ceil((r.to - r.from) / 0.4);
     for (let i = 0; i <= n; i++) {
       const z = r.from + ((r.to - r.from) * i) / n;
-      const wobble = Math.sin(z * 0.7) * 0.06 + Math.sin(z * 1.9 + r.x) * 0.035; // a wheel's track is never quite straight, nor one width
+      const middle = r.path ? pathX(r.path, z) : r.x + (Math.sin(z * 0.7) * 0.06 + Math.sin(z * 1.9 + r.x) * 0.035); // a wheel's track is never quite straight, nor one width
       const wide = r.width * (1.35 + 0.18 * Math.sin(z * 1.3 + r.x * 3));
       for (const across of RUT_ACROSS) {
-        const x = r.x + wobble + (across * wide) / 2;
+        const x = middle + (across * wide) / 2;
         pos.push(x, heights.heightAt(x, z) + 0.015, z);
         uv.push((across + 1) / 2, z / 1.6);
-        colour.push(1, 1, 1, rutOpacity(x, z, across, Math.min(z - r.from, r.to - z)));
+        colour.push(1, 1, 1, rutOpacity(x, z, across, Math.min(z - r.from, r.to - z) * (r.path ? 2.2 : 1)) * (r.path ? 0.84 : 1)); // the ford's gravel shows through its ruts a little, trodden in
       }
       for (let k = 0; i < n && k + 1 < RUT_ACROSS.length; k++) {
         const a = base + i * RUT_ACROSS.length + k;
@@ -203,7 +270,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 4));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'ruts';
   underSnow(mesh);
   mesh.renderOrder = WATER_ORDER.onBed; // over the gravel and the bars' pebbles, and all of them under the water
@@ -229,23 +296,35 @@ function buildRiversideCover(
     skipDraws(random, OLD_WEED_DRAWS[kind]);
     return weedModel(kind, weeds);
   };
+  const oldPat = (): THREE.BufferGeometry => { // an age's model is made for each of the three below (#1686)
+    skipDraws(random, OLD_PAT_DRAWS.lumpy);
+    return new THREE.BufferGeometry();
+  };
   const kinds: [string, THREE.BufferGeometry, RiversidePlant[], () => THREE.Color, number][] = [
     ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), foot.rushes],
     ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), foot.sedge],
     ['meadowTussocks', tussockModel(random, { root: PLANT_ROOT.tussock }), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), foot.tussocks],
     ['thistles', old('thistle'), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.84 + random() * 0.15), foot.weeds], // the weed kit's (#1422), on its own page
     ['docks', old('dock'), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.79 + random() * 0.2), foot.weeds],
-    ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), foot.dung],
+    ['cowpats', oldPat(), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), foot.dung],
     ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), foot.rushes],
     ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), foot.sedge],
     ['barTufts', tussockModel(bars, { root: PLANT_ROOT.tussock }), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), foot.tussocks], // on the gravel bars (#1678)
   ];
-  const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
-  const made: Record<string, THREE.Material> = { cowpats: solid, thistles: weedMaterial('thistle'), docks: weedMaterial('dock') };
+  const made: Record<string, THREE.Material> = { thistles: weedMaterial('thistle'), docks: weedMaterial('dock') };
   for (const [name, geo, spots, colour, reach] of kinds) {
     if (!spots.length) continue;
     const matrices = spots.map((p) => seatOnSlope(ground, { x: p.x, z: p.z, yaw: p.yaw, s: p.s, tall: p.s * (0.85 + ((p.x * 7.3) % 0.3)), reach, sink: name === 'cowpats' ? 0.005 : 0 }));
-    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: made[name] ?? material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    const colors = spots.map(colour);
+    if (name === 'cowpats') {
+      const dung = streamFor('cowpats');
+      for (const age of PAT_AGES) { // in the cowpats' own material: a lump and not a plant, so the snow covers it as it does a stone
+        const mine = places.dung.flatMap((p, i) => (p.age === age ? [i] : []));
+        scene.add(drawDistance.add(placeInNumbers({ geometry: cowpatModel(dung, age), material: patMaterial() }, mine.flatMap((i) => matrices[i] ?? []), { colors: mine.flatMap((i) => colors[i] ?? []), name, tileSize: MODEL_TILE }), 'roughDistance'));
+      }
+      continue;
+    }
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: made[name] ?? material }, matrices, { colors, name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   // The river's cobbles (#1679): the crossing's loose stones half sunk in the bed and the landings, the gravel bars' (#1678) and the silt at the posts' feet, in
   // three shapes, a draw call each whatever there is of them. The crossing's draw two numbers each, as they did when they were plain lumps.
@@ -257,10 +336,14 @@ function buildRiversideCover(
   ];
   const stone = rockMaterial(streamFor('riverStoneTexture'), 'pit', true);
   const shapes = streamFor('riverCobbles');
+  const ford = places.fordStones.map((p) => ({ matrix: matrixAt(p.x, ground(p.x, p.z) - p.s * 0.16, p.z, p.yaw, p.s, p.s, p.s), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })); // the brook's ford's (#1723), laid as the bars' are
   COBBLE_SHAPES.forEach((shape, i) => {
-    const mine = cobbles.filter((_, k) => k % COBBLE_SHAPES.length === i);
-    if (!mine.length) return;
-    scene.add(drawDistance.add(placeInNumbers({ geometry: cobbleGeometry(shapes, shape), material: stone }, mine.map((c) => c.matrix), { colors: mine.map((c) => c.colour), name: 'crossingStones', tileSize: MODEL_TILE }), 'roughDistance'));
+    const geometry = cobbleGeometry(shapes, shape);
+    for (const [name, all] of [['crossingStones', cobbles], ['fordStones', ford]] as const) {
+      const mine = all.filter((_, k) => k % COBBLE_SHAPES.length === i);
+      if (!mine.length) continue;
+      scene.add(drawDistance.add(placeInNumbers({ geometry, material: stone }, mine.map((c) => c.matrix), { colors: mine.map((c) => c.colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    }
   });
   if (heights.brook) for (const bar of buildRiverBars(heights.brook, (x, z) => heights.heightAt(x, z))) scene.add(drawDistance.add(bar, 'roughDistance'));
   if (heights.brook?.bridge) scene.add(drawDistance.add(buildBrookEdge(heights.brook, (x, z) => heights.heightAt(x, z), layout.publicLane.x), 'roughDistance')); // the water's edge by the lane's bridge (#1535)
@@ -360,56 +443,22 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     fixedBox(h.x, base + 0.3, h.z, 0.2, 1.8, h.half);
   }
 
-  // The gravel laid over the crossing, a hand's breadth under the surface: a strip across the river between the posts, its pebbles breaking it. With
-  // shaped banks (#999) it runs on up both landings to the field, narrowing as it climbs, so it tapers into the banks rather than stopping on the grass.
-  const cx = river.cross;
+  // The gravel laid over the crossing, its strip half a metre past the posts each side, as it thins away over its last metre (#1677).
   const shaped = !!brook.banks;
-  const landing = brook.banks ? brook.banks.landing : 0;
-  const wide = cx.half + (shaped ? GRAVEL_FADE / 2 : -0.3); // (m to each side) half a metre past the posts, as it thins away over its last metre (#1677)
-  const gpos = [];
-  const guv = [];
-  const gcol = [];
-  const gidx = [];
-  const cols = 18;
-  const half0 = brook.halfAt(cx.x);
-  const ends = half0 + landing * 0.85 + GRAVEL_FADE; // and a metre further up each landing, for the same reason
-  const rowsAt = shaped ? Array.from({ length: Math.ceil((ends * 2) / 0.5) + 1 }, (_, i, n = Math.ceil((ends * 2) / 0.5)) => -ends + (ends * 2 * i) / n) : [-(half0 + 0.5), half0 + 0.5];
-  for (const dz of rowsAt) {
-    // Up the landing the strip narrows to 3 m wide by the top, where the field takes over.
-    const up = Math.max(0, Math.abs(dz) - half0) / Math.max(1, landing * 0.85);
-    const w = wide * (1 - Math.min(1, up) * 0.5);
-    for (let i = 0; i <= cols; i++) {
-      const x = cx.x + (i / cols - 0.5) * 2 * w;
-      const zc = brook.zAt(x);
-      const z = zc + dz;
-      const y = surface(x, zc) - 0.03;
-      gpos.push(x, Math.max(y, heights.heightAt(x, z) + 0.02), z);
-      guv.push(x / 3, z / 3);
-      gcol.push(1, 1, 1, shaped ? gravelOpacity(x, z, Math.min(i, cols - i) * ((2 * w) / cols), ends - Math.abs(dz), Math.min(1, up)) : 1);
-    }
-  }
-  for (let r = 0; r + 1 < rowsAt.length; r++) {
-    for (let i = 0; i < cols; i++) {
-      const a = r * (cols + 1) + i;
-      const b = a + cols + 1;
-      gidx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-  }
-  const ggeo = new THREE.BufferGeometry();
-  ggeo.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3));
-  ggeo.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
-  ggeo.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 4));
-  ggeo.setIndex(gidx);
-  ggeo.computeVertexNormals();
-  // Each pebble is drawn more or less solid, so as the strip fades they drop out one by one (`alphaTest`) rather than all on a line.
-  const gravel = new THREE.Mesh(ggeo, new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
-  gravel.name = 'gravel';
-  underSnow(gravel);
-  gravel.renderOrder = WATER_ORDER.gravel;
-  gravel.receiveShadow = true;
+  const pebbles = new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const gravel = gravelSheet(brook, { x: river.cross.x, wide: river.cross.half + (shaped ? GRAVEL_FADE / 2 : -0.3), landing: brook.banks ? brook.banks.landing : 0 }, heights, pebbles);
   group.add(gravel);
+  const tyres = rutMaterial();
   const places = shaped ? riversidePlaces(layout, heights.brook, { roads: c.roads }) : null;
-  if (places) group.add(rutMesh(places.ruts, heights));
+  if (places) group.add(rutMesh(places.ruts, heights, tyres));
+  // The brook's ford (#1723), 400 m east: its gravel and ruts as the crossing's, in meshes of their own so each is left out when it is far off.
+  const ford = brook.ford?.();
+  if (places && ford) {
+    const bed = { heightAt: drawnGround((x, z) => heights.heightAt(x, z)) }; // the ground's own triangles, so it can lie close on them
+    const own = [gravelSheet(brook, { x: ford.x, wide: ford.reach + GRAVEL_FADE / 2, landing: ford.back ?? 0, onBed: true }, bed, gravel.material), rutMesh(places.fordRuts, bed, tyres)];
+    for (const mesh of own) group.add(mesh);
+    own.forEach((mesh, i) => { mesh.name = ['fordGravel', 'fordRuts'][i] ?? ''; });
+  }
   scene.add(group);
 
   // Reeds and rushes, built once for every wet edge: three heights of clump, tall in the shallows and shorter up the bank. The new farm's (#999) are

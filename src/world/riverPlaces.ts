@@ -7,6 +7,8 @@ import { streamFor } from './propStreams.ts';
 import { pointInPolygon, polygonBounds } from './polygons.ts';
 import { roadNetwork, type RoadDef, type RoadNetwork } from './roads.ts';
 import { bridgePier } from './brook.ts';
+import { grassTrackRuts, rutSeedOf, rutsAt } from './trackRuts.ts';
+import type { PatAge } from './kits/nature.ts';
 import type { Brook, CrossingPlace } from './brook.ts';
 
 type Pt = number[];
@@ -27,6 +29,8 @@ export interface RiversideLayout {
   reserved: { crossings: Array<{ at: number[] }> };
   roads?: RoadDef[] | null;
 }
+/** A wheel line through a crossing, from z `from` to `to`: straight at `x`, or down `path`, its [x, z] every quarter metre, where the track it carries on wanders. */
+export interface CrossRut { x: number; from: number; to: number; width: number; path?: ReadonlyArray<readonly [number, number]> }
 /** Everything small by the river and the brook (`riversidePlaces`). */
 export interface RiversidePlaces {
   rushes: RiversidePlant[];
@@ -39,11 +43,14 @@ export interface RiversidePlaces {
   /** The cobbles and the grass on the gravel bars, from their own stream (`barPlaces`, #1678). */
   barStones: RiversidePlant[];
   barTufts: RiversidePlant[];
-  ruts: Array<{ x: number; from: number; to: number; width: number }>;
+  ruts: CrossRut[];
+  /** The boundary track's ford over the east brook (#1723), from a stream of its own, its ruts on the track's own wheel lines. */
+  fordStones: RiversidePlant[];
+  fordRuts: CrossRut[];
   tussocks: RiversidePlant[];
   thistles: RiversidePlant[];
   docks: RiversidePlant[];
-  dung: RiversidePlant[];
+  dung: Array<RiversidePlant & { age: PatAge }>;
   fence: BrookFence | null;
 }
 /** A foam strip's cross-section over a riffle. */
@@ -330,6 +337,76 @@ export function brookBanks(brook: Brook, onRoad: (x: number, z: number) => boole
 export const WILLOW_TRUNK = 0.3;
 export const CRACK_WILLOW_SCALE = 1.9;
 
+/** A way through the water: its middle, `reach` m of level bed to each side, `half` m from the line to the water's edge and `landing` m of worn bank up each side. */
+interface Wade { x: number; reach: number; half: number; landing: number }
+
+/**
+ * What tyres make of a wade, the river's crossing and the brook's ford (#1723) alike: loose stones and cobbles on the bed and up both landings, thicker at the
+ * water's edges where the tyres throw them, `tries` of them less those dealt out, and the ruts, one for each of `lines`, through the water and up each landing.
+ * `kept` says which of the stones dealt stay.
+ */
+function dealWade(
+  brook: Brook, { x: middle, reach, half, landing }: Wade, lines: ReadonlyArray<Pick<CrossRut, 'x' | 'width' | 'path'>>,
+  { tries, random, plant, kept = () => true }: { tries: number; random: () => number; plant: (x: number, z: number, s: number) => RiversidePlant; kept?: (p: RiversidePlant) => boolean },
+): { stones: RiversidePlant[]; ruts: CrossRut[] } {
+  const stones: RiversidePlant[] = [];
+  for (let i = 0; i < tries; i++) {
+    const x = middle + (random() * 2 - 1) * (reach - 0.4);
+    const across = (random() * 2 - 1) * (half + landing * 0.7);
+    const edgey = Math.abs(Math.abs(across) - half) < 1.2 ? 1 : 0.55;
+    if (random() > edgey) continue;
+    const z = brook.zAt(x) + across;
+    stones.push(plant(x, z, 0.05 + random() ** 2 * 0.16));
+  }
+  const ruts = lines.map(({ x, width, path }) => ({ x, from: brook.zAt(x) - (brook.halfAt(x) + landing), to: brook.zAt(x) + brook.halfAt(x) + landing, width, ...(path && { path }) }));
+  return { stones: stones.filter(kept), ruts };
+}
+
+/** How many stones the ford's are dealt from: its tyres have pushed out those dealt in a wheel line, and those beyond its gravel (`gravelWide`) are left out. */
+const FORD_STONES = { tries: 108 };
+
+/** How far to each side of the middle a wade's gravel reaches, `up` its landing (0 at the water, 1 at the top): half as wide by the top, where the field takes over. */
+export const gravelWide = (wide: number, up: number): number => wide * (1 - Math.min(1, up) * 0.5);
+
+/** The boundary track's ford over the east brook (#1723), on the track's own two wheel lines so they run on through the water. Nothing where the brook has no ford or the track isn't there. */
+function fordPlaces(brook: Brook, roads: Pick<RoadNetwork, 'road' | 'pointAt'>, rutSeed: number | null): { stones: RiversidePlant[]; ruts: CrossRut[] } {
+  const ford = brook.ford?.();
+  const track = roads.road('boundaryTrack');
+  if (!ford || !track) return { stones: [], ruts: [] };
+  const random = streamFor('brookFord');
+  const landing = ford.back ?? 0;
+  const near = track.samples.filter((p) => Math.abs(p.x - ford.x) < ford.reach && Math.abs(p.z - ford.z) < ford.half + landing + 3);
+  const line = grassTrackRuts(track, rutSeed);
+  const lines = ([0, 1] as const).map((k) => {
+    const path: Array<[number, number]> = [];
+    let width = 0;
+    for (let s = near[0]?.s ?? 0; s <= (near.at(-1)?.s ?? -1); s += 0.25) {
+      const p = roads.pointAt(track.id, s);
+      const wheel = rutsAt(line, s).wheels[k];
+      path.push([p.x - p.tz * wheel.off, p.z + p.tx * wheel.off]);
+      width += wheel.width;
+    }
+    const middle = path[Math.floor(path.length / 2)];
+    return { x: middle ? middle[0] : ford.x, width: width / Math.max(1, path.length), path };
+  });
+  const inLine = (p: RiversidePlant): boolean => lines.some(({ path, width }) => path.some(([x, z]) => Math.abs(z - p.z) < 0.4 && Math.abs(x - p.x) < width / 2 + 0.05));
+  const kept = (p: RiversidePlant): boolean => {
+    const up = Math.max(0, Math.abs(p.z - brook.zAt(p.x)) - ford.half) / Math.max(1, landing * 0.85);
+    return !inLine(p) && Math.abs(p.x - ford.x) < gravelWide(ford.reach, up) - 0.15;
+  };
+  const plant = (x: number, z: number, s: number): RiversidePlant => ({ x, z, s, yaw: random() * Math.PI * 2, water: brook.waterAt(x, z) > 0.05 });
+  return dealWade(brook, { x: ford.x, reach: ford.reach, half: ford.half, landing }, lines, { tries: FORD_STONES.tries, random, plant, kept });
+}
+
+/** What ages the meadow's cowpats are (#1686), from a stream of their own, so each lies where it did at the size it was: a few fresh, more with a crust on, as many old. */
+function ageOfPats(pats: readonly RiversidePlant[]): RiversidePlaces['dung'] {
+  const random = streamFor('cowpatAges');
+  return pats.map((p) => {
+    const k = random();
+    return { ...p, age: k < 0.28 ? 'fresh' : k < 0.64 ? 'crusted' : 'old' };
+  });
+}
+
 /**
  * Everything small the river and the brook have, from the layout and the brook (brook.js), in game metres. Each plant or stone is { x, z, s, yaw, water }
  * (`water` true for one that stands in the water on purpose, as a reed in the shallows does). Null on a farm with no shaped banks (today's).
@@ -337,7 +414,7 @@ export const CRACK_WILLOW_SCALE = 1.9;
 export function riversidePlaces(
   layout: RiversideLayout,
   brook: Brook | null | undefined,
-  { roads = roadNetwork(layout), random = streamFor('riverside') }: { roads?: Pick<RoadNetwork, 'surfaceAt'>; random?: () => number } = {},
+  { roads = roadNetwork(layout), random = streamFor('riverside') }: { roads?: Pick<RoadNetwork, 'surfaceAt' | 'road' | 'pointAt'>; random?: () => number } = {},
 ): RiversidePlaces | null {
   const river = layout.hill?.river;
   const meadow = layout.hill?.riverside;
@@ -394,23 +471,10 @@ export function riversidePlaces(
     x += drift + 4 + random() * 10;
   }
 
-  // The crossing: loose stones and cobbles on the bed and up both landings, thicker at the water's edges where the tyres throw them, and the ruts:
-  // two wheel tracks a quad's width apart, through the water and up each landing to the field.
-  const stones: RiversidePlant[] = [];
+  // The crossing's stones, and its two ruts a quad's width apart.
   const reach = river.banks?.landing ?? 7;
-  for (let i = 0; i < 150; i++) {
-    const x = cross.x + (random() * 2 - 1) * (cross.reach - 0.4);
-    const across = (random() * 2 - 1) * (cross.half + reach * 0.7);
-    const edgey = Math.abs(Math.abs(across) - cross.half) < 1.2 ? 1 : 0.55;
-    if (random() > edgey) continue;
-    const z = brook.zAt(x) + across;
-    stones.push(plant(x, z, 0.05 + random() ** 2 * 0.16));
-  }
-  const track0 = 0.55;
-  const ruts = [-1, 1].map((sgn) => {
-    const x = cross.x + 0.35 + sgn * track0;
-    return { x, from: brook.zAt(x) - (brook.halfAt(x) + reach), to: brook.zAt(x) + brook.halfAt(x) + reach, width: 0.34 };
-  });
+  const { stones, ruts } = dealWade(brook, { x: cross.x, reach: cross.reach, half: cross.half, landing: reach }, [-1, 1].map((sgn) => ({ x: cross.x + 0.35 + sgn * 0.55, width: 0.34 })), { tries: 150, random, plant });
+  const wade = fordPlaces(brook, roads, rutSeedOf(layout));
 
   // Brook Meadow's grazing (#999): tussocks in loose groups, thicker towards the water; spear thistles in patches; docks where the ground is trodden
   // and rich, by the drinking places, the gateways and the crossing; cowpats anywhere the cattle graze. None in the water, on the crossing's landings or
@@ -453,5 +517,5 @@ export function riversidePlaces(
   const banks = brookBanks(brook, track);
   // The gravel bars' (#1678): off the crossing's landings, the cattle's drinking places, the farm bridge and any track or path.
   const bars = barPlaces(brook, (x, z) => !byCrossing(x, 1) && !nearDrink(x, Math.sign(z - brook.zAt(x)) || 1, 4) && !byBridge(x) && !track(x, z) && !kept(x, z));
-  return { ...bars, rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), bankRushes: banks.rushes, bankSedge: banks.sedge, brookReeds: brookReeds.filter(offFord), stones, ruts, tussocks, thistles, docks, dung, fence: brookFence(layout, brook, roads) };
+  return { ...bars, rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), bankRushes: banks.rushes, bankSedge: banks.sedge, brookReeds: brookReeds.filter(offFord), stones, ruts, fordStones: wade.stones, fordRuts: wade.ruts, tussocks, thistles, docks, dung: ageOfPats(dung), fence: brookFence(layout, brook, roads) };
 }
