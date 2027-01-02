@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { numberPlate } from './kits/numberPlates.ts';
 
 export const LORRY_GROUND_OFFSET = 0;
 export const LORRY_R = 0.5; // m: the tyres' radius
@@ -88,7 +89,7 @@ function wheel(name: string, side: number): THREE.Group {
  * The lorry, standing on the ground at the origin: `bodyColor` is the box and the cab's paint. The wheels are named as the farm's vehicles' are, with
  * a `spin` child each, and set by trafficView.ts from `LORRY_LAYOUT`; `userData.lensMaterial` and `tailMaterial` are the lamps it lights after dark.
  */
-export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.ColorRepresentation } = {}): THREE.Group {
+export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
   const object = new THREE.Group();
   object.name = 'lorry';
   const colour = `#${new THREE.Color(bodyColor).getHexString()}`;
@@ -167,8 +168,15 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.Co
   for (const sx of [-1, 1]) {
     add(new THREE.BoxGeometry(0.22, 0.14, 0.06), tail, sx * 1.1, 1.3, -3.0, body);
     add(new THREE.BoxGeometry(0.1, 0.08, 0.08), amber, sx * 1.24, 3.6, 2.9, body); // marker lamps at the top corners
-    const reg = add(new THREE.BoxGeometry(0.5, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xe6c01a, roughness: 0.5 }), sx * 0.4, 0.9 - 0.0, -3.02, body);
-    void reg;
+  }
+  if (reg) { // its plates: white in front on the bumper, yellow behind on the underrun bar
+    const front = numberPlate(reg, { end: 'front', plain: true });
+    front.position.set(0, 0.55, 1.152);
+    cab.add(front);
+    const rear = numberPlate(reg, { end: 'rear', plain: true });
+    rear.position.set(0, 1.0, -3.052);
+    rear.rotation.y = Math.PI;
+    body.add(rear);
   }
   object.userData.lensMaterial = lens;
   object.userData.tailMaterial = tail;

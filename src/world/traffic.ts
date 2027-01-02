@@ -47,8 +47,8 @@ export type DrivePoint = XZ & { speed?: number, stop?: boolean };
 /** Something in a drive's way: you, a quad, a girl. `hold` is waited at for as long as it stands (the drag race's ends, #616). */
 export type Blocker = XZ & { hold?: boolean };
 
-/** What goes by: the model built for it, its paints, how often it comes, and its speed (`'tractor'`, or null for the lane's). */
-export interface TrafficKind { model: string; colours: number[]; weight: number; speed?: 'tractor' | null }
+/** What goes by: the model built for it, its paints, the registration each paint carries (one a paint, so no more bodies are built), how often it comes, and its speed (`'tractor'`, or null for the lane's). */
+export interface TrafficKind { model: string; colours: readonly number[]; regs: readonly string[]; weight: number; speed?: 'tractor' | null }
 
 /** A visitor: what she drives, in what paint and with what plates, and what she does at the barn. */
 export interface VisitorSpec { model: string; colour?: number; colours?: number[]; regs: string[]; does: string; dealt?: boolean }
@@ -145,23 +145,24 @@ export const TRAFFIC_PARAM_RANGES = {
  * What goes by on the A-road (#687): cars, vans and lorries, the farm's own models in more paints, the cars the girls' Finch and Griffin, the vans the Crag,
  * the lorries a box-bodied lorry (lorryModel.ts).
  */
-const LANE_KINDS_VAN_COLOURS = [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6];
+const VAN_COLOURS = [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6];
+const VAN_REGS = ['J518 RNV', 'K274 HBN', 'L903 GWT', 'H661 PKD']; // 1990 to 1993, as the Crag was sold (farm/registrations.ts PLATE_YEARS)
 export const A_ROAD_KINDS: Record<string, TrafficKind> = {
-  finch: { model: 'finch', colours: [0x9fb8cc], weight: 3 },
-  griffin: { model: 'griffin', colours: [0x2c4a36], weight: 3 },
-  van: { model: 'passingCrag', colours: LANE_KINDS_VAN_COLOURS, weight: 2 }, // the lane's own vans' paints, so no more bodies are built for them
-  lorry: { model: 'lorry', colours: [0xe8e8e4, 0xa8261f], weight: 1.5 },
+  finch: { model: 'finch', colours: [0x9fb8cc], regs: ['BRV 736T'], weight: 3 },
+  griffin: { model: 'griffin', colours: [0x2c4a36], regs: ['M582 LHW'], weight: 3 },
+  van: { model: 'passingCrag', colours: VAN_COLOURS, regs: VAN_REGS, weight: 2 }, // the lane's own vans' paints and registrations, so no more bodies are built for them
+  lorry: { model: 'lorry', colours: [0xe8e8e4, 0xa8261f], regs: ['BK18 TVN', 'PN65 LGR'], weight: 1.5 },
 };
 
 /**
- * What goes by on the lane: which model to build (the farm's own vehicles), the paints it comes in, how often it is the one that comes, and
+ * What goes by on the lane: which model to build (the farm's own vehicles), the paints it comes in and each one's registration (#1741), how often it is the one that comes, and
  * its speed (a range in m/s, or null for the params' lane speeds).
  */
 export const LANE_KINDS: Record<string, TrafficKind> = {
-  van: { model: 'passingCrag', colours: [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6], weight: 3, speed: null },
-  tor: { model: 'tor', colours: [0x3b4a36, 0x7a2a22, 0x8c8f90, 0x2d3f66], weight: 2, speed: null },
-  tractor: { model: 'tractor', colours: [0x2f6b34, 0x234d8a, 0xb02a20], weight: 1, speed: 'tractor' },
-  utv: { model: 'utv', colours: [0x4f5b3a, 0xb8860b, 0x7a2a22], weight: 1, speed: null },
+  van: { model: 'passingCrag', colours: VAN_COLOURS, regs: VAN_REGS, weight: 3, speed: null },
+  tor: { model: 'tor', colours: [0x3b4a36, 0x7a2a22, 0x8c8f90, 0x2d3f66], regs: ['HKT 427P', 'RBD 315S', 'LVK 862T', 'CWP 549M'], weight: 2, speed: null },
+  tractor: { model: 'tractor', colours: [0x2f6b34, 0x234d8a, 0xb02a20], regs: ['DFR 316N', 'PKN 774K', 'WVG 208R'], weight: 1, speed: 'tractor' },
+  utv: { model: 'utv', colours: [0x4f5b3a, 0xb8860b, 0x7a2a22], regs: ['YX14 HKB', 'FN17 RPV', 'KP21 DWT'], weight: 1, speed: null },
 };
 
 /** The two kinds of visitor: what drives, in what paint, and what they do at the barn. */
@@ -291,6 +292,12 @@ export function pickKind(random: () => number, kinds: Record<string, TrafficKind
     if (r <= 0) return [id, k];
   }
   return Object.entries(kinds)[0];
+}
+
+/** One of a kind's paints, by a draw `r` of 0 to 1, and the registration that goes with it. */
+export function paintOf(kind: Pick<TrafficKind, 'colours' | 'regs'>, r: number): { colour: number, reg: string } {
+  const i = Math.floor(r * kind.colours.length);
+  return { colour: kind.colours[i], reg: kind.regs[i] };
 }
 
 const exponential = (random: () => number, mean: number): number => -Math.log(1 - random() * 0.999) * mean;
@@ -718,7 +725,7 @@ export class Visit {
 /** The lane's traffic and the visitors: when the next vehicle goes by, when a visitor sets out, and what is on the lane now. */
 /** Something going by: on the lane (a `Drive`), or on Back Lane or the A-road (a `LaneDrive`). */
 export interface TrafficVehicle {
-  id: number; kind: string; model: string; colour: number; dir: number; drive: Drive | LaneDrive; passed: boolean; aRoad?: boolean; backLane?: boolean;
+  id: number; kind: string; model: string; colour: number; reg: string; dir: number; drive: Drive | LaneDrive; passed: boolean; aRoad?: boolean; backLane?: boolean;
 }
 
 /** What the traffic says happened, and the visit's own events. */
@@ -815,9 +822,9 @@ export class Traffic {
     }
     const drive = new Drive({ x: start.x, z: start.z, yaw: path[0] ? headingTo(start.x, start.z, path[0].x, path[0].z) : dir > 0 ? 0 : Math.PI, speed, cruise: speed });
     drive.go(path);
-    const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
-    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
-    const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: false };
+    const { colour, reg } = paintOf(spec, this.random());
+    if (waitReady && !this.ready({ model: spec.model, colour, reg })) return null;
+    const v = { id: ++this.count, kind: id, model: spec.model, colour, reg, dir, drive, passed: false };
     this.vehicles.push(v);
     return v;
   }
@@ -830,9 +837,9 @@ export class Traffic {
     const p = this.p;
     const speed = p.aRoadSpeedMin + this.random() * Math.max(0, p.aRoadSpeedMax - p.aRoadSpeedMin);
     const drive = new LaneDrive({ id: this.count + 1, road: aRoad, all: [], dir, speed });
-    const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
-    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
-    const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: true, aRoad: true };
+    const { colour, reg } = paintOf(spec, this.random());
+    if (waitReady && !this.ready({ model: spec.model, colour, reg })) return null;
+    const v = { id: ++this.count, kind: id, model: spec.model, colour, reg, dir, drive, passed: true, aRoad: true };
     this.vehicles.push(v);
     return v;
   }
@@ -849,9 +856,9 @@ export class Traffic {
     const p = this.p;
     const speed = spec.speed === 'tractor' ? Math.min(p.tractorSpeed, p.backSpeedMax) : p.backSpeedMin + this.random() * Math.max(0, p.backSpeedMax - p.backSpeedMin);
     const drive = new LaneDrive({ id: this.count + 1, road: backRoad, all: this.backAll, dir, speed });
-    const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
-    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
-    const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: true, backLane: true };
+    const { colour, reg } = paintOf(spec, this.random());
+    if (waitReady && !this.ready({ model: spec.model, colour, reg })) return null;
+    const v = { id: ++this.count, kind: id, model: spec.model, colour, reg, dir, drive, passed: true, backLane: true };
     this.backHeld.push(v);
     this.releaseBackLane();
     return v;

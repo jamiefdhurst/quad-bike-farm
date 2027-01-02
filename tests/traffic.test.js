@@ -279,7 +279,7 @@ describe('the bodies built ahead (#532)', () => {
     const seen = new Set();
     for (let i = 0; i < 200; i++) {
       const v = t.spawnPass();
-      seen.add(key(v.model, v.colour, null));
+      seen.add(key(v.model, v.colour, v.reg));
       t.visit = null;
       const visit = t.startVisit(i % 3 === 0 ? 'post' : 'neighbour');
       seen.add(key(visit.model, visit.colour, visit.reg));

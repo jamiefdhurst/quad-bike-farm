@@ -96,10 +96,12 @@ const bodyKey = (model: string, colour: Paint, reg?: string | null): string => `
 export function wantedBodies(): { model: string, colour: Paint, reg: string | null, driver: boolean }[] {
   const out: { model: string, colour: Paint, reg: string | null, driver: boolean }[] = [];
   const lane = Object.values(LANE_KINDS).sort((a, b) => b.weight - a.weight);
-  for (const k of lane) for (const colour of k.colours) out.push({ model: k.model, colour, reg: null, driver: true });
+  for (const k of lane) k.colours.forEach((colour, i) => out.push({ model: k.model, colour, reg: k.regs[i], driver: true }));
   const have = new Set(out.map((b) => bodyKey(b.model, b.colour, b.reg)));
   for (const k of Object.values(A_ROAD_KINDS).sort((a, b) => b.weight - a.weight)) {
-    for (const colour of k.colours) if (!have.has(bodyKey(k.model, colour, null))) out.push({ model: k.model, colour, reg: null, driver: true });
+    k.colours.forEach((colour, i) => {
+      if (!have.has(bodyKey(k.model, colour, k.regs[i]))) out.push({ model: k.model, colour, reg: k.regs[i], driver: true });
+    });
   }
   for (const k of Object.values(VISITOR_KINDS)) {
     const paints = k.colours ?? [k.colour];
@@ -598,7 +600,7 @@ export class TrafficView {
     for (const v of traffic.vehicles) {
       let body = this.shown.get(v);
       if (!body) {
-        body = this.take(v.model, v.colour, true);
+        body = this.take(v.model, v.colour, true, v.reg);
         this.shown.set(v, body);
       }
       this.place(body, v.drive, darkness, dt);

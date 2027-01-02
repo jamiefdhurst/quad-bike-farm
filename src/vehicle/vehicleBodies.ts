@@ -17,6 +17,7 @@ import { CRAG_SPEC, TOR_SPEC, HARTLEY_SPEC, YAK_SPEC, FINCH_SPEC, GRIFFIN_SPEC }
 import { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 import { addPostLivery } from './postLivery.ts';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 import type { QuadLook, TrailerLook } from '../world/neighbourFarm.ts';
 
 /** A paint, as the models take it. */
@@ -39,6 +40,20 @@ export interface ModelSpec {
   seat: { x: number, y: number, z: number };
 }
 
+// Where the back plate of a tractor or a UTV that goes on the road is fixed (#1741): a farm machine has one at its back and none in front. The farm's own have none.
+const TRACTOR_PLATE = { x: 0.62, y: 1.0, z: -1.475 }; // hung on the left mudguard, over its tail lamp
+const UTV_PLATE = { x: 0, y: 0.92, z: -1.676 }; // on the tailgate
+
+/** `model` with the registration `reg` on a square plate at its back, on the body so it rocks with it. None without a registration. */
+function withRearPlate(model: THREE.Group, reg: string | null | undefined, at: { x: number, y: number, z: number }): THREE.Group {
+  if (!reg) return model;
+  const plate = numberPlate(reg, { end: 'rear', shape: 'square', plain: true });
+  plate.position.set(at.x, at.y, at.z);
+  plate.rotation.y = Math.PI;
+  (model.getObjectByName('bodyRoot') ?? model).add(plate);
+  return model;
+}
+
 /** A wheel of a built body: its node, the node that spins, and its size. */
 export interface BodyWheel { object: THREE.Object3D | null; spin: THREE.Object3D | null | undefined; radius: number; front: boolean }
 
@@ -51,16 +66,16 @@ export const MODELS: Record<string, ModelSpec> = {
   // The post's Crag (#122): the farm's own, whole (#1554), as she gets out of it and opens its back beside you, with the post's made-up logo on both front doors
   // (postLivery.ts, #1505). Its load, its dials and how it is drawn in few calls are visitors/postVan.ts's.
   postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  tractor: { build: (c) => buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
+  tractor: { build: (c, reg) => withRearPlate(buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), reg, TRACTOR_PLATE), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
   // The neighbour's newer tractor with a front loader (#926): parked scenery, nobody sits in it.
   loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.4, z: -0.72 } },
   // The neighbours' kids' mini moto (kids.js): the TZ 65 stood upright on its two wheels, the rider sat on its anchor.
   moto: { build: (c) => buildMiniMotoModel({ bodyColor: c }), layout: { wheels: MOTO_LAYOUT.wheels.map((w) => ({ ...w, radius: TZ_WHEELS.radius })) }, offset: MOTO_GROUND_OFFSET, seat: { x: 0, y: 0.748, z: -0.2 } },
-  utv: { build: (c) => buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver ?? { x: -0.4, y: 0.9, z: -0.1 } },
+  utv: { build: (c, reg) => withRearPlate(buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), reg, UTV_PLATE), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver ?? { x: -0.4, y: 0.9, z: -0.1 } },
   // The A-road's traffic (#687): the girls' cars, and a box lorry (lorryModel.ts). Drawn only.
   finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.finch.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
   griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  lorry: { build: (c) => buildLorryModel({ bodyColor: c }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
+  lorry: { build: (c, reg) => buildLorryModel({ bodyColor: c, reg }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
   // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by visitors/deliveryHost.ts. Its glass is dark, so she is barely seen in the seat, and it always has her reg.
   pickup: { build: (c, reg) => buildPickupModel({ bodyColor: c, reg: reg ?? undefined }), layout: PICKUP_LAYOUT, offset: 0, seat: { x: -0.4, y: 0.98, z: 0.1 } },
   // The neighbour's farm quad and tipping trailer (#925): parked scenery, worn by what the farm's seed dealt (`look`, neighbourVehicles.ts). Nobody sits in either.
