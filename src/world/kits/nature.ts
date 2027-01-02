@@ -769,7 +769,11 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
   }
   { // Dead wood: bleached silver-grey where the bark has gone, split along the grain, the last brown bark in patches, beetle holes.
     const [x0, bw] = ground('deadBark', '#7d7466', '#b4ad9e');
-    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(60,54,46,${0.4 + rnd() * 0.4})`; g.fillRect(x0 + rnd() * bw, rnd() * h, 1, 20 + rnd() * 80); }
+    for (let i = 0; i < 16; i++) {
+      g.fillStyle = `rgba(60,54,46,${0.4 + rnd() * 0.4})`;
+      const [x, y, long] = [x0 + rnd() * bw, rnd() * h, 20 + rnd() * 80];
+      g.fillRect(x, i % 3 ? y : 0, 1, long); // a third of them from the very top, or the trunk has a bare ring where the column turns back down
+    }
     for (let i = 0; i < 3; i++) { // the last of the bark: ragged plates, low down, split along the grain, not spots
       const cx = x0 + rnd() * bw;
       const cy = h * (0.55 + rnd() * 0.4);

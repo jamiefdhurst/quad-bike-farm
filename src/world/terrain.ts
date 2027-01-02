@@ -67,7 +67,7 @@ export interface LawnPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.
 export interface SnowClearPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2>; cell: Uniform<number> }
 
 /** What every ground material reads alike. */
-interface GroundShared {
+export interface GroundShared {
   detailTex: THREE.Texture; quarryRect: THREE.Vector4; pitHole: THREE.Vector4; groundHole: THREE.Vector4; bridgeCut: THREE.Vector4; frost: Uniform<number>; snow: Uniform<number>; roadWet: Uniform<number>;
   skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch;
   wear: { map: THREE.Texture, index: THREE.Texture, origin: THREE.Vector2, tile: number, dims: THREE.Vector2, atlas: number };
@@ -77,7 +77,7 @@ interface GroundShared {
 }
 
 /** What one ground material's painting covers, as uniforms it keeps. */
-interface OwnUniforms {
+export interface OwnUniforms {
   origin: THREE.Vector2; size: THREE.Vector2; tarmacMap: Uniform<THREE.Texture>; tarmacOrigin: Uniform<THREE.Vector2>; tarmacSize: Uniform<THREE.Vector2>;
 }
 
@@ -582,7 +582,7 @@ export function createTerrain(
  * read through them, not through the mesh's uvs, so a tile can be given a painting of its own or the overview's) and the tarmac map over it, as
  * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
-function addDetailLayer(
+export function addDetailLayer(
   material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, bridgeCut, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
   { origin, size, tarmacMap, tarmacOrigin, tarmacSize }: OwnUniforms,
 ): void {

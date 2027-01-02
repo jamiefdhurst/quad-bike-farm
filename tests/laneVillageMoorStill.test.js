@@ -199,7 +199,7 @@ const BEFORE = {
   // #1752 moved its grid and sheep sign at the south grid out of a passing place and the chevrons: re-recorded for their posts, and all else is main's (the test below, by the lane's passing places).
   // The spring's pool laid in a lip of wet earth and its stones bedded in the slope: drawn re-recorded, its colliders main's, and with the spring left out every other mesh is
   // main's (the test at the end).
-  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: '985db575' },
+  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: 'b2749a88' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).

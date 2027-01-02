@@ -234,7 +234,7 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
   const [pos, uv, color, index]: [number[], number[], number[], number[]] = [[], [], [], []];
   const [bed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]]; // the moss as bright as the turf it runs out into
   let rings = 0;
-  for (let i = 0; i <= SPRING.sides; i++) {
+  for (let i = 0; i < SPRING.sides; i++) {
     const a = (i / SPRING.sides) * Math.PI * 2;
     const [dx, dz] = [Math.cos(a), Math.sin(a)];
     const edge = springEdge(a);
@@ -255,16 +255,14 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
     ring(edge - 0.2, Math.min(level - 0.015, Math.max(level - 0.12, under(edge - 0.2))), bed);
     ring(edge, level, [0.36, 0.36, 0.35]);
     ring(edge + 0.07, crest, mud);
-    for (const k of [0.25, 0.5, 0.75, 1]) { // down the outside, never under the slope
+    for (const k of [0.25, 0.5, 0.75, 0.9, 1]) { // down the outside, never under the slope
       const r = edge + 0.07 + out * k;
       const fall = THREE.MathUtils.lerp(crest, ground(edge + 0.07 + out), k * k * (3 - 2 * k));
-      ring(r, Math.max(fall, under(r)), mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, Math.min(1, k * 1.8) * (1 - 0.8 * east))), [1, 0.85, 0.45, 0][Math.round(k * 4) - 1]);
+      ring(r, Math.max(fall, under(r)), mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, Math.min(1, k * 1.8) * (1 - 0.8 * east))), 1 - THREE.MathUtils.smoothstep(k, 0.3, 0.95));
     }
-    if (i < SPRING.sides) {
-      for (let k = 0; k + 1 < rings; k++) {
-        const [p, q] = [i * rings + k, (i + 1) * rings + k];
-        index.push(p, q, p + 1, q, q + 1, p + 1);
-      }
+    for (let k = 0; k + 1 < rings; k++) {
+      const [p, q] = [i * rings + k, ((i + 1) % SPRING.sides) * rings + k]; // the last side shares the first's corners, or the light breaks in a line down the seep
+      index.push(p, q, p + 1, q, q + 1, p + 1);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -279,8 +277,11 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
   return lip;
 }
 
-/** The spring: a small pool lying level in a lip of wet earth, with a ring of dressed stones round it but for the east, where the stream leaves. */
-function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPlan, 'spring'>, group: THREE.Group): void {
+/**
+ * The spring: a small pool lying level in a lip of wet earth, with a ring of dressed stones round it but for the east, where the stream leaves. Returns the pool and its
+ * lip, which are drawn only as near as the plants round them.
+ */
+function buildSpring(c: Pick<BuildContext, 'heights' | 'random' | 'drawDistance'>, M: Pick<MoorPlan, 'spring'>, group: THREE.Group): THREE.Group {
   const { heights, random } = c;
   const [sx = NaN, sz = NaN] = M.spring.at;
   const geo = stoneGeometry(random, 0);
@@ -305,7 +306,10 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
   pool.name = 'springPool';
   pool.renderOrder = WATER_ORDER.water;
   pool.position.set(x, level, sz);
-  group.add(pool, springLip((px, pz) => heights.heightAt(px, pz), [x, sz], level));
+  const hollow = new THREE.Group();
+  hollow.add(pool, springLip((px, pz) => heights.heightAt(px, pz), [x, sz], level));
+  for (const o of hollow.children) o.userData.tile = { minX: x - 1.5, maxX: x + 1.5, minZ: sz - 1.5, maxZ: sz + 1.5 };
+  group.add(c.drawDistance.add(hollow, 'roughDistance'));
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + random() * 0.3;
     if (Math.cos(a) > 0.7) continue; // the east side is open: the stream leaves that way
@@ -317,6 +321,7 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
     m.rotation.y = random() * Math.PI;
     group.add(m);
   }
+  return hollow;
 }
 
 /** Where the plants must not grow: on the lane, in the stream's bed and its banks, on the pillar's and the spring's ground. */
@@ -588,8 +593,9 @@ export function buildMoorProps(c: BuildContext): {
   }
   scene.add(placeInNumbers({ geometry: turfGeo, material: turfMat }, turves, { tileSize: MODEL_TILE, name: 'peat turves' })); // the kit's box (worldBox), through the kit
 
-  buildSpring(c, M, group);
+  const hollow = buildSpring(c, M, group);
   enableShadows(group);
+  enableShadows(hollow, false);
   scene.add(group);
 
   const bare = bareAt(c, M, net, lane);

@@ -31,6 +31,15 @@ describe('the bark of the trees', () => {
     for (const c of cracks) expect(c.at(-1)[1]).toBeLessThanOrEqual(0);
   });
 
+  it("has dead wood's splits run off the top of its picture too", () => {
+    const [w, h] = [1024, 256];
+    const [x0, x1] = ATLAS.deadBark.map((u) => u * w);
+    const splits = [];
+    const g = { createLinearGradient: () => ({ addColorStop: () => {} }), createRadialGradient: () => ({ addColorStop: () => {} }), measureText: () => ({ width: 0 }), fillRect: (x, y, wide, high) => { if (x >= x0 && x <= x1 && wide === 1 && high >= 20) splits.push(y); } };
+    drawPlantAtlas(new Proxy(g, { get: (t, k) => t[k] ?? (() => {}), set: () => true }), w, h);
+    expect(splits.filter((y) => y <= 0).length).toBeGreaterThanOrEqual(4);
+  });
+
   // [the tree, metres of trunk to a picture's length, faces round it, how high to look]
   it.each([
     ['ash', () => ashModel(streamFor('bark')), 2.2, 7, 5.5], ['hedge ash', () => hedgeAshModel(streamFor('bark')), 2.2, 7, 9],
