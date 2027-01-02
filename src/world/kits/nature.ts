@@ -1350,17 +1350,17 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
     inside(k * W, R.from, W, R.h, () => {
       const lumps = [0.5, 0.3, 0.2].map((a, i) => ({ a, f: 1.7 + i * 2.3 + rnd(), p: rnd() * TAU }));
       const lumpy = (u: number, k: number): number => lumps.reduce((s, l) => s + l.a * Math.sin(u * l.f * k + l.p * k), 0);
-      const footAt = (u: number): number => 24 + 16 * lumpy(u, 4); // never a straight line along the ground
+      const footAt = (u: number): number => 13 + 6 * lumpy(u, 4); // never a straight line along the ground
       const topAt = (u: number): number => R.h * (0.8 * (1 - 0.5 * Math.abs(u) ** 3) + 0.16 * lumpy(u, 1));
-      for (const [light, n] of [[0.2, 260], [0.5, 190], [0.8, 150], [1, 90]] as const) { // from the dark inside it out to the shoots in the sun
+      for (const [light, n] of [[0.24, 240], [0.52, 130], [0.84, 105], [1, 70]] as const) { // from the dark inside it out to the shoots in the sun
         for (let i = 0; i < n; i++) {
           const u = (rnd() * 2 - 1) * 0.9;
           const high = light < 0.3 ? rnd() * 0.85 : Math.sqrt((i + rnd()) / n); // how far up the billow here; the lit ones are mostly high
           const y = footAt(u) + (topAt(u) - 24 - footAt(u)) * high;
           const low = 1 - high;
           paintLingShoot(g, rnd, {
-            x: W / 2 + u * (W / 2 - 24), y, len: 16 + rnd() * 14, lie: u * (0.7 + 1.5 * low) + (rnd() - 0.5) * (0.7 + low), hangs: low > 0.35,
-            light: light * (0.26 + 0.74 * high) * (0.82 + rnd() * 0.36), flower: high > 0.45 && light > 0.4 && rnd() < 0.8 ? 0.4 + rnd() * 0.6 : 0,
+            x: W / 2 + u * (W / 2 - 24), y, len: low > 0.7 ? 9 + rnd() * 7 : 16 + rnd() * 16, lie: u * (0.4 + 1.3 * low * low) + (rnd() - 0.5) * (0.5 + low), hangs: low > 0.6,
+            light: light * (0.34 + 0.66 * high) * (0.82 + rnd() * 0.36), flower: high > 0.45 && light > 0.4 && rnd() < 0.8 ? 0.4 + rnd() * 0.6 : 0,
           });
         }
       }
@@ -1437,7 +1437,7 @@ export function heatherMaterial(): HeatherMaterial {
   vec2 lingAt = instanceMatrix[3].xz;
   float lingHash = fract(52.9829 * fract(dot(fract(lingAt * 0.731), vec2(0.6711, 0.5837))));
   float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition);
-  float lingOut = 46.0 + 18.0 * lingHash; // (all gone by the 75 m the tiles are drawn to) the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
+  float lingOut = 36.0 + 30.0 * lingHash; // (all gone by the 75 m the tiles are drawn to) the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
   transformed *= 1.0 - smoothstep(lingOut, lingOut + 9.0, lingFar);
   transformed.y *= mix(1.28, 0.84, clamp((vColor.b - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller
   vColor.g *= mix(0.5, 1.0, smoothstep(0.1, 0.5, lingHash));
@@ -1472,7 +1472,7 @@ export function heatherMaterial(): HeatherMaterial {
 /** How one clump of heather differs from another: how tall, how far its stems reach, and how much of its middle is bare. */
 export interface HeatherShape { height: number; reach: number; bare: number }
 /** The Moor's clumps (#2210): young and tight, middling, and old and leggy, its stems spread and its middle open. */
-export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.36, bare: 0 }, { height: 0.46, reach: 1.42, bare: 0.03 }, { height: 0.5, reach: 1.52, bare: 0.16 }];
+export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.36, bare: 0 }, { height: 0.46, reach: 1.42, bare: 0.03 }, { height: 0.5, reach: 1.52, bare: 0.08 }];
 
 /**
  * A clump of ling (#2210): a few bare branches running out low from its root, sprigs standing on them, each a little bush fanning up from its own foot, and round them the rim, low
@@ -1508,10 +1508,10 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
   });
   stems.forEach((s, i) => card(s.out.clone().multiplyScalar(0.02).setY(0.01), s.out.clone().multiplyScalar(s.len).setY(0.01), new THREE.Vector3((random() - 0.5) * 0.14, 0.27, (random() - 0.5) * 0.14), [(i % B.n) * W, 0, B.h], false, [0.9, 1], 0));
   const wave = random() * TAU;
-  const edge = (way: number): number => 1 + 0.13 * Math.sin(way * 2 + wave) + 0.08 * Math.sin(way * 3 - wave * 2); // in and out round the clump, never a ring
+  const edge = (way: number): number => 1 + 0.1 * Math.sin(way * 2 + wave) + 0.06 * Math.sin(way * 3 - wave * 2); // in and out round the clump, never a ring
   for (let i = 0; i < SPRIGS; i++) {
     const s = stems[i % STEMS];
-    const t = bare + (0.82 - bare) * ((Math.floor(i / STEMS) + random()) / Math.ceil(SPRIGS / STEMS)) ** 0.62; // from the root out to the rim, further apart as they go
+    const t = bare + (0.7 - bare) * ((Math.floor(i / STEMS) + random()) / Math.ceil(SPRIGS / STEMS)) ** 0.62; // from the root out to the rim, further apart as they go
     const spread = reach * t;
     const way = Math.atan2(s.out.z, s.out.x) + (random() - 0.5) * (TAU / STEMS) * 1.1; // round its branch to half way to the next
     const out = spread * edge(way);
@@ -1526,9 +1526,9 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
   }
   for (let i = 0; i < RIM; i++) {
     const way = turn + ((i + (random() - 0.5) * 0.7) / RIM) * TAU;
-    const out = reach * ((i % 2 ? 0.68 : 0.84) + (random() - 0.5) * 0.14) * edge(way); // one out, one in, so they close up against the sprigs and make no line
+    const out = reach * (0.75 + (random() - 0.5) * 0.1) * edge(way); // close up against the sprigs, none of them standing off alone
     const foot = new THREE.Vector3(Math.cos(way) * out, -0.025, Math.sin(way) * out);
-    const face = way + Math.PI / 2 + (random() - 0.5) * 1.1;
+    const face = way + Math.PI / 2 + (random() - 0.5) * 0.5;
     const size = 0.8 + random() * 0.35;
     const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.46 * size);
     const back = 0.06 + random() * 0.22;

@@ -725,7 +725,8 @@ export function addDetailLayer(
           float moorG = max(diffuseColor.g, 0.002);
           float moorRed = diffuseColor.r / moorG;
           float moorBlue = diffuseColor.b / moorG;
-          float moorFar = smoothstep(44.0, 72.0, moorOff);
+          float moorFar = smoothstep(38.0, 68.0, moorOff);
+          float moorDead = clamp((moorColour.r - moorColour.g) * 8.0, 0.0, 1.0) * step(moorColour.b, moorColour.g); // from autumn to spring, when the moss and the wet grass turn to straw
           if (moorFar > 0.0 && moorRed > 0.92) {
             float stand = smoothstep(1.1, 1.45, moorRed) * smoothstep(0.37, 0.5, moorBlue) * smoothstep(0.012, 0.024, moorG);
             float trodden = smoothstep(0.42, 0.5, moorBlue) * smoothstep(0.14, 0.2, moorG); // the sheep tracks, which stay bare
@@ -738,12 +739,12 @@ export function addDetailLayer(
             for (int i = 0; i < 3; i++) {
               float up = 0.42 - 0.14 * float(i);
               float n = textureLod(detailMap, (vWorldXZ + perMetre * up) * 0.021, grain).r;
-              float grown = smoothstep(-0.03, 0.03, n - 0.53 - 0.36 * up - 0.2 * (1.0 - cover)) * (1.0 - top);
+              float grown = smoothstep(-0.05, 0.05, n - 0.53 - 0.36 * up - 0.2 * (1.0 - cover)) * (1.0 - top);
               high += grown * (1.0 - 0.5 * float(i));
               top += grown;
             }
             float kind = texture2D(detailMap, vWorldXZ.yx * 0.013 + 0.3).r; // which clumps are greener, as heatherMaterial has them
-            vec3 standCol = mix(moorLeaf * 0.4, moorColour * vec3(0.46, 0.46, 0.36), clamp(0.15 + 0.75 * high / max(top, 0.001) + (kind - 0.6) * 1.2, 0.0, 1.0)); // the flowers over the top, the leaves and the shade down its side
+            vec3 standCol = mix(moorLeaf * 0.5, moorColour * vec3(0.46, 0.47, 0.35), clamp(0.05 + 0.75 * high / max(top, 0.001) + (kind - 0.62) * 2.2, 0.0, 1.0)); // the flowers over the top, the leaves and the shade down its side
             vec3 between = mix(diffuseColor.rgb, vec3(0.1, 0.072, 0.042), 0.6); // the wet ground and the moss lose their green with the distance
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(between, standCol, top * smoothstep(0.02, 0.2, cover)), moorFar * smoothstep(0.92, 1.05, moorRed) * (1.0 - 0.8 * trodden));
           }
@@ -758,10 +759,12 @@ export function addDetailLayer(
             floorCol = mix(floorCol, vec3(0.105, 0.1, 0.036) * mix(0.25, 1.75, smoothstep(0.35, 0.85, litter)), 0.62 * smoothstep(0.64, 0.86, moss));
             // In drifts a few strides over as well, which still show when the litter is too small to.
             float drift = texture2D(detailMap, vWorldXZ * 0.053 + 0.17, -1.0).r * 0.6 + texture2D(detailMap, vec2(vWorldXZ.y - vWorldXZ.x * 0.6, vWorldXZ.x + vWorldXZ.y * 0.6) * 0.017, -1.0).r * 0.4;
-            floorCol = mix(floorCol, vec3(0.13, 0.125, 0.045) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.68, 0.76, drift + (litter - 0.6) * 0.12));
+            floorCol = mix(floorCol, mix(vec3(0.13, 0.125, 0.045), vec3(0.15, 0.115, 0.06), moorDead) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.68, 0.76, drift + (litter - 0.6) * 0.12));
             floorCol = mix(floorCol, vec3(0.085, 0.055, 0.036) * mix(0.5, 1.5, litter), 0.6 * smoothstep(0.63, 0.55, drift + (litter - 0.6) * 0.12));
             diffuseColor.rgb = mix(diffuseColor.rgb, floorCol, heath);
           }
+          float mossy = smoothstep(0.92, 1.05, moorRed) * (1.0 - smoothstep(0.28, 0.4, moorBlue)) * smoothstep(6.0, 35.0, moorOff);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 0.9, 1.2), mossy * (0.35 + 0.65 * moorDead)); // the flushes lose their green with the distance
         }
         // Ground the tyres have worn: churned brown where it's soft, dark and glossy where it's a bog, ragged at the edges.
         // Found through the table of tiles: where a tile has been worn its slot in the atlas, else nothing and the ground is as it was painted.
