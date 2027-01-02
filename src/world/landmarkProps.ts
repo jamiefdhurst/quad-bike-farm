@@ -1162,7 +1162,9 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     greens.push(new THREE.Color(1.5 + dry * 0.9, 1.75 + dry * 0.35, 1.2 + dry * 0.3));
   }
   const tuft = weedModel('grass', rough, { light: true, top: 0.6 }); // no flowering stalks: they are too thin to draw, and left their heads in the air
-  group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 }));
+  const grown = placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 });
+  grown.traverse((o) => { o.userData.noShadow = true; }); // its shadow would be a draw call in each cascade, for grass
+  group.add(grown);
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
   const lx = cx + spotRx * 0.45;
