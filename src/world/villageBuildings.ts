@@ -123,7 +123,7 @@ export function signBoard(
   ctx: Pick<VillageContext, 'M' | 'night'>, f: Frame, tex: THREE.Texture, w: number, h: number, x: number, y: number, z: number, face = 1, strength = 0.35,
 ): THREE.Mesh {
   const { M } = ctx;
-  f.box(w + 0.14, h + 0.115, 0.08, M.paintDark, x, y, z + face * 0.02, 0.6); // (its top just short of the shutters over the pub's, whose faces it shares a plane with, #1077)
+  f.box(w + 0.14, h + 0.115, 0.08, M.paintDark, x, y, z + face * 0.02, 0.6); // (a little under 6 cm proud of the board's top and foot, short of the shutters over the pub's, whose faces it shares a plane with, #1077)
   const plane = f.add(new THREE.PlaneGeometry(w, h), signMaterial(ctx, tex, strength), x, y, z + face * 0.065);
   if (face < 0) plane.rotation.y = Math.PI;
   return plane;
@@ -997,7 +997,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);
   for (const m of marks.lines) w.box(m.w, 0.012, m.d, paintMat, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
   for (const m of marks.drains) w.box(m.w, 0.012, m.d, M.grating, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
-  // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane.
+  // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane, so it reads from both, each the right way round.
   const { x: bx, z: bz, yaw: turn } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;
   w.box(0.12, 2.0, 0.12, M.iron, bx, by + 1.0, bz, 0.6); // the post stops at the board's foot, so it never shows through the text

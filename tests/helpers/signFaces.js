@@ -5,9 +5,13 @@ import { quickRays } from './rays.js';
 // six sides, a face drawn from both sides or a second copy of it on the back reads from behind, where a real one is bare timber or steel. To know
 // lettering from paint, the canvas the textures are drawn on keeps where each word was put, and a triangle is lettered if it shows the middle of one.
 
+/** The files that paint signs in strokes and outlines and not in words: on a picture any of them makes, all that is stroked or filled counts as lettering. */
+const SIGN_PAINTERS = /\/(roadSigns|directionSigns|directionFaces|warningFaces|footwaySignFace|giveWayFace|limitDiscs|numberPlateFace|footpathPost)\.ts|officeSignTexture/;
+
 /** A canvas as `fakeCanvas` (helpers/vehicleModels.js) that keeps in `marks` the middle of everything lettered on it: [x, y] in its pixels. */
 export function letteredCanvas() {
   const marks = [];
+  const isSign = SIGN_PAINTERS.test(new Error().stack ?? ''); // who asked for it
   const own = {};
   const stack = [];
   let m = [1, 0, 0, 1, 0, 0];
@@ -26,6 +30,11 @@ export function letteredCanvas() {
     const dy = own.textBaseline === 'middle' ? 0 : own.textBaseline === 'top' ? size() * 0.4 : -size() * 0.35;
     marks.push([...at(x + dx, y + dy), String(t)]);
   };
+  const shape = () => {
+    if (!path.length) return;
+    const mid = (k) => (Math.min(...path.map((p) => p[k])) + Math.max(...path.map((p) => p[k]))) / 2;
+    marks.push([mid(0), mid(1), null]);
+  };
   const acts = {
     save: () => void stack.push(m),
     restore: () => void (m = stack.pop() ?? m),
@@ -37,14 +46,14 @@ export function letteredCanvas() {
     beginPath: () => void (path = []),
     moveTo: (x, y) => void path.push(at(x, y)),
     lineTo: (x, y) => void path.push(at(x, y)),
+    arc: (x, y) => void path.push(at(x, y)),
+    quadraticCurveTo: (_a, _b, x, y) => void path.push(at(x, y)),
+    bezierCurveTo: (_a, _b, _c, _d, x, y) => void path.push(at(x, y)),
     fillText: word,
     strokeText: word,
-    // The road signs' letters are outlines with holes in them (limitDiscs.ts), which nothing else is filled as.
-    fill: (rule) => {
-      if (rule !== 'evenodd' || !path.length) return;
-      const mid = (k) => (Math.min(...path.map((p) => p[k])) + Math.max(...path.map((p) => p[k]))) / 2;
-      marks.push([mid(0), mid(1), null]);
-    },
+    // Letters drawn as outlines with holes in them (limitDiscs.ts), which nothing else is filled as; on a sign's own picture, any shape.
+    fill: (rule) => void ((isSign || rule === 'evenodd') && shape()),
+    stroke: () => void (isSign && shape()),
     measureText: (t) => ({ width: String(t).length * 10 }),
   };
   const ctx = new Proxy(own, {

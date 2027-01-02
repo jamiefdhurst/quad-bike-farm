@@ -6,42 +6,43 @@ vi.mock('./helpers/vehicleModels.js', async (original) => ({ ...(await original(
 
 // Jamie, 25 December 2026: "on Amy's come course the sign has the writing on in both directions [...] This needs to only be one sided, should be like
 // this for all signs" (#2253). A sign is painted on its face; its back is bare timber, steel or what it is screwed to. Anything else that can be read
-// from two sides has to be on one of these lists, by its words, with why.
+// from two sides has to be on one of these lists, by the pieces it is part of and its words, with why.
+
+const VILLAGE = ['village', 'villageNew'];
+const LETTER = /^a letter$/; // drawn in strokes or outlines, which say no word
 
 /** The signs meant to read both ways, each with a face of its own on each side, the right way round on both. */
 const TWO_FACED = [
-  [/^(THE PLOUGH &|HARROW|Ales & Good Food|Est\. 1743)$/, "the pub's hanging and post signs, seen by both ways of the street"],
-  [/^(Monday|Soup of the Day|leek & potato|Real Ales|Sunday|Sunday Roast|all the trimmings)$/, "the pub's pavement board: two leaves, each chalked on its outside"],
-  [/^(Thornby Herald|VILLAGE SHOW|PRIZE|MARROW|HOLDS|UP BUS)$/, "the shop's newspaper board: two leaves, a bill on each"],
-  [/^(Bus Stop|Plough & Harrow|Thornby Turn)$/, "the bus stop's flag, lettered on both faces as diagram 970 is"],
-  [/^(Kelby 4|Ashwell 3)$/, "a finger post's arms, read from either side of the road"],
-  [/^(HOLLIS|MOTORS|UNLEADED|DIESEL|PENCE PER LITRE)$/, "Hollis Motors' price board, one face for each way in, and its pumps, which are served from both sides"],
-  [/^(£|LITRES|PENCE\/L|LIFT NOZZLE · PAY INSIDE|NO SMOKING|ENGINE OFF)$/, "the pumps' faces, one each side"],
-  [/^(WARNING|ELECTRIC|FENCE)$/, "the electric fence's plates, one on each side of a post (#1207)"],
-  [/^[NSEW]$/, "the weather vane's letters, cut out of sheet and gilded, so they are seen through from behind"],
+  [[...VILLAGE, 'pubPostSign'], /^(THE PLOUGH &|HARROW|Ales & Good Food|Est\. 1743)$/, "the pub's hanging and post signs, seen by both ways of the street"],
+  [[...VILLAGE, 'pubABoard'], /^(Monday|Soup of the Day|leek & potato|Real Ales|Sunday|Sunday Roast|all the trimmings)$/, "the pub's pavement board: two leaves, each chalked on its outside"],
+  [[...VILLAGE, 'shopNewspaperBoard'], /^(Thornby Herald|VILLAGE SHOW|PRIZE|MARROW|HOLDS|UP BUS)$/, "the shop's newspaper board: two leaves, a bill on each"],
+  [[...VILLAGE, 'junctions', 'villageBusStop', 'busStopFlag'], /^(Bus Stop|Plough & Harrow|Thornby Turn)$/, "the bus stop's flag, lettered on both faces as diagram 970 is"],
+  [['junctions', 'fingerpostArms'], /^(Kelby 4|Ashwell 3)$/, "a finger post's arms, read from either side of the road"],
+  [['villageGarage'], /^(HOLLIS|MOTORS|UNLEADED|DIESEL|PENCE PER LITRE|£|LITRES|PENCE\/L|LIFT NOZZLE · PAY INSIDE|NO SMOKING|ENGINE OFF)$/, "Hollis Motors' price board, one face for each way in, and its pumps, served from both sides"],
+  [['hill', 'electricFence'], /^(WARNING|ELECTRIC|FENCE)$/, "the electric fence's plates, one on each side of a post (#1207)"],
+  [['weatherVane'], /^[NSEW]$/, "the weather vane's letters, cut out of sheet and gilded, so they are seen through from behind"],
+  [[...VILLAGE, 'speedLimitSigns'], LETTER, 'two limit discs back to back on one post, one for each way'],
+  [['phoneKiosk', ...VILLAGE], LETTER, "the kiosk's TELEPHONE, lit on each of its four sides"],
+  [['shopPostOfficeSign', ...VILLAGE], LETTER, "the post office's hanging sign, seen by both ways of the street"],
+  [['backLane', 'depthGauge'], LETTER, "the ford's depth gauge, read by whoever comes down to the water from either side"],
+  [['backLane', 'chevronBoard'], LETTER, "a bend's chevrons, a face along the road for each way round it"],
+  [['backLane', 'fingerpost'], LETTER, "the footpath's finger post, its arm painted on both sides, and lichen off the same picture round its post"],
 ];
 
-/** Not signs: what is printed on goods and money, on more sides than one. */
+/** Not signs: what is printed on goods, tags and money, on more sides than one. */
 const GOODS = [
-  [/^(HOUSE|COAL|20 kg|25 kg|AGRI|LIME)$/, 'sacks, printed front and back'],
-  [/^(POP|ORANGE|SALT & VINEGAR)$/, 'dropped cans and crisp packets'],
-  [/^(THORNSETT|SUMP GASKET|TS 4417|FARMHOUSE|BISCUITS|25 L|20W-50|MULTIGRADE MOTOR OIL|FELLSIDE|1\/4" - 1\/2")$/, 'boxes, tins, cans and a tool case'],
-  [/^[A-Z0-9.-]$/, 'the letters moulded round a tyre'],
-  [/^(10|HK 52 104876|TEN POUNDS|DR 17 630259|FIVE POUNDS)$/, 'bank notes'],
+  [[...VILLAGE, 'shopCoal', 'neighbourFarm', 'yardFurniture'], /^(HOUSE|COAL|20 kg|25 kg|AGRI|LIME)$/, 'sacks, printed front and back'],
+  [['pitEntrance'], /^(POP|ORANGE|SALT & VINEGAR)$/, 'dropped cans and crisp packets'],
+  [['sparesRack', 'snackTin', 'biscuitTin', 'scrapBin', 'toolKit'], /./, 'boxes, tins, cans and a tool case'],
+  [['tyreRack'], /^[A-Z0-9.-]$/, 'the letters moulded round a tyre'],
+  [['moneyTin'], /./, 'bank notes'],
+  [['keyBoard'], /./, "the key board's tags, which turn on their hooks and are written on both sides"],
 ];
-/** The key board's tags turn on their hooks, each written on both sides. */
-const TAGS = ['keyBoard'];
-
-/** Lettered in outlines, which say no word: two limit discs back to back on one post, one for each way, and the kiosk's TELEPHONE on each of its four sides. */
-const LETTERS = ['speedLimitSigns', 'phoneKiosk', 'village', 'villageNew'];
 
 const word = (found) => /"(.*)" (?:on its|drawn from)/s.exec(found)?.[1] ?? '';
 
 /** What of `group` reads from two sides and is on no list. */
-const wrong = (name, group) => (TAGS.includes(name) ? [] : letteredTwice(group).filter((f) => {
-  const w = word(f);
-  return !(w === 'a letter' && LETTERS.includes(name)) && ![...TWO_FACED, ...GOODS].some(([words]) => words.test(w));
-}));
+const wrong = (name, group) => letteredTwice(group).filter((f) => ![...TWO_FACED, ...GOODS].some(([where, words]) => where.includes(name) && words.test(word(f))));
 
 describe('every sign is lettered on its front only (#2253)', () => {
   let models;
@@ -68,13 +69,17 @@ describe('every sign is lettered on its front only (#2253)', () => {
 
   it('on every piece of the farm and the village, but the two-faced ones and the goods listed with their reasons', () => {
     const lettered = models.filter(({ group }) => letteredFaces(group).length).map((m) => m.name);
-    for (const name of ['coneCourse', 'nameBoard', 'villageSign', 'giveWaySign', 'pitEntrance', 'quarrySite', 'slurryStore', 'tankRoom', 'trailSign', 'wayInSign']) expect(lettered, name).toContain(name);
+    for (const name of ['coneCourse', 'nameBoard', 'villageSign', 'giveWaySign', 'pitEntrance', 'quarrySite', 'slurryStore', 'tankRoom', 'trailSign', 'wayInSign', 'passingPlaceSign', 'singleTrackSign', 'cattleGridSign', 'advanceSignSouth', 'advanceSignNorth', 'townsSign', 'placeFlag', 'bendSign', 'doubleBendSign',
+      'summitSign', 'fordSign', 'sheepSign', 'giveWayAheadSign', 'chevronBoard', 'depthGauge', 'fingerpost', 'shopPostOfficeSign']) expect(lettered, name).toContain(name);
     expect(models.flatMap(({ name, group }) => wrong(name, group).map((f) => `${name}: ${f}`))).toEqual([]);
   });
 
   it('on the two-faced list only what is still two-faced, so an entry goes when its sign does', () => {
-    const words = new Set(models.flatMap(({ group }) => letteredTwice(group).map(word)));
-    for (const [which, why] of TWO_FACED) expect([...words].some((w) => which.test(w)), why).toBe(true);
+    for (const [where, words, why] of TWO_FACED) {
+      const own = where.find((w) => !VILLAGE.includes(w));
+      const { group } = models.find((m) => m.name === own);
+      expect(letteredTwice(group).some((f) => words.test(word(f))), why).toBe(true);
+    }
   });
 
   it("letters Amy's board and her gate plates on their fronts, with timber behind", () => {

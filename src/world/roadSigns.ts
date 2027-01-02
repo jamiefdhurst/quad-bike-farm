@@ -231,7 +231,7 @@ export function buildDepthGauge(random: Random, bed = 0.1): THREE.Group {
   post.name = 'gaugePost';
   post.position.y = (top + foot) / 2;
   g.add(post);
-  const face = new THREE.MeshStandardMaterial({ map: gaugeTexture(), roughness: 0.6 });
+  const face = new THREE.MeshStandardMaterial({ map: gaugeTexture(), roughness: 0.6 }); // a board on each side, as you read it from whichever way you come down to the water
   for (const yaw of [0, Math.PI]) {
     const side = new THREE.Group();
     side.rotation.y = yaw;
