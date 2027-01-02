@@ -570,6 +570,13 @@ export interface CattleGridPiece { role: string; geo: THREE.BufferGeometry; name
 /** m: how deep a cattle grid's pit is under its deck, the kerbs and sills running down to its floor as its walls (#1480). */
 export const GRID_PIT_DEPTH = 0.45;
 
+/** m: a cattle grid's bars' radius, and how far over the deck their middles are. */
+export const GRID_BAR = { r: 0.035, y: 0.085 };
+/** One bar of a grid `width` across, along z about its middle. */
+export const gridBarGeometry = (width: number): THREE.BufferGeometry => new THREE.CylinderGeometry(GRID_BAR.r, GRID_BAR.r, width - 0.02, 8).rotateX(Math.PI / 2);
+/** How far along the road from the grid's middle each of its bars is. */
+export const gridBarPlaces = ({ length, pitch }: { length: number, pitch: number }): number[] => Array.from({ length: Math.floor(length / pitch) }, (_, i) => -length / 2 + (i + 0.5) * pitch);
+
 /** Shades a piece's vertices darker and damper down into the pit (white at the deck and above), for a material with vertex colours. */
 function dampDown(geo: THREE.BufferGeometry, depth: number): THREE.BufferGeometry {
   const pos = geo.getAttribute('position');
@@ -622,17 +629,20 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
   const pieces: CattleGridPiece[] = [];
   // Kerbs from 0.2 m over the deck down past the floor; sills a hand over it, as deep. (Their bottoms 1 cm apart, so no two faces share a plane.)
   const kerbH = 0.2 + depth + 0.01;
-  for (const sz of [-1, 1]) pieces.push({ role: 'kerb', name: 'gridKerb', geo: dampDown(worldBox(length + 0.76, kerbH, 0.28, 1).translate(0, 0.2 - kerbH / 2, sz * (hw + 0.14)), depth) });
+  for (const sz of [-1, 1]) {
+    const geo = dampDown(worldBox(length + 0.76, kerbH, 0.28, 1).translate(0, 0.2 - kerbH / 2, sz * (hw + 0.14)), depth);
+    geo.clearGroups(); // its painted faces in one draw and its bare ones in another, not one a face
+    geo.addGroup(0, 18, 0);
+    geo.addGroup(18, 18, 3);
+    pieces.push({ role: 'kerb', name: 'gridKerb', geo });
+  }
   for (const sx of [-1, 1]) pieces.push({ role: 'wall', name: 'gridSill', geo: dampDown(worldBox(0.4, 0.11 + depth, width + 0.1, 1).translate(sx * (hl + 0.2), (0.11 - depth) / 2, 0), depth) });
   // The floor, its edges a centimetre into the walls, its top 5 cm over the walls' feet.
   const floorY = -depth + 0.05;
   pieces.push({ role: 'floor', name: 'gridPitFloor', geo: worldBox(length + 0.02, 0.04, width + 0.02, 1).translate(0, floorY - 0.02, 0) });
   // The bars, just proud of the deck, and what they lie on: each 4 mm into a bearer's top flange and the angles along the side walls.
-  const [barR, barY] = [0.035, 0.085];
-  const bars: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < Math.floor(length / pitch); i++) bars.push(new THREE.CylinderGeometry(barR, barR, width - 0.02, 8).rotateX(Math.PI / 2).translate(-hl + (i + 0.5) * pitch, barY, 0));
-  pieces.push({ role: 'steel', name: 'gridBars', geo: mergeGeometries(bars) });
-  const top = barY - barR + 0.004;
+  pieces.push({ role: 'steel', name: 'gridBars', geo: mergeGeometries(gridBarPlaces({ length, pitch }).map((x) => gridBarGeometry(width).translate(x, GRID_BAR.y, 0))) });
+  const top = GRID_BAR.y - GRID_BAR.r + 0.004;
   const span = length + 0.06; // 3 cm into each sill
   const steel: THREE.BufferGeometry[] = [];
   const nb = Math.max(2, Math.round(width / 1.4));
@@ -655,6 +665,21 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
   pieces.push({ role: 'silt', name: 'gridSilt', geo: mergeGeometries(silt) });
   pieces.push({ role: 'leaves', name: 'gridLeaves', geo: pitLeaves(random, hl, hw, floorY) });
   return pieces;
+}
+
+/** A cattle grid's materials by role (`cattleGridPieces`), its kerbs and walls of the place's own drawn `concrete`: the kerbs' tops and ends painted white over it, worn to its grain. */
+export function cattleGridMaterials(concrete: THREE.Texture): Record<string, THREE.Material | THREE.Material[]> {
+  const paint = new THREE.MeshStandardMaterial({ map: concrete, color: 0xd8d6cc, roughness: 0.85, metalness: 0 });
+  const wall = new THREE.MeshStandardMaterial({ map: concrete, vertexColors: true, roughness: 0.9, metalness: 0 }); // darker and damper down into the pit
+  return {
+    kerb: [paint, paint, paint, wall, wall, wall], // the tops and ends painted white
+    wall,
+    floor: paletteMaterial('concrete', { colour: 0x35332e }), // damp, and in shadow under the bars
+    steel: paletteMaterial('galvanised'),
+    bearer: paletteMaterial('rust', { colour: 0x4a3a2e }), // dark under the bars, not bright galvanised (#1480)
+    silt: paletteMaterial('concrete', { colour: 0x5a4630 }),
+    leaves: pitMaterial(),
+  };
 }
 
 let pitLeavesMat: THREE.MeshStandardMaterial | undefined;
@@ -753,6 +778,9 @@ export const KIT: Kit = {
     { name: 'stripedGrass', about: '`grassMaterial` with the mesh\'s own colours over it, for a lawn\'s mown stripes (the village street\'s gardens)', takes: 'grass', sample: () => materialBall(stripedGrass(grassMaterial(2))) },
   ],
   helpers: {
+    gridBarGeometry: 'one bar of cattleGridPieces, for whoever stands them in numbers',
+    gridBarPlaces: 'where along the grid each of those bars lies',
+    cattleGridMaterials: 'the materials cattleGridPieces\' roles are drawn in, over the place\'s own concrete',
     drainHole: 'the hole buildDrainGrate is let into, which whoever draws the road cuts out of it (roadMesh.ts cutHoles)',
   },
 };

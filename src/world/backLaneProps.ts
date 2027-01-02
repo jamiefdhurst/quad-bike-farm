@@ -375,7 +375,7 @@ export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], he
   buildFurniture(road, c, stretches.at, { samples: points, heights: c.heights });
   buildFord(road, c, stretches.at, points);
   laneTreesAt(c, laneTreeSpots(road, random, laneGaps(road))); // where they stand: lanePlaces.ts, which the farm's list of placed things reads (#1228)
-  // The verge: bare at the gates, any stile and the ford, where it is trampled or washed.
+  // The verge: bare where the Moor's bridle gates stood too (#1760), as laying it there would deal all the rest of it again. It is bare at the gates, any stile and the ford, where it is trampled or washed.
   const gaps = laneGaps(road);
   buildVerge(c, road, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)), gatewayWorn(road));
   const groups = stretches.used();

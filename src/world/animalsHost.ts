@@ -35,6 +35,7 @@ interface Hill extends FlockHill { pasture: Rect; east?: Rect | null; sheepField
 
 /** The world, as the animals are put down in it. */
 interface AnimalWorld {
+  roads: MoorFlockGame['world']['roads'];
   layout: {
     yard: { x: number, z: number, radius: number };
     barn: BarnData;

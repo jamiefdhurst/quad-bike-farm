@@ -4,14 +4,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Flock } from './flock.ts';
+import { moorGrids, type MoorSpots } from './moorPlaces.ts';
+import type { Road } from './roads.ts';
 import { moorFlockOn, moorFlockAllowed, moorFlockCentre, type FlockMoor } from './moorFlock.ts';
 import type { FlockParams } from './flock.ts';
 
 /** What the Moor's flock reads of the game: the Moor's plan and ground, the drawn ground, the scene and the date. */
 export interface MoorFlockGame {
   world: {
-    layout: { moor?: { grids: Array<{ near: number[] }>, gate: { z: number } } | null };
-    heights: { moor?: FlockMoor | null };
+    layout: { moor?: Pick<MoorSpots, 'grids'> & { gate: { z: number } } | null };
+    roads: { road(id: string): Road | null | undefined };
+    heights: { moor?: FlockMoor | null, hill?: { waterAt(x: number, z: number): number } | null };
     groundHeightAt(x: number, z: number): number;
   };
   scene: THREE.Object3D;
@@ -164,7 +167,8 @@ export function setUpMoorFlock(
   const plan = layout.moor;
   if (!plan) throw new TypeError('the Moor has ground but no plan'); // reading its grids threw
   const gridZ = plan.grids.map((g) => g.near[1]).sort((a, b) => a - b);
-  const allowed = moorFlockAllowed(moor, gridZ);
+  const lane = game.world.roads.road('backLane');
+  const allowed = moorFlockAllowed(moor, gridZ, (x, z) => heights.hill?.waterAt(x, z) ?? 0, lane ? moorGrids(lane, { moor: plan }) : []);
   const c = moorFlockCentre(moor, plan.gate);
   const flock = new Flock({ allowed, random, params, count });
   if (!flock.place(c)) return;

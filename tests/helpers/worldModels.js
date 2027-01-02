@@ -188,6 +188,7 @@ export async function buildWorldModels() {
   add('setPiece', 'moor', moor.buildMoorProps, (b) => (b(c2), found('moor')));
   shared('trigPillar', 'cairn');
   add('world', 'moorGrid', moor.buildMoorGrid, (b) => b(c2, 1.6));
+  add('world', 'moorGridRails', moor.buildGridRails, (b) => b([{ name: 'rails', from: [0, 0], to: [0, 2.5] }, { name: 'ditch rails', from: [0, 2.5], to: [0, 3.6], ditch: true }], (_x, z) => (z > 2.6 && z < 3.5 ? -0.4 : 0)));
   shared('bridleGate', 'ladderStile');
   // Hollow Wood's veteran oak and the woodpile's scenery (#683), on the new farm.
   add('setPiece', 'veteranOak', land.buildVeteranOak, (b) => b(c2, { at: [two.woods.oak.x, two.woods.oak.z] }));

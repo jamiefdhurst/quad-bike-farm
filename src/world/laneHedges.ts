@@ -11,9 +11,13 @@ export { GATE_HALF, MOOR_SIDE }; // the gate's opening lives with the road, whos
 export const JUNCTION_OPEN = 9;
 
 /** A break in the hedge: `half` m either side of `s`, on `side` or both. */
-export interface HedgeGap { s: number; half: number; side?: number; kind?: string; id?: string }
+export interface HedgeGap { s: number; half: number; side?: number; kind?: string; id?: string; grid?: number }
 /** A stretch of hedge on one side, in metres along the road; `posts` says which of its ends is at a gate, whose post it runs into (#1748). */
-export interface HedgeRun { side: number; from: number; to: number; posts?: { from: boolean; to: boolean } }
+export interface HedgeRun {
+  side: number; from: number; to: number; posts?: { from: boolean; to: boolean };
+  /** Hedge grown where there was none (#1760): dealt from a stream of its own, after the numbers the stretch `after` it stands for was dealt are drawn and dropped. */
+  grown?: { from: number; to: number };
+}
 /** The footpath's stile (`laneStile`). */
 export interface LaneStile { s: number; side: number; x: number; z: number; yaw: number; hedged: boolean; box: { x: number; y: number; z: number; hx: number; hy: number; hz: number; turn: number } }
 
@@ -49,7 +53,24 @@ export function laneHedgeRuns(road: Pick<Road, 'length'>, gaps: HedgeGap[] = [])
     }
     if (at < road.length) add(at, road.length, false);
   }
+  for (const g of gaps) if (g.grid && g.side !== undefined) growOver(runs, { s: g.s, half: g.half, side: g.side, grid: g.grid });
   return runs;
+}
+
+/**
+ * The hedge where a Moor grid's bridle gate used to stand in it (#1760), grown over the old opening from well into the hedge beyond it, and stopped `GRID_HEDGE_BACK` m
+ * short of the grid's line (`grid` is which way along the lane that is), so there is room to ride up to the gate in the line. It takes the place of the short stretch there was between
+ * the two, whose numbers are still drawn, so every hedge, tree and sign dealt after it stands where it stood.
+ */
+function growOver(runs: HedgeRun[], g: { s: number; half: number; side: number; grid: number }): void {
+  const near = g.s + g.grid * g.half; // the old opening's edge on the grid's side, where the short stretch starts
+  const k = runs.findIndex((r) => r.side === g.side && Math.abs((g.grid > 0 ? r.from : r.to) - near) < 1e-6);
+  if (k < 0) return;
+  const was = runs[k];
+  const stop = (g.grid > 0 ? was.to : was.from) - g.grid * GRID_HEDGE_BACK;
+  const start = g.s - g.grid * (g.half + GROWN_INTO);
+  const atTo = g.grid > 0;
+  runs[k] = { side: g.side, from: Math.min(start, stop), to: Math.max(start, stop), posts: { from: !atTo, to: atTo }, grown: { from: was.from, to: was.to } };
 }
 
 /** Which side of the road (1 or -1) the point (x, z) is on, near `s` m along it: the sign of its offset across the road there. */
@@ -131,8 +152,10 @@ export function laneGates(road: Pick<Road, 'gates' | 'gateAt'>): Array<{ id: str
   return (road.gates ?? []).map((g, i) => ({ id: g.id, s: road.gateAt[i].s, side: road.gateAt[i].side }));
 }
 
-export const BRIDLE_GATE_OFFSET = 3.2; // m along the lane from a cattle grid to its bridle gate, outside the unhedged stretch
-export const BRIDLE_HALF = 0.85; // m either side of a bridle gate's middle that the hedge leaves open: the leaf and a post each side
+export const BRIDLE_GATE_OFFSET = 3.2; // m along the lane from a cattle grid to where its bridle gate stood in the hedge, until it was hung in the grid's line (#1760)
+export const BRIDLE_HALF = 0.85; // m either side of that place the hedge was open, now grown over
+export const GRID_HEDGE_BACK = 2.2; // m the hedge on the common's side stops short of a grid's line, the room to ride up to the gate in it: a post-and-rail run closes it (moorPlaces.ts)
+const GROWN_INTO = 2.6; // m the grown stretch runs on into the hedge beyond the old opening, whose own last leaves stop up to a block short of it
 
 /** Where the lane crosses the common: { from, to } m along it, from the first cattle grid to the second, or null with no grids. */
 export function moorStretch(road: Pick<Road, 'moor' | 'samples'>): { from: number; to: number } | null {
@@ -144,7 +167,8 @@ export function moorStretch(road: Pick<Road, 'moor' | 'samples'>): { from: numbe
 
 /**
  * The hedge's gaps: the gates, the ford, the footpath's stile where the footpath leaves through a hedge (none where it leaves on the common, #1241), and the
- * common's open side with its bridle gates. `kind` names each (gate, ford, stile, common, bridle gate).
+ * common's open side. `kind` names each (gate, ford, stile, common, grown over: where a grid's bridle gate stood in the hedge until #1760, no opening now, but kept as
+ * one for the dealing of the hedge and its trees).
  */
 export function laneGaps(road: Road): HedgeGap[] {
   const gaps: HedgeGap[] = laneGates(road).map((g) => ({ s: g.s, half: GATE_HALF, side: g.side, kind: 'gate', id: g.id }));
@@ -153,7 +177,7 @@ export function laneGaps(road: Road): HedgeGap[] {
   const moor = moorStretch(road);
   if (moor) {
     gaps.push({ s: (moor.from + moor.to) / 2, half: (moor.to - moor.from) / 2, side: MOOR_SIDE, kind: 'common' }); // the common's side is open between the grids (#713)
-    gaps.push({ s: moor.from - BRIDLE_GATE_OFFSET, half: BRIDLE_HALF, side: MOOR_SIDE, kind: 'bridle gate' }, { s: moor.to + BRIDLE_GATE_OFFSET, half: BRIDLE_HALF, side: MOOR_SIDE, kind: 'bridle gate' }); // and each grid's bridle gate
+    for (const [s, grid] of [[moor.from - BRIDLE_GATE_OFFSET, 1], [moor.to + BRIDLE_GATE_OFFSET, -1]]) gaps.push({ s, half: BRIDLE_HALF, side: MOOR_SIDE, kind: 'grown over', grid });
   }
   return gaps;
 }

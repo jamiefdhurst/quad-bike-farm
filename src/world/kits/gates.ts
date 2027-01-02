@@ -444,23 +444,29 @@ export const gatePost = (kind: string, mats: GateMaterials, opts: GatePostOpts =
 /** A gate leaf of `kind`, `len` m, as a group of meshes in `mats` (by role), its hinge end at the group's origin. */
 export const gateLeaf = (kind: string, len: number, mats: GateMaterials, opts: LeafOpts = {}): THREE.Group => piecesGroup(gateLeafPieces(kind, len, opts), mats);
 
-/** A bridle gate, 1.4 m between its iron-capped timber posts, swung shut and latched: a five-bar leaf between them. Its length along local z. */
-export function buildBridleGate(random: Random): THREE.Group {
+/**
+ * A bridle gate, 1.4 m between its iron-capped timber posts, swung shut and latched: a five-bar leaf between them, hung at local -z and latched at +z. Its length along local z,
+ * on ground that rises `fall` m for each metre along it: the posts stand plumb, each on its own ground, and the leaf is hung to the slope, its stiles plumb and its rails along it.
+ */
+export function buildBridleGate(random: Random, fall = 0): THREE.Group {
   const g = new THREE.Group();
   g.name = 'bridleGate';
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 74, 54]), roughness: 0.95 });
+  wood.name = 'bridleTimber'; // for whoever hangs rails on its post
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const w = 1.4;
   for (const sz of [-1, 1]) {
     const post = gatePost('bridle', { post: wood, cap: iron });
-    post.position.z = sz * (w / 2 + 0.08);
+    post.position.set(0, fall * sz * (w / 2 + 0.08), sz * (w / 2 + 0.08));
     g.add(post);
   }
   const off = HINGE_OFF, hinge = -w / 2 + off;
   const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', w / 2 - LATCH_GAP - hinge, { latch: 1 }), 0, 0, hinge);
   addPieces(leaf, { iron }, gateHookPieces('five-bar', off), 0, 0, hinge);
   addPieces(leaf, { iron }, gateCatchPieces('five-bar', { post: 0.08, side: 1 }), 0, 0, w / 2 + 0.08);
-  g.add(leaf.build());
+  const hung = leaf.build();
+  if (fall) hung.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0, 0, 0, fall)); });
+  g.add(hung);
   return g;
 }
 
@@ -549,6 +555,6 @@ export const KIT: Kit = {
       name: 'chamferedPostGeometry', about: 'A square post with chamfered edges, its texture to scale', takes: 'w, h, chamfer, tile',
       sample: () => sampleMesh(chamferedPostGeometry(0.2, 1.4).translate(0, 0.7, 0)),
     },
-    { name: 'buildBridleGate', about: 'A bridle gate between two iron-capped timber posts, swung shut, its length along z', takes: 'random', sample: () => buildBridleGate(sampleRandom()) },
+    { name: 'buildBridleGate', about: 'A bridle gate between two iron-capped timber posts, swung shut, its length along z', takes: 'random, fall', sample: () => buildBridleGate(sampleRandom()) },
   ],
 };

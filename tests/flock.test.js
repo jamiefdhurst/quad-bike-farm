@@ -89,6 +89,17 @@ describe('the flock', () => {
   });
 });
 
+describe('a sheep with nowhere to go (#1760)', () => {
+  it('stops and grazes when its run ends on ground with no way off it, and the flock carries on', () => {
+    const flock = new Flock({ allowed: (x, z) => Math.hypot(x, z) < 1, random: createRandom(3), params: { ...P }, count: 1 });
+    flock.place({ x: 0, z: 0 });
+    const [s] = flock.sheep;
+    Object.assign(s, { mode: 'run', t: 0.01, goal: { x: 0.5, z: 0 } });
+    expect(() => flock.update(0.1, [])).not.toThrow();
+    expect(s.mode).toBe('graze');
+  });
+});
+
 describe('finding where to put the flock', () => {
   it('picks the roomy ground, not a sliver', () => {
     const allowed = (x, z) => (x > 40 && x < 42) || (x > -30 && x < 0 && z > 0 && z < 30);

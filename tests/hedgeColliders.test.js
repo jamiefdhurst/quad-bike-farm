@@ -159,6 +159,7 @@ describe("the lanes' hedges at their gateways", () => {
             expect(p.s, `${id}: a leaf past its run's end at ${run.to.toFixed(1)}`).toBeLessThanOrEqual(run.to + 1e-6);
             for (const g of gaps) {
               if (g.side !== undefined && g.side !== run.side) continue;
+              if (g.grid) continue; // no gateway any more: the hedge has grown over where the grid's bridle gate stood (#1760)
               expect(Math.abs(p.s - g.s), `${id}: a leaf in the gap at ${g.s.toFixed(1)}`).toBeGreaterThanOrEqual(g.half - 1e-6);
             }
           }

@@ -297,7 +297,7 @@ export function farmPlacements(
   const aRoad = roads.road('aRoad');
   const layBy = aRoad && layout.aRoadFittings ? layByOf(aRoad, layout.aRoadFittings.layBy) : null;
   if (layBy) add(fromKit(busStopThing(layBy.flag)));
-  // The Moor's stile, trig pillar, cairn, grids with their wings, bridle gates and signs, and its rocks (moorPlaces.ts, #1228).
+  // The Moor's stile, trig pillar, cairn, grids with their wings, bridle gates, rails and signs, and its rocks (moorPlaces.ts, #1228).
   add(...moorThings(layout.moor, backLaneRoad, placementContext(layout, { fields, roads }).heights.moor).map(fromKit));
   // The lane's cottages' garden hedges and front wall (lanePlaces.ts, #1228); the cottages themselves are `buildingThings`.
   if (layout.laneFittings) add(...laneCottageThings(layout.laneFittings.cottages).filter((t) => t.kind !== 'building').map(fromKit));
@@ -631,7 +631,7 @@ export function placementContext(
   if (kept) return kept;
   const h = heights ?? createTerrainHeight(layout, new Track(layout.trackPoints));
   // The openings: every gateway of the farm's (`GATEWAYS_PLAN`, through `fields.gateways`), a rectangle `half` m either side of its middle along the line and
-  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, any stile and the bridle gates). A shut one has no way through, but its gate
+  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford and any stile). A shut one has no way through, but its gate
   // still has to hang and swing in it, so it is kept for the hedge alone (`shut`; #1476, Long Piece's hedge over the field gate by the cattle grid).
   const openings: Opening[] = [];
   for (const g of fields.gateways) {
@@ -643,7 +643,7 @@ export function placementContext(
   if (backLane) {
     const road = backLane;
     for (const g of laneGaps(road)) {
-      if (g.kind === 'common') continue; // the common's whole side is open: not a gateway
+      if (g.kind === 'common' || g.kind === 'grown over') continue; // the common's whole side is open, and hedge has grown where its bridle gates stood (#1760): not gateways
       for (const side of g.side === undefined ? [1, -1] : [g.side]) {
         const p = sidePoint(road, g.s, side, hedgeOffset(road, g.s, side));
         openings.push({ name: `Back Lane's ${g.kind}${g.id ? ` (${g.id})` : ` at plan ${toPlan(p.x, p.z)}`}`, x: p.x, z: p.z, ux: p.tx, uz: p.tz, half: g.half, across: HEDGE_SOLID_HALF });

@@ -214,7 +214,7 @@ export class Flock {
         if (s.mode === 'run' && s.t <= 0) this.pickGoal(s, mid);
         const reached = s.goal && Math.hypot(s.goal.x - s.x, s.goal.z - s.z) < 0.6;
         if (s.mode === 'walk' && (s.t <= 0 || reached || !s.goal)) this.settle(s);
-        else this.step(s, dt);
+        else if (s.goal) this.step(s, dt); // (boxed in as its run ended, it has none and has stopped)
       }
       s.bleatIn -= dt;
       if (s.bleatIn <= 0) {

@@ -223,7 +223,7 @@ const LANE_SLACK = 0.1; // m more than that two may be along a gentle bend befor
  * ones stop short of it, from a stream of its own, and `ends` has the leaves carried on into the post itself (`postLeaves`, as at the farm's own gates).
  * Returns its blocks, its solid boxes (`s0` to `s1` m along), its `ends` and `at(s, across)`, the point on the run's line.
  */
-export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: HedgeRun, { T, H, heightAt, random, blockReach }: {
+export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: HedgeRun, { T, H, heightAt, random: dealt, blockReach }: {
   T: number, H: number, heightAt: At, random: () => number, blockReach: number,
 }): { blocks: HedgeBlock[], colliders: HedgeCollider[], ends: LaneHedgeEnd[], at(s: number, across?: number): { x: number, z: number } } {
   const at = (s: number, across = 0): { x: number, z: number } => sidePoint(road, s, run.side, hedgeOffset(road, s, run.side) + across);
@@ -237,6 +237,11 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
     const spin = from() * Math.PI * 2;
     return { s, across, x, z, y: heightAt(x, z) - 0.2, width, tall, spin };
   };
+  let random = dealt;
+  if (run.grown) { // hedge where there was none (#1760): what stood in its place was dealt these, so what comes after is dealt as it was
+    for (let s = run.grown.from; s <= run.grown.to; s += least + dealt() * more) block(s, dealt);
+    random = streamFor('laneHedgeGrown:' + run.side + ':' + run.from.toFixed(1));
+  }
   const between = streamFor('laneHedgeSwing:' + run.side + ':' + run.from.toFixed(1));
   for (let s = run.from; s <= run.to; s += least + random() * more) {
     const next = block(s, random);

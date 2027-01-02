@@ -101,8 +101,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addPost` | A line post of a post-and-wire fence, put into a `Parts` standing at (x, y, z) | parts, mats, x, y, z, { lean, slant, ... } |  |  | 1 | 12 | 1 | 1 |
 | `addSpan` | The three strands of barbed wire from one post to the next, put into a `Parts` | parts, mats, a, b, random, slack |  |  | 1 | 12 | 1 | 1 |
-| `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 4 |
-| `fenceRailGeometry` | One rail of a post-and-rail fence, `span` m long | span, kind | sawn, board, heavy, stout |  | 1 | 12 | 1 | 3 |
+| `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 5 |
+| `fenceRailGeometry` | One rail of a post-and-rail fence, `span` m long | span, kind | sawn, board, heavy, stout |  | 1 | 12 | 1 | 4 |
 | `wireFenceRun` | A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three slack strands of barbed wire, or a stock fence's round posts with four taut plain strands under a barbed one | { parts, mats, points, gaps, groundY, fixedBox, random, kind } | barbed, stock |  | 3 | 108 | 3 | 2 |
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
@@ -135,7 +135,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 3 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir, latch } | five-bar, field, yard, steel, garden |  | 11 | 132 | 1 | 5 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 3 |
-| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 6 | 1,824 | 2 | 2 |
+| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random, fall |  |  | 6 | 1,824 | 2 | 2 |
 
 ### Ground
 
@@ -147,8 +147,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `slurrySpillTexture` | Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out | random |  |  | 1 | 2 | 1 | 1 |
 | `gratePieces` | A drain grate as pieces by role (frame, sump and bars, or kerb, sump and bars), lying flat with its slots across +x | kind | road, gully, trap |  | 96 | 1,914 | 1 | 3 |
-| `cattleGridPieces` | A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH | size, random |  |  | 9 | 2,412 | 1 | 1 |
-| `pitMaterial` | A cattle grid pit's leaves, coloured in their vertices | nothing |  |  | 1 | 288 | 1 | 1 |
+| `cattleGridPieces` | A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH | size, random |  |  | 9 | 2,412 | 1 | 2 |
+| `pitMaterial` | A cattle grid pit's leaves, coloured in their vertices | nothing |  |  | 1 | 288 | 1 | 0 |
 | `buildDrainGrate` | A road drain let into the road: iron bars in a frame, in a ring of newer tarmac over its well, with silt, leaves, a twig and grit | { id, surface, ground, verge, down } |  |  | 5 | 1,950 | 3 | 2 |
 | `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, the tracks alone, or wet mud | kind | ramp, bank, ruts, wet, cut |  | 1 | 2 | 1 | 0 |
 | `wetEarthMaterial` | Wet mud for the water's edge, darkened and faded into the ground by its vertices, one shared material | nothing |  |  | 1 | 288 | 1 | 2 |

@@ -3,6 +3,8 @@
 // time like the rest (groundTexture.js `paintGround`, which calls `paintMoor`), over the grass, west of Back Lane only: the verge and the farm's side are left
 // as they were. The plants over it are moorProps.ts; where each stand is comes from moor.js, so the paint and the plants agree.
 
+import { context2d } from '../core/pageElement.ts';
+import { headBed } from './streamHead.ts';
 import { createMoor, laneEdgeAt, type Moor, type MoorLayout } from './moor.ts';
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 /** What the Moor's painter reads of groundTexture.ts's paint context (its own, so the two files don't import each other). */
@@ -52,6 +54,59 @@ const moorOf = (M: MoorLayout): Moor => {
 
 export { laneEdgeAt };
 
+/** The moor's ground in cells over a window: how many, the first one's place in the farm's own run of them, and each one's colour times how much it shows, and how much it shows (0 to 1). */
+export interface CellGrid { cell: number; i0: number; j0: number; nx: number; nz: number; cells: Float32Array }
+
+/** The cells over `r` with two more all round, which the blend at its edges reads (#2206). They are counted from the farm's middle, so a cell is the same in whichever window it is asked for. */
+export function cellGrid(r: Rect, cell: number): CellGrid {
+  const [i0, j0] = [Math.floor(r.minX / cell) - 2, Math.floor(r.minZ / cell) - 2];
+  const [nx, nz] = [Math.ceil(r.maxX / cell) + 2 - i0, Math.ceil(r.maxZ / cell) + 2 - j0].map((n) => Math.max(0, n));
+  return { cell, i0, j0, nx, nz, cells: new Float32Array(nx * nz * 4) };
+}
+
+/** Texels to a cell, each way: what the canvas's own smoothing between them leaves no step in. */
+const PER_CELL = 4;
+/** How much of each of four cells in a row a texel has, for each place a texel can have across a cell: a cubic B-spline, so no cell's edge shows in the colour or in how fast it changes. */
+const BLEND = Array.from({ length: PER_CELL }, (_, k) => {
+  const t = ((k + 0.5) / PER_CELL + 0.5) % 1; // on from the last cell's middle
+  return [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t ** 2 + 4) / 6, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6, t ** 3 / 6];
+});
+
+/**
+ * The cells run into one another (#2206), where each was a hard square: a picture of them `PER_CELL` texels to a cell, over all but the outermost cell and a half each way, its
+ * corner at (x, z) and its texels `step` m. A stand keeps its own colour and its place; only its edge, a cell or so wide, is a run of the colours between. What a texel is
+ * depends only on the cells round it, so the pictures of two windows agree wherever both have it and no seam shows between tiles.
+ */
+export function blendCells({ cell, i0, j0, nx, nz, cells }: CellGrid): { data: Uint8ClampedArray, w: number, h: number, x: number, z: number, step: number } {
+  const half = PER_CELL / 2;
+  const [w, h] = [(nx - 3) * PER_CELL, (nz - 3) * PER_CELL];
+  const rows = new Float32Array(w * nz * 4); // blended along x
+  for (let j = 0; j < nz; j++) {
+    for (let u = 0; u < w; u++) {
+      const [a, b, c, d] = BLEND[(u + half) % PER_CELL];
+      const from = (j * nx + Math.floor(u / PER_CELL)) * 4;
+      const to = (j * w + u) * 4;
+      for (let k = 0; k < 4; k++) rows[to + k] = cells[from + k] * a + cells[from + 4 + k] * b + cells[from + 8 + k] * c + cells[from + 12 + k] * d;
+    }
+  }
+  const data = new Uint8ClampedArray(w * h * 4);
+  const line = w * 4;
+  for (let v = 0; v < h; v++) {
+    const [a, b, c, d] = BLEND[(v + half) % PER_CELL];
+    const from = Math.floor(v / PER_CELL) * line;
+    for (let u = 0; u < w; u++) {
+      const p = from + u * 4;
+      const at = (row: number): number => rows[p + row] * a + rows[p + row + line] * b + rows[p + row + line * 2] * c + rows[p + row + line * 3] * d;
+      const alpha = at(3);
+      if (alpha <= 0) continue;
+      const to = (v * w + u) * 4;
+      for (let k = 0; k < 3; k++) data[to + k] = at(k) / alpha;
+      data[to + 3] = alpha * 255;
+    }
+  }
+  return { data, w, h, x: (i0 + 1.5) * cell, z: (j0 + 1.5) * cell, step: cell / PER_CELL };
+}
+
 /** Paints the moor into the window of `c` (groundTexture.js's paintContext), as a generator that pauses now and then. */
 export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Generator<undefined, void, unknown> {
   const M = layout.moor;
@@ -66,16 +121,17 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
   const b = M.bounds;
   const cell = c.fine ? 1.5 : 6;
 
-  // The ground itself, in cells: the stands of heather and the grass between, the bracken's litter, the wet. Fades out towards the lane's verge.
+  // The ground itself, in cells run into one another: the stands of heather and the grass between, the bracken's litter, the wet. Fades out towards the lane's verge.
   const x0 = Math.max(b.minX - 14, c.win.minX - cell); // out to the ridge wall, which stands a few metres beyond the common's plan edge
   const x1 = Math.min(b.maxX, c.win.maxX + cell);
   const z0 = Math.max(b.minZ, c.win.minZ - cell);
-  const z1 = Math.min(b.maxZ, c.win.maxZ + cell);
-  for (let z = Math.floor(z0 / cell) * cell; z < z1; z += cell) {
-    const east = edge(z + cell / 2);
-    for (let x = Math.floor(x0 / cell) * cell; x < x1; x += cell) {
-      const cx = x + cell / 2;
-      const cz = z + cell / 2;
+  const z1 = Math.min(b.maxZ + 6, c.win.maxZ + cell); // (where it has faded out)
+  const grid = cellGrid({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 }, cell);
+  for (let j = 0; j < grid.nz; j++) {
+    const cz = (grid.j0 + j + 0.5) * cell;
+    const east = edge(cz);
+    for (let i = 0; i < grid.nx; i++) {
+      const cx = (grid.i0 + i + 0.5) * cell;
       const fade = smooth(b.minX - 15, b.minX - 6, cx) * smooth(east, east - 14, cx) * smooth(b.minZ, b.minZ + 14, cz) * smooth(b.maxZ + 6, b.maxZ - 12, cz);
       if (fade <= 0.02) continue;
       const heather = moor.heatherAt(cx, cz);
@@ -83,12 +139,28 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       let col = mix(MOOR_GRASS, mix(HEATHER_YOUNG, HEATHER_OLD, age), Math.min(1, heather * 1.4));
       col = mix(col, BRACKEN_LITTER, moor.brackenAt(cx, cz) * 0.8);
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
-      col = col.map((v) => Math.round(v * (0.84 + lump * 0.32)));
-      const [px, pz] = c.toPx(x, z);
-      ctx.fillStyle = rgba(col, 0.94 * fade);
-      ctx.fillRect(px, pz, cell * s + 1, cell * s + 1);
+      const at = (j * grid.nx + i) * 4;
+      const alpha = 0.94 * fade;
+      for (let k = 0; k < 3; k++) grid.cells[at + k] = Math.round(col[k] * (0.84 + lump * 0.32)) * alpha;
+      grid.cells[at + 3] = alpha;
       if (c.due()) yield;
     }
+  }
+  if (grid.nx > 3 && grid.nz > 3) {
+    const soft = blendCells(grid);
+    yield;
+    const cv = document.createElement('canvas'); // only to lay the blend on the ground's own canvas, and dropped
+    cv.width = soft.w;
+    cv.height = soft.h;
+    const g = context2d(cv, "the moor's ground");
+    const img = g.createImageData(soft.w, soft.h);
+    img.data.set(soft.data);
+    g.putImageData(img, 0, 0);
+    const [px, pz] = c.toPx(soft.x, soft.z);
+    const was = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(cv, px, pz, soft.w * soft.step * s, soft.h * soft.step * s);
+    ctx.imageSmoothingEnabled = was;
   }
   yield;
 
@@ -163,15 +235,21 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
     const zAt = (x: number): number => stream.z + stream.wander * Math.sin(x * 0.05 + 1.1);
     if (c.over({ minX: west - 4, maxX: M.bounds.maxX, minZ: stream.z - 8, maxZ: stream.z + 8 })) {
       for (const [w, col, alpha] of [[4.6, [66, 88, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
-        ctx.strokeStyle = rgba(col, alpha);
-        ctx.lineWidth = w * s;
+        // A shape, not a line of one width: narrow where the stream rises from the spring (streamHead.ts).
+        const xs: number[] = [];
+        const end = M.bounds.maxX + w / 2;
+        for (let x = west + 2 * Math.max(0, Math.floor((c.win.minX - 4 - west) / 2)); x < Math.min(end, c.win.maxX + 6); x += 2) xs.push(x);
+        if (c.win.maxX + 6 > end) xs.push(end);
+        ctx.fillStyle = rgba(col, alpha);
         ctx.beginPath();
-        for (let x = Math.max(west, c.win.minX - 4); x <= Math.min(M.bounds.maxX, c.win.maxX + 4); x += 2) {
-          const [px, pz] = c.toPx(x, zAt(x));
-          if (x === Math.max(west, c.win.minX - 4)) ctx.moveTo(px, pz);
-          else ctx.lineTo(px, pz);
+        for (const side of [-1, 1]) {
+          for (const x of side < 0 ? xs : xs.slice().reverse()) {
+            const [px, pz] = c.toPx(x, zAt(x) + side * (w / 2) * headBed(x - west));
+            if (side < 0 && x === xs[0]) ctx.moveTo(px, pz);
+            else ctx.lineTo(px, pz);
+          }
         }
-        ctx.stroke();
+        ctx.fill();
       }
     }
   }

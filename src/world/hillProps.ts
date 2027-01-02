@@ -18,6 +18,7 @@ import { leadFoam, riffleFoam } from './riverPlaces.ts';
 import { drawnEdge, drawnGround, farWater, foamStrips, joinedOnto, stretchesOf, thinned, waterSections, waterStrips } from './riverWater.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
+import { STREAM_HEAD, bankAt, headSection, overLip } from './streamHead.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -35,8 +36,8 @@ export interface StreamView {
   setFrost(f: number): void;
   update(dt: number, level: number, rise: number, flow: number): void;
 }
-/** A cross-section of a strip of water: its middle, half its width (or each side's), the water's level and how dark it is. */
-interface Section { x: number; z: number; y: number; half?: number; hn?: number; hs?: number; shade?: number; north?: number; south?: number }
+/** A cross-section of a strip of water: its middle, half its width (or each side's), the water's level and how dark it is, and where the stream rises how much of it shows and of the rise it takes. */
+interface Section { x: number; z: number; y: number; half?: number; hn?: number; hs?: number; shade?: number; north?: number; south?: number; shows?: number; lift?: number }
 
 const RIBBON_FAR = [60, 200] as const; // m off, past which water is drawn plainer, and plainer again
 const WALL_WIDTH = 0.55; // m across the drystone wall's stones, for its far strip
@@ -98,17 +99,28 @@ const STREAM_SPATE = new THREE.Color(0x6a5636); // after rain it runs browner wi
  * The stream's water: a ribbon along its line, level across, following the channel's fall along it, a little past the side hedges.
  * Returns the view: `update(dt, level, rise, flow)` lifts the surface by `rise` metres, browns it with `level` and drifts the streaks at `flow`.
  */
-function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
+function buildStream({ scene, heights, layout }: BuildContext, hill: Hill): StreamView {
   const p = hill.pasture;
   // The pasture's stream is a run of cross-sections { x, z, half, y }; the brook beyond the hedge is one or more (it is left out where it goes under the
   // lane in a culvert, and runs on under a bridge).
   const runs: Section[][] = [];
   const xs: number[] = [];
-  for (let x = (hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) + 3 : p.minX - 3); x <= p.maxX + 3; x += 1) xs.push(x); // west to Back Lane's ford (#686)
+  const west = hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) : null; // west past Back Lane's ford (#686) to the spring
+  const full = (west ?? p.minX - 6) + (west === null ? 3 : STREAM_HEAD.to);
+  if (west !== null) for (let d = STREAM_HEAD.from; d < STREAM_HEAD.to - 0.1; d += d < 2 ? STREAM_HEAD.step / 4 : STREAM_HEAD.step) xs.push(west + d);
+  for (let x = full; x <= p.maxX + 3; x += 1) xs.push(x);
+  const section = (x: number): Section & { half: number } => {
+    const c = { x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) };
+    if (west === null || x >= full) return c;
+    const h = headSection(x - west, { half: c.half, depth: hill.waterDepthAt(x) }, bankAt(heights.heightAt, x, c.z, c.half)); // rising from the spring's seep
+    const spring = layout.moor?.spring.at;
+    const lip = spring ? overLip(heights.heightAt, [spring[0] ?? NaN, spring[1] ?? NaN], x - west) : -Infinity;
+    return { ...c, half: h.half, y: Math.max(heights.heightAt(x, c.z) + h.depth, lip), shows: h.shows, lift: h.lift };
+  };
   const brook = heights.brook;
   // The brook's and the river's (riverWater.ts, #1678): each run a few strips side by side, so it thins away over a bar and its edge is a curve.
   const sections = brook ? waterSections(brook, (x, z) => heights.heightAt(x, z)) : [];
-  runs.push(joinedOnto(xs.map((x) => ({ x, z: hill.streamZ(x), half: hill.halfAt(x) * 0.95, y: heights.heightAt(x, hill.streamZ(x)) + hill.waterDepthAt(x) })), sections[0]?.[0]));
+  runs.push(joinedOnto(xs.map(section), sections[0]?.[0]));
   const water = sections.flatMap((run) => stretchesOf(run, 120)).map((run) => [waterStrips(run), waterStrips(thinned(run, 2.5)), farWater(thinned(run, 6))]);
   const map = flowTexture();
   const mat = waterMaterial({ map, shaded: true });
@@ -123,7 +135,7 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const across = (x: number, full: number): number => narrow + (Math.max(narrow, full) - narrow) * Math.max(0, Math.min(1, (x - p.maxX - 3) / 15));
   const bed = drawnGround((x, z) => heights.heightAt(x, z));
   const middle = (x: number): number => heights.heightAt(x, hill.streamZ(x)); // the stream's two edges are out at its banks, so it is as deep as its middle
-  const ribbons = [ribbonMesh(scene, [runs], mat, 'stream', (c, v) => [c.x / 6, 0.5 + (v ? c.hs ?? 0 : -(c.hn ?? 0)) / narrow], () => [1, 1, 1, 1], middle)];
+  const ribbons = [ribbonMesh(scene, [runs], mat, 'stream', (c, v) => [c.x / 6, 0.5 + (v ? c.hs ?? 0 : -(c.hn ?? 0)) / narrow], (c) => [1, 1, 1, c.shows ?? 1], middle)];
   for (const levels of water) {
     const [strips] = levels;
     const full = Math.max(0.1, ...strips.flatMap((run) => run.map((c) => Math.abs(c.hn) + Math.abs(c.hs)))); // the streaks laid once across the whole width, as they were on one strip
@@ -154,11 +166,11 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
       WATER_MOVES.uWaterRise.value = rise;
       if (Math.abs(rise - lastRise) < 0.003) return;
       lastRise = rise;
-      for (const { geo, base } of ribbons) {
+      for (const { geo, base, lift } of ribbons) {
         const attr = geo.getAttribute('position');
         for (let i = 0; i < base.length; i++) {
-          attr.setY(i * 2, base[i] + rise);
-          attr.setY(i * 2 + 1, base[i] + rise);
+          attr.setY(i * 2, base[i] + rise * lift[i]);
+          attr.setY(i * 2 + 1, base[i] + rise * lift[i]);
         }
         attr.needsUpdate = true;
       }
@@ -173,13 +185,14 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
  */
 function ribbonMesh<S extends Section>(
   scene: THREE.Object3D, levels: S[][][], material: THREE.Material, name: string, uvAt: (c: S, v: number) => number[], colourAt: (c: S, v: number) => number[], groundAt: (x: number, z: number) => number,
-): { mesh: THREE.Mesh, geo: THREE.BufferGeometry, base: number[] } {
+): { mesh: THREE.Mesh, geo: THREE.BufferGeometry, base: number[], lift: number[] } {
   const pos: number[] = [];
   const uv: number[] = [];
   const colour: number[] = [];
   const water: number[] = [];
   const index: number[] = [];
   const base: number[] = [];
+  const lift: number[] = [];
   let at = 0;
   const starts: number[] = [];
   for (const runs of levels) {
@@ -188,6 +201,7 @@ function ribbonMesh<S extends Section>(
       for (const c of run) {
         pos.push(c.x, c.y, c.z - (c.hn ?? c.half ?? NaN), c.x, c.y, c.z + (c.hs ?? c.half ?? NaN)); // (each section has one or the other)
         base.push(c.y);
+        lift.push(c.lift ?? 1);
         uv.push(...uvAt(c, 0), ...uvAt(c, 1));
         colour.push(...colourAt(c, 0), ...colourAt(c, 1));
         const [n, s] = [c.hn ?? c.half ?? 0, c.hs ?? c.half ?? 0];
@@ -228,7 +242,7 @@ function ribbonMesh<S extends Section>(
     };
   }
   scene.add(mesh);
-  return { mesh, geo, base };
+  return { mesh, geo, base, lift };
 }
 
 /** Pale broken water for the riffles (#1000): flecks and short streaks along the flow on nothing, so the water's own colour shows between them. */
