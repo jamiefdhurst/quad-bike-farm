@@ -338,77 +338,237 @@ function gritstone(random: () => number): Texture {
   });
 }
 
+/** Draws something near a tile's edge again across it, so the tile meets itself: `draw` is called at each place a thing `r` across its middle shows. */
+function acrossEdges(w: number, h: number, x: number, y: number, r: number, draw: (x: number, y: number) => void): void {
+  for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < h + r) draw(x + dx, y + dy);
+}
+
+/** A soft round patch of `colour` (r,g,b), `alpha` at its middle and nothing at its rim. */
+function softPatch(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string, alpha: number): void {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${colour},${alpha})`);
+  g.addColorStop(0.6, `rgba(${colour},${alpha * 0.55})`);
+  g.addColorStop(1, `rgba(${colour},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
 /**
- * A stone's surface for the pit's stones and boulders (#1004), one tile about a metre across: flint and gravel in a sandy matrix, grey-brown with
- * pebbles set in it, dark cracks, and lichen in pale grey-green and orange patches. The stone's own tint goes over it (its vertex colours).
+ * A stone's surface for the pit's stones and boulders (#1004), one tile about a metre across: flint and gravel cemented in a sandy matrix, after the
+ * weathered puddingstone at The Lee in Buckinghamshire (geograph 1492773). Most of what shows is the rough matrix and the hollows pebbles have dropped out of.
+ * The pebbles lie in drifts, ragged in outline and near the matrix's own tone, each sunk in a soft shadow with the sand lapping over it, and
+ * a few are broken through to the dark flint (#1686). The stone's own tint goes over it (its vertex colours). Drawn to tile both ways.
  */
 function pit(random: () => number): Texture {
-  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#8a8274';
+  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(136, 128, 113);
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 10 + random() * 46;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const col = random() < 0.4 ? '104,98,88' : random() < 0.5 ? '150,140,120' : '120,104,84';
-      g.addColorStop(0, `rgba(${col},0.45)`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // Pebbles and flints set in the matrix: rounded, each with a lit edge and a shadowed one.
-    for (let i = 0; i < 160; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const rx = 2 + random() * random() * 12;
-      const ry = rx * (0.5 + random() * 0.5);
-      const t = random() * Math.PI;
-      const tone = random() < 0.3 ? [68, 64, 62] : random() < 0.5 ? [176, 168, 150] : [138, 116, 90];
-      ctx.fillStyle = `rgba(${tone.join(',')},0.8)`;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, t, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(30,28,26,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(x + 1, y + 1.2, rx, ry * 0.5, t, 0, Math.PI);
-      ctx.fill();
-    }
-    for (let i = 0; i < 2400; i++) {
-      ctx.fillStyle = `rgba(${random() > 0.5 ? '200,192,172' : '60,56,50'},${0.1 + random() * 0.25})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1 + random() * 1.5);
-    }
-    // Cracks, wandering and forking.
-    ctx.strokeStyle = 'rgba(40,36,32,0.55)';
-    for (let i = 0; i < 6; i++) {
-      let x = random() * w;
-      let y = random() * h;
-      let d = random() * Math.PI * 2;
-      ctx.lineWidth = 0.8 + random() * 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let s = 0; s < 14; s++) {
-        d += (random() - 0.5) * 0.9;
-        x += Math.cos(d) * 6;
-        y += Math.sin(d) * 6;
-        ctx.lineTo(x, y);
+    const patches = (n: number, least: number, most: number, alpha: number, colours: readonly string[]): void => {
+      for (let i = 0; i < n; i++) {
+        const [x, y, r] = [random() * w, random() * h, least + random() * (most - least)];
+        const colour = colours[Math.floor(random() * colours.length)] ?? '136,128,113';
+        acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, alpha));
       }
-      ctx.stroke();
+    };
+    patches(50, 30, 110, 0.4, ['108,102,92', '156,146,126', '128,112,90', '146,140,128']);
+    patches(260, 5, 18, 0.28, ['92,85,74', '170,160,139', '116,104,86']);
+    // The matrix's sand, coarse and fine.
+    for (let i = 0; i < 15000; i++) {
+      const l = random() < 0.6 ? 74 + random() * 40 : 148 + random() * 36;
+      const d = 1 + random() * 1.4;
+      ctx.fillStyle = rgba(l + 5, l, l - 11, 0.16 + random() * 0.24);
+      ctx.fillRect(random() * w, random() * h, d, d);
     }
-    // Lichen: crusty pale grey-green rosettes and a few orange ones.
-    for (let i = 0; i < 26; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 4 + random() * 14;
-      const col = random() < 0.75 ? '176,184,150' : '196,140,60';
-      for (let k = 0; k < 14; k++) {
-        const a = random() * Math.PI * 2;
-        const d = random() * r;
-        ctx.fillStyle = `rgba(${col},${0.35 + random() * 0.35})`;
+    /** An outline about a middle, `rx` by `ry`, knocked about so no two are one oval; `grow` is for its shadow. */
+    const outline = (rx: number, ry: number, turn: number): ((x: number, y: number, grow: number) => void) => {
+      const n = 7 + Math.floor(random() * 4);
+      const pts = Array.from({ length: n }, (_, i) => {
+        const a = ((i + (random() - 0.5) * 0.5) / n) * Math.PI * 2;
+        const k = 0.64 + random() * 0.5;
+        const [u, v] = [Math.cos(a) * rx * k, Math.sin(a) * ry * k];
+        return [u * Math.cos(turn) - v * Math.sin(turn), u * Math.sin(turn) + v * Math.cos(turn)] as const;
+      });
+      return (x, y, grow) => {
         ctx.beginPath();
-        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + random() * 2.6, 0, Math.PI * 2);
+        pts.forEach(([u, v], i) => {
+          const [nu, nv] = pts[(i + 1) % n] ?? [u, v];
+          const [mx, my] = [x + ((u + nu) / 2) * grow, y + ((v + nv) / 2) * grow];
+          if (i) ctx.quadraticCurveTo(x + u * grow, y + v * grow, mx, my);
+          else ctx.moveTo(mx, my);
+        });
+        const [u, v] = pts[0] ?? [0, 0];
+        const [nu, nv] = pts[1] ?? [0, 0];
+        ctx.quadraticCurveTo(x + u * grow, y + v * grow, x + ((u + nu) / 2) * grow, y + ((v + nv) / 2) * grow);
+        ctx.closePath();
+      };
+    };
+    // Where they lie: in drifts along a few rough beds, thin between them.
+    const drifts = Array.from({ length: 9 }, () => ({ x: random() * w, y: random() * h, long: 50 + random() * 80, deep: 16 + random() * 26 }));
+    const place = (): readonly [number, number] => {
+      const d = drifts[Math.floor(random() * drifts.length)];
+      if (!d || random() < 0.25) return [random() * w, random() * h];
+      const spread = (): number => random() + random() + random() - 1.5;
+      return [(d.x + spread() * d.long + w) % w, (d.y + spread() * d.deep + h) % h];
+    };
+    // Hollows a pebble has dropped out of: dark in the top where it is undercut, the lower lip catching the light.
+    for (let i = 0; i < 130; i++) {
+      const [x, y] = place();
+      const r = 2 + random() * random() * 9;
+      const path = outline(r, r * (0.55 + random() * 0.4), random() * Math.PI);
+      const deep = 0.2 + random() * 0.25;
+      acrossEdges(w, h, x, y, r * 2, (px, py) => {
+        softPatch(ctx, px, py + r * 0.5, r * 1.5, '178,168,146', 0.3);
+        path(px, py, 1);
+        ctx.fillStyle = rgba(66, 58, 48, deep);
         ctx.fill();
+        softPatch(ctx, px, py - r * 0.25, r, '44,38,32', deep);
+      });
+    }
+    // The pebbles, the smallest first.
+    const TONES = [[146, 138, 122], [128, 120, 106], [156, 143, 119], [138, 120, 97], [118, 114, 107], [166, 157, 138]] as const;
+    const n = 420;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = place();
+      const rx = 2 + (i / n) ** 3 * 9 + random() * 2.5;
+      const ry = rx * (0.6 + random() * 0.35);
+      const path = outline(rx, ry, random() * Math.PI);
+      const [r, g, b] = TONES[Math.floor(random() * TONES.length)] ?? TONES[0];
+      const shade = 0.9 + random() * 0.18;
+      const broken = rx > 5 && random() < 0.14;
+      const heart = outline(rx * 0.86, ry * 0.8, random() * Math.PI);
+      const lap = [random() * Math.PI * 2, 0.5 + random() * 0.5] as const;
+      const faint = 0.4 + random() * 0.45;
+      acrossEdges(w, h, x, y, rx * 2.2, (px, py) => {
+        softPatch(ctx, px + rx * 0.3, py + ry * 0.55, rx * 1.35, '52,45,37', 0.42); // on its low side alone: all round, it was an eye
+        path(px, py, 1);
+        ctx.fillStyle = rgba(r * shade, g * shade, b * shade, faint);
+        ctx.fill();
+        softPatch(ctx, px - rx * 0.2, py - ry * 0.3, rx * 0.8, '190,181,160', 0.22);
+        if (broken) { // through its rind to the flint
+          heart(px, py, 1);
+          ctx.fillStyle = rgba(92, 87, 82, 0.5);
+          ctx.fill();
+          softPatch(ctx, px + rx * 0.15, py + ry * 0.1, rx * 0.5, '66,62,60', 0.35);
+        }
+        // The sand lapping over one side of it, so it is in the stone and not on it.
+        softPatch(ctx, px + Math.cos(lap[0]) * rx * 0.95, py + Math.sin(lap[0]) * ry * 0.95, rx * lap[1], '136,127,111', 0.75);
+      });
+    }
+    // Flints broken off flush with the face: small, angular and dark, each with a pale edge of rind.
+    for (let i = 0; i < 26; i++) {
+      const [x, y] = place();
+      const r = 2.5 + random() * 5;
+      const pts = Array.from({ length: 5 }, (_, k) => [((k + random() * 0.7) / 5) * Math.PI * 2, r * (0.6 + random() * 0.6)] as const);
+      const tone = 62 + random() * 26;
+      acrossEdges(w, h, x, y, r * 2, (px, py) => {
+        ctx.beginPath();
+        pts.forEach(([a, d], k) => (k ? ctx.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) : ctx.moveTo(px + Math.cos(a) * d, py + Math.sin(a) * d)));
+        ctx.closePath();
+        ctx.fillStyle = rgba(tone, tone - 2, tone - 3, 0.7);
+        ctx.fill();
+        ctx.strokeStyle = rgba(170, 161, 142, 0.35);
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        softPatch(ctx, px - r * 0.3, py - r * 0.3, r * 0.6, '128,124,120', 0.3);
+      });
+    }
+    // Sand over the lot, and a few cracks, wandering.
+    for (let i = 0; i < 6000; i++) {
+      const l = random() < 0.65 ? 70 + random() * 36 : 154 + random() * 30;
+      ctx.fillStyle = rgba(l + 4, l, l - 9, 0.12 + random() * 0.18);
+      ctx.fillRect(random() * w, random() * h, 1 + random(), 1 + random());
+    }
+    for (let i = 0; i < 5; i++) {
+      let [x, y, d] = [random() * w, random() * h, random() * Math.PI * 2];
+      for (let s = 0; s < 26; s++) {
+        d += (random() - 0.5) * 1.1;
+        const [x1, y1] = [x + Math.cos(d) * 6, y + Math.sin(d) * 6];
+        ctx.strokeStyle = rgba(48, 42, 35, 0.18 + random() * 0.24);
+        ctx.lineWidth = 0.6 + random() * 1.3;
+        acrossEdges(w, h, x, y, 10, (px, py) => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + x1 - x, py + y1 - y); ctx.stroke(); });
+        [x, y] = [(x1 + w) % w, (y1 + h) % h];
       }
+    }
+    // Lichen: thin grey-green crusts of small ragged dots, and the odd small orange one.
+    for (let i = 0; i < 30; i++) {
+      const [x, y] = [random() * w, random() * h];
+      const orange = random() < 0.12;
+      const r = orange ? 4 + random() * 5 : 7 + random() * 18;
+      const dots = Array.from({ length: Math.round(r * 3) }, () => {
+        const [a, d] = [random() * Math.PI * 2, Math.sqrt(random()) * r];
+        return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: 0.7 + random() * 1.7, alpha: 0.14 + random() * 0.24 };
+      });
+      acrossEdges(w, h, x, y, r + 3, (px, py) => {
+        for (const d of dots) {
+          ctx.fillStyle = orange ? rgba(182, 132, 66, d.alpha) : rgba(172, 176, 148, d.alpha);
+          ctx.beginPath();
+          ctx.arc(px + d.dx, py + d.dy, d.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+  });
+}
+
+/**
+ * A river cobble's surface (#1686): one stone and not a mass of them, sandstone or flint worn smooth, after the cobbles at Nash Point in
+ * Glamorgan (Wikimedia Commons, "Cobbles Nash Point"). A fine even grain, tones that drift softly across it, its bedding left as a band or two
+ * you can hardly see, a thin pale vein here and there and a few small pits where it has been knocked. No pebbles set in it, and no lichen, which
+ * the water keeps off. Each stone's own tone is its tint.
+ */
+export function wornStoneTexture(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(129, 125, 116);
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) {
+      const [x, y, r] = [random() * w, random() * h, 16 + random() * 52];
+      const colour = ['106,103,97', '149,143,130', '136,124,104', '119,118,115'][Math.floor(random() * 4)] ?? '129,125,116';
+      acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.34));
+    }
+    for (let i = 0; i < 170; i++) { // blotches a few millimetres across
+      const [x, y, r] = [random() * w, random() * h, 3 + random() * random() * 20];
+      const colour = random() < 0.55 ? '92,88,81' : '156,150,136';
+      acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.2));
+    }
+    // The bedding: three uneven bands, each fading in and out along a part of the tile. Right across it they read as a scallop's ribs.
+    const lie = (random() - 0.5) * 0.3;
+    for (let i = 0; i < 3; i++) {
+      const [x0, y0, long, wide] = [random() * w, random() * h, 60 + random() * 90, 5 + random() * 9];
+      const colour = random() < 0.5 ? '160,154,140' : '88,83,75';
+      for (let u = 0; u <= long; u += 4) {
+        const [x, y] = [(x0 + u) % w, (y0 + u * lie + Math.sin(u / 30) * 2 + h) % h];
+        const r = wide * (0.8 + random() * 0.5);
+        acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.07 * Math.sin((u / long) * Math.PI)));
+      }
+    }
+    // The grain.
+    for (let i = 0; i < 15000; i++) {
+      const l = random() < 0.6 ? 74 + random() * 34 : 148 + random() * 40;
+      const d = random() < 0.12 ? 2 : 1;
+      ctx.fillStyle = rgba(l + 3, l, l - 6, 0.14 + random() * 0.22);
+      ctx.fillRect(random() * w, random() * h, d, d);
+    }
+    // A vein or two of quartz, thin, broken and nearly straight.
+    for (let i = 0; i < 2; i++) {
+      let [x, y] = [random() * w, random() * h];
+      let d = random() * Math.PI * 2;
+      for (let s = 0; s < 18; s++) {
+        d += (random() - 0.5) * 0.2;
+        const [dx, dy] = [Math.cos(d) * 5, Math.sin(d) * 5];
+        ctx.strokeStyle = rgba(206, 201, 188, random() < 0.25 ? 0 : 0.1 + random() * 0.2);
+        ctx.lineWidth = 0.5 + random() * 0.9;
+        acrossEdges(w, h, x, y, 8, (px, py) => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx, py + dy); ctx.stroke(); });
+        [x, y] = [(x + dx + w) % w, (y + dy + h) % h];
+      }
+    }
+    // Pits and knocks.
+    for (let i = 0; i < 60; i++) {
+      const [x, y, r] = [random() * w, random() * h, 0.7 + random() * random() * 3.2];
+      const deep = 0.2 + random() * 0.25;
+      acrossEdges(w, h, x, y, r * 2 + 1, (px, py) => {
+        softPatch(ctx, px, py + r * 0.6, r * 1.6, '168,161,147', 0.3);
+        softPatch(ctx, px, py, r * 1.3, '58,53,46', deep);
+      });
     }
   });
 }
@@ -822,6 +982,7 @@ export const KIT: Kit = {
       name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp, long }',
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
+    { name: 'wornStoneTexture', about: 'A river cobble\'s surface: one stone worn smooth, its grain and bands faint, a thin vein or two and a few pits', takes: 'random', sample: () => texturePanel(wornStoneTexture(sampleRandom()), 2, 2) },
     { name: 'roadGritMaterial', about: 'Loose chippings and crumbs of earth gathered along a road\'s edge with the verge\'s turf creeping in over it, see-through between them, one shared material', takes: 'nothing', sample: () => materialBall(roadGritMaterial()) },
   ],
   helpers: { gritPixels: 'The pixels of `roadGritMaterial`, apart so a test can read them without a canvas', potholeWaterMaterial: 'The water in a stone track\'s pothole (#1447): the farm\'s puddle water, one a pothole for its ice; water, not stone, so it has no sample', hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },

@@ -9,7 +9,7 @@ import { corrugatedTexture, canvasTexture } from './outbuildingProps.ts';
 import { timberTexture, plank } from './kits/timber.ts';
 import { HUT_INSIDE, hutShape } from './hut.ts';
 import { createRandom } from '../core/random.ts';
-import { rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
+import { laidRock, fieldStoneMaterial } from './kits/nature.ts';
 import { streamFor } from './propStreams.ts';
 import type { HutShape } from './hut.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -381,7 +381,7 @@ export function buildHut(c: Pick<BuildContext, 'layout' | 'scene' | 'heights' | 
   add(new THREE.TorusGeometry(0.07, 0.016, 6, 12).rotateY(Math.PI / 2), iron, 0, barY - 0.02, tip - 0.06);
   add(new THREE.CylinderGeometry(0.04, 0.05, barY - 0.15, 8), iron, 0, (barY - 0.15) / 2 + 0.05, tip + 0.1); // a prop leg
   // The stone it is propped on: a blocky field stone from the nature kit (#899), its foot sunk in the turf, from a stream of its own.
-  add(rockGeometry(streamFor('hutStone'), 2, 'block'), fieldStoneMaterial(), 0, -0.06, tip + 0.1, { receive: false, name: 'drawbarStone' }).scale.set(0.5, 0.3, 0.46);
+  add(laidRock(streamFor('hutStone'), 2, 'block'), fieldStoneMaterial(), 0, -0.06, tip + 0.1, { receive: false, name: 'drawbarStone' }).scale.set(0.5, 0.3, 0.46);
 
   // ---- Inside ----
   const rise = (r: number) => F + r;

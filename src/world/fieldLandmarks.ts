@@ -149,7 +149,7 @@ export function pondSheetWater(spot: PondSpot, heightAt: (x: number, z: number) 
 /** Ground in a field that is never drilled or driven over: how much of it is at (x, z), 0 to 1, and its ragged outline, metres. */
 export interface CropMargin { at(x: number, z: number): number; outline: Array<[number, number]>; middle: readonly [number, number] }
 
-/** m round the field landmarks that stand in a crop, where the drill and the sprayer go by. The trees in the hedges and the meadows have no crop to keep off, and the power line's poles in Lane Field have no margin yet. */
+/** m round the field landmarks that stand in a crop, where the drill and the sprayer go by. The trees in the hedges and the meadows have no crop to keep off, and the power line's three poles in Lane Field only have their places until #711 builds them. They want a metre or so each, from `layout.reserved.powerLine.poles`, as the landmark is only one of them. */
 export const CROP_KEPT_OFF: Partial<Record<string, number>> = { loneOak: 5.4, oldGateposts: 3.4, castRoller: 2.8 };
 /** How far out the pond's margin goes, a part of its dish (`pondShape`): 3 to 5 m past the water. */
 const POND_MARGIN = 1.31;
