@@ -124,6 +124,7 @@ export async function buildWorldModels() {
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
   shared('crossingPosts', 'riverCobbles'); // the crossing's depth posts and the river's cobbles (#1676, #1679)
+  shared('pitStones'); // the Old Pit's boulders and loose stones (#1004)
   shared('farmOaks'); // the farm's oaks, near and from far off (#2463)
   shared('riverWillows'); // the river's willows, near and from far off (#564)
   const { buildRiverBars } = await import('../../src/world/riverBars.ts');

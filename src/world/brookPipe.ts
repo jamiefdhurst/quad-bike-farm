@@ -11,7 +11,7 @@ import { enableShadows } from './assets.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { fieldStoneMaterial, litFromAbove, plantMaterial, rockGeometry, rushModel, sedgeModel, tussockModel } from './kits/nature.ts';
+import { fieldStoneMaterial, litFromAbove, plantMaterial, laidRock, rushModel, sedgeModel, tussockModel } from './kits/nature.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Random } from '../core/saveData.ts';
 import { snowPlant } from './snowCoat.ts';
@@ -130,7 +130,7 @@ function stones(place: PipeEnd, heightAt: (x: number, z: number) => number, rand
   const list = [[0.3, -1.05, 0.62], [0.75, -1.3, 0.5], [0.28, 1.1, 0.55], [0.85, 1.2, 0.66], [1.5, -1.25, 0.42], [1.3, 1.45, 0.36], [0.5, -1.65, 0.34]] as const;
   return mergeGeometries(list.map(([out, u, size], i) => {
     const [px, pz] = [place.x - out, place.z + u];
-    const g = rockGeometry(random, 2, i % 3 ? 'boulder' : 'block').toNonIndexed().scale(size, size * 0.8, size).rotateY(random() * 6);
+    const g = laidRock(random, 2, i % 3 ? 'boulder' : 'block').toNonIndexed().scale(size, size * 0.8, size).rotateY(random() * 6);
     g.computeBoundingBox();
     // Its middle goes down to the lowest ground under it, as the bridge's do, so the downhill side is bedded as well as the uphill.
     const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([a = 0, b = 0]) => heightAt(px + a * size * 0.4, pz + b * size * 0.4)));

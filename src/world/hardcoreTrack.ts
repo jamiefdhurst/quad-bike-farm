@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { BuildContext } from './buildContext.ts';
 import { stoneTexture, hardcoreMaterial, potholeWaterMaterial, HARDCORE_TILE } from './kits/stone.ts';
-import { stoneModel, rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
+import { stoneModel, laidRock, fieldStoneMaterial } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { offSlab } from './roads.ts';
 import { potholeDabs, trackPotholes } from './groundTexture.ts';
@@ -150,7 +150,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
     }
   }
   // The lumps' shapes are made after every stone is dealt, so the stones are the same whatever the shapes draw.
-  const shapes = [stoneModel(), rockGeometry(c.random, 2, 'block'), rockGeometry(c.random, 2, 'slab')];
+  const shapes = [stoneModel(), laidRock(c.random, 2, 'block'), laidRock(c.random, 2, 'slab')];
   sets.forEach((set, i) => {
     if (!set.matrices.length) return;
     group.add(c.drawDistance.add(placeInNumbers({ geometry: shapes[i], material: fieldStoneMaterial() }, set.matrices, { colors: set.colours, name: i ? 'hardcoreLumps' : 'hardcoreStones' }), 'roughDistance'));

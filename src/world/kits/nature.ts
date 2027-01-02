@@ -15,7 +15,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { canvasTexture } from '../outbuildingProps.ts';
 import { lumpyNoise, paintPixels } from '../canvasPage.ts';
 import { seeded, skipDraws, streamFor } from '../propStreams.ts';
-import { stoneTexture } from './stone.ts';
+import { stoneTexture, wornStoneTexture } from './stone.ts';
 import { simplifyGeometry, sliceTriangles } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
@@ -3110,10 +3110,10 @@ export const isStoneShape = (s: string): s is StoneShape => STONE_SHAPE_NAMES.so
 
 /**
  * A rock: a closed, welded icosphere (its vertices shared, so no cracks) pushed about by a smooth lump, a few flat faces cut into it where a
- * quarried stone has split, its underside flattened, smooth normals and a tint that drifts across it. About 1 m across, base near y = 0. Its uvs
- * (#1004) lay the stone texture on it a tile a metre from the side each part faces; the tint goes over the texture. Its `shape` (#899) is one of
- * `STONE_SHAPES`, drawn nothing more from `random` for, so a place that changes the shape deals everything after it the same; its foot darkens to
- * the soil it sits in.
+ * quarried stone has split, its underside flattened, smooth normals and a tint that drifts across it. About 1 m across, base near y = 0. Its `shape`
+ * (#899) is one of `STONE_SHAPES`, drawn nothing more from `random` for, so a place that changes the shape deals everything after it the same; its
+ * foot darkens to the soil it sits in. Its uvs only lay the texture flat from above, as a welded corner can't take it from two sides: a stone to be
+ * seen is a `laidRock`, or has `layStoneUvs` run on it once it is sized.
  */
 export function rockGeometry(random: Random, detail = 3, shape: StoneShape = 'boulder'): THREE.BufferGeometry {
   const [ssx, ssy, ssz, cube] = STONE_SHAPES[shape];
@@ -3160,35 +3160,64 @@ export function rockGeometry(random: Random, detail = 3, shape: StoneShape = 'bo
     const soil = Math.max(0, 1 - (y + 0.2) / 0.12);
     const earth = [0.62, 0.5, 0.36];
     colors.set([0, 1, 2].map((c) => (tint[c] ?? 1) * v * (1 - soil + soil * (earth[c] ?? 1))), i * 3);
-    // Laid from whichever side it faces, as a box is mapped: no seam, and only the faces between two sides take it a little askew.
-    // Which side is the way the stretched stone faces there (#899): an ellipsoid's normal is its sphere's divided by each stretch.
-    const [ax, ay, az] = [Math.abs(nx) / ssx, Math.abs(ny) / (ssy * squash), Math.abs(nz) / ssz];
-    uvs.set(ay >= ax && ay >= az ? [x + seed, z] : ax >= az ? [z + 0.37, y + seed] : [x + 0.71, y - seed], i * 2);
+    uvs.set([x + seed, z], i * 2);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
+  geo.userData.tile = seed; // where on the texture it is laid, for `laidRock`
+  return geo;
+}
+
+/** `rockGeometry` with its stone laid on by `layStoneUvs` at its own size, a tile a metre (#1004), ready to be drawn. */
+export function laidRock(random: Random, detail = 3, shape: StoneShape = 'boulder'): THREE.BufferGeometry {
+  const geo = rockGeometry(random, detail, shape);
+  const tile: unknown = geo.userData.tile;
+  layStoneUvs(geo, typeof tile === 'number' ? tile : 0);
   return geo;
 }
 
 /**
- * Lays a stone's texture on it again once it is sized (#899's recheck), a tile a metre from whichever side each part now faces, as `rockGeometry`
- * lays it on the stone at its own size: stretched or shrunk after its uvs were laid, its beds would come out stretched on a broad seat and too
- * fine on a small cairn stone. `offset` moves the tile so no two stones show the same patch.
+ * Lays a stone's texture on it once it is sized (#899's recheck), a tile a metre from whichever side each triangle faces: stretched or shrunk after
+ * its uvs were laid, its beds would come out stretched on a broad seat and too fine on a small cairn stone. `offset` moves the tile so no two
+ * stones show the same patch. The side is the whole triangle's, and a corner between two sides is split in two that differ only in their uv. Picked
+ * corner by corner, one triangle took its texture from places whole tiles apart and showed it as a pleated band (#1686).
  */
 export function layStoneUvs(geo: THREE.BufferGeometry, offset: number): void {
   const p = geo.attributes.position;
   const n = geo.attributes.normal;
-  const uv = geo.attributes.uv;
-  if (!p || !n || !uv) return;
-  for (let i = 0; i < p.count; i++) {
-    const [ax, ay, az] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    if (ay >= ax && ay >= az) uv.setXY(i, x + offset, z);
-    else if (ax >= az) uv.setXY(i, z + 0.37, y + offset);
-    else uv.setXY(i, x + 0.71, y - offset);
+  if (!p || !n || !geo.attributes.uv) return;
+  const corner = (k: number): number => geo.index?.getX(k) ?? k;
+  const from: number[] = []; // each new corner's old one, and its uv
+  const uvs: number[] = [];
+  const made = new Map<number, number>();
+  const index = Array.from({ length: geo.index?.count ?? p.count }, () => 0);
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    const at = [corner(t), corner(t + 1), corner(t + 2)];
+    const [ax = 0, ay = 0, az = 0] = [n.getX.bind(n), n.getY.bind(n), n.getZ.bind(n)].map((get) => Math.abs(at.reduce((sum, i) => sum + get(i), 0)));
+    const side = ay >= ax && ay >= az ? 0 : ax >= az ? 1 : 2;
+    at.forEach((i, k) => {
+      const key = i * 3 + side;
+      let v = made.get(key);
+      if (v === undefined) {
+        v = from.length;
+        from.push(i);
+        made.set(key, v);
+        const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+        uvs.push(...(side === 0 ? [x + offset, z] : side === 1 ? [z + 0.37, y + offset] : [x + 0.71, y - offset]));
+      }
+      index[t + k] = v;
+    });
   }
-  uv.needsUpdate = true;
+  for (const [name, old] of Object.entries(geo.attributes)) {
+    if (name === 'uv') continue;
+    const wide = old.itemSize;
+    const values = new Float32Array(from.length * wide);
+    from.forEach((i, v) => { for (let c = 0; c < wide; c++) values[v * wide + c] = old.getComponent(i, c); });
+    geo.setAttribute(name, new THREE.BufferAttribute(values, wide));
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+  geo.setIndex(index);
 }
 
 /**
@@ -3227,10 +3256,15 @@ function withWet(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
 
 /**
  * The rocks' material (#1004): the stone texture of `kind` (kits/stone.ts) under each rock's own tint, lit like the world, with moss on its north
- * side (#899), or `river` for stones water has worn clean: no moss, and glossy where its tint is dark with wet (#1679). One for every stone in a place.
+ * side (#899). One for every stone in a place.
  */
-export function rockMaterial(random: Random = streamFor('pitStoneTexture'), kind = 'pit', river = false): THREE.MeshStandardMaterial {
-  return (river ? withWet : withMoss)(new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 }));
+export function rockMaterial(random: Random = streamFor('pitStoneTexture'), kind = 'pit'): THREE.MeshStandardMaterial {
+  return withMoss(new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 }));
+}
+
+/** The river cobbles' material (#1679): stone the water has worn clean (`wornStoneTexture`) under each one's own tint, with no moss, and glossy where its tint is dark with wet. */
+export function riverStoneMaterial(random: Random = streamFor('riverStoneTexture')): THREE.MeshStandardMaterial {
+  return withWet(new THREE.MeshStandardMaterial({ map: wornStoneTexture(random), vertexColors: true, roughness: 0.95, metalness: 0 }));
 }
 
 let fieldStone: THREE.MeshStandardMaterial | null = null;
@@ -4236,7 +4270,7 @@ export const KIT: Kit = {
     weedMaterial: 'hands a place the one shared material for a weed of a kind, so each page is drawn once',
     cobbleTint: 'a river cobble\'s tone, dry or wet',
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
-    layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
+    layStoneUvs: 'lays a stone\'s texture on it, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
     drawBeddingPage: 'paints the bedding page onto a canvas handed in; beddingMaterial is the piece',
     litFromAbove: 'lights both faces of a two-sided plant by its own normals, so a card\'s back is not drawn near black',
@@ -4294,15 +4328,20 @@ export const KIT: Kit = {
       sample: (kind) => sampleMesh(cowpatModel(sampleRandom(), PAT_AGES.find((a) => a === kind) ?? 'fresh'), patMaterial()),
     },
     {
-      name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot', takes: 'random, detail, shape',
-      kinds: STONE_SHAPE_NAMES, sample: (shape = 'boulder') => sampleMesh(rockGeometry(sampleRandom(), 3, isStoneShape(shape) ? shape : 'boulder'), fieldStoneMaterial()),
+      name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, in one of four shapes, soil at its foot: the shape alone, for a place that sizes it and then lays its stone on with `layStoneUvs`', takes: 'random, detail, shape',
+      kinds: STONE_SHAPE_NAMES, sample: (shape = 'boulder') => sampleMesh(laidRock(sampleRandom(), 3, isStoneShape(shape) ? shape : 'boulder'), fieldStoneMaterial()),
     },
-    { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint, with moss on its north side, or a river stone\'s: no moss, and glossy where its tint is dark with wet', takes: 'random, kind, river', sample: () => materialBall(rockMaterial(sampleRandom())) },
+    {
+      name: 'laidRock', about: 'The same rock with its stone texture laid on, a tile a metre from the side each face looks, ready to be drawn', takes: 'random, detail, shape',
+      kinds: STONE_SHAPE_NAMES, sample: (shape = 'boulder') => sampleMesh(laidRock(sampleRandom(), 3, isStoneShape(shape) ? shape : 'boulder'), fieldStoneMaterial()),
+    },
+    { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint, with moss on its north side', takes: 'random, kind', sample: () => materialBall(rockMaterial(sampleRandom())) },
+    { name: 'riverStoneMaterial', about: 'The river cobbles\' material: stone worn clean by water under each one\'s own tint, with no moss, and glossy where its tint is dark with wet', takes: 'random', sample: () => materialBall(riverStoneMaterial(sampleRandom())) },
     { name: 'fieldStoneMaterial', about: 'The field stones\' one material: thin beds, grain and lichen, moss to the north', takes: 'nothing', sample: () => materialBall(fieldStoneMaterial()) },
     { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
     {
-      name: 'cobbleGeometry', about: 'A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `rockMaterial`\'s river look', takes: 'random, one of COBBLE_SHAPES',
-      sample: () => sampleMesh(cobbleGeometry(sampleRandom(), COBBLE_SHAPES[0]).translate(0, 0.6, 0), rockMaterial(sampleRandom(), 'pit', true)),
+      name: 'cobbleGeometry', about: 'A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `riverStoneMaterial`', takes: 'random, one of COBBLE_SHAPES',
+      sample: () => sampleMesh(cobbleGeometry(sampleRandom(), COBBLE_SHAPES[0]).translate(0, 0.6, 0), riverStoneMaterial(sampleRandom())),
     },
     { name: 'stoneModel', about: 'A loose stone or cobble, flattened', takes: 'nothing', sample: () => plantSample(stoneModel().translate(0, 0.55, 0)) },
     {

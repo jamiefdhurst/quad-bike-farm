@@ -65,7 +65,7 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
-import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, cobbleTint, rockMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken } from '../world/kits/nature.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, laidRock, cobbleTint, rockMaterial, riverStoneMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken } from '../world/kits/nature.ts';
 import { brackenStands, moorColours } from '../world/moorCover.ts';
 import { fieldOaks } from '../world/fieldOaks.ts';
 import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream } from '../world/kits/willow.ts';
@@ -602,7 +602,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     { x: 0, z: 0, bed: 0, tall: 1.6, water: 0.4, facing: 1, draw: 0.83 }, { x: 0, z: 0.9, bed: 0, tall: 1.2, water: -0.2, facing: 1, draw: 0.31 },
   ], k.random, plantAtlasMaterial())),
   piece('world', 'riverCobbles', (k) => {
-    const material = rockMaterial(k.random, 'pit', true);
+    const material = riverStoneMaterial(k.random);
     const g = new THREE.Group();
     COBBLE_SHAPES.forEach((shape, i) => {
       const geometry = k.trace(cobbleGeometry)(k.random, shape);
@@ -615,6 +615,11 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
       g.add(placeInNumbers({ geometry, material }, at, { colors: colours, name: 'riverCobbles' }));
     });
     return g;
+  }),
+  // The Old Pit's stones (#1004) as buildBoulders makes them: two big boulders, and a slab and a long one of the loose stones.
+  piece('world', 'pitStones', (k) => {
+    const material = rockMaterial();
+    return inARow(1.7, ([['boulder', 3], ['boulder', 3], ['slab', 2], ['long', 2]] as const).map(([shape, detail]) => new THREE.Mesh(k.trace(laidRock)(k.random, detail, shape), material)));
   }),
   // Her farmhouse (#910), on its own shape from the farm's plan.
   piece('world', 'farmhouse', (k) => {

@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { addPieces, chamferedPostGeometry, gateCatchPieces, gateHookPieces, gateLeafPieces, twineTie, type GatePiece } from './kits/gates.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { linkChainGeometry } from './kits/linkChain.ts';
-import { chippingGeometry, fieldStoneMaterial, rockGeometry, weedMaterial, weedModel } from './kits/nature.ts';
+import { chippingGeometry, fieldStoneMaterial, laidRock, weedMaterial, weedModel } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { shadedTimberMaterial } from './kits/timber.ts';
 import { Parts, tinted } from './parts.ts';
@@ -106,7 +106,7 @@ function stick(a: THREE.Vector3, dir: THREE.Vector3, long: number, r: number): T
  */
 function wedgeStone(id: string, up: number): THREE.BufferGeometry {
   const random = streamFor(`laneGateWedge:${id}`);
-  const geo = rockGeometry(random, 1, 'slab').rotateY(random() < 0.5 ? 0 : Math.PI).center().toNonIndexed(); // broken faces, not worn round
+  const geo = laidRock(random, 1, 'slab').rotateY(random() < 0.5 ? 0 : Math.PI).center().toNonIndexed(); // broken faces, not worn round
   geo.computeBoundingBox();
   const size = (geo.boundingBox ?? new THREE.Box3()).getSize(new THREE.Vector3());
   const sunk = up * (0.45 + random() * 0.2);

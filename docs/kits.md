@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 9 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`, `crackWillowModel`, `pollardModel`.
 
-72 kit modules, 378 pieces.
+72 kit modules, 381 pieces.
 
 ## Kits by thing
 
@@ -211,11 +211,13 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 0 |
 | `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 8 |
 | `cowpatModel` | A cowpat with grass at its rim: fresh, wet and slumped in folds, crusted over, or an old flat crust, pale and cracked, with the grass grown up round it | random, age | fresh, crusted, old |  | 1 | 1,650 | 1 | 2 |
-| `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 7 |
-| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side, or a river stone's: no moss, and glossy where its tint is dark with wet | random, kind, river |  |  | 1 | 288 | 1 | 3 |
+| `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, soil at its foot: the shape alone, for a place that sizes it and then lays its stone on with `layStoneUvs` | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 2 |
+| `laidRock` | The same rock with its stone texture laid on, a tile a metre from the side each face looks, ready to be drawn | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 6 |
+| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 2 |
+| `riverStoneMaterial` | The river cobbles' material: stone worn clean by water under each one's own tint, with no moss, and glossy where its tint is dark with wet | random |  |  | 1 | 288 | 1 | 2 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 7 |
-| `cobbleGeometry` | A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `rockMaterial`'s river look | random, one of COBBLE_SHAPES |  |  | 1 | 180 | 1 | 2 |
+| `cobbleGeometry` | A river cobble: a rock worn round, flattened and longer than it is wide, about a metre each way from its middle, in `riverStoneMaterial` | random, one of COBBLE_SHAPES |  |  | 1 | 180 | 1 | 2 |
 | `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 2 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 3 |
 | `hedgeAshModel` | An ash standing in a hedge, about 15 m: a short trunk and a full domed crown of the lone ash's leaves | random, { height } |  | farTreeModel | 1 | 4,394 | 1 | 2 |
@@ -263,6 +265,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp, long } | rubble, dressed, tooled, old, new, slate, gritstone, pit, gravel, field, hardcore, pebble |  | 1 | 2 | 1 | 15 |
+| `wornStoneTexture` | A river cobble's surface: one stone worn smooth, its grain and bands faint, a thin vein or two and a few pits | random |  |  | 1 | 2 | 1 | 1 |
 | `roadGritMaterial` | Loose chippings and crumbs of earth gathered along a road's edge with the verge's turf creeping in over it, see-through between them, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 
 ### Roads

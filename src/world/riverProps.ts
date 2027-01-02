@@ -15,7 +15,7 @@ import { WATER_ORDER } from './kits/water.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, gravelOpacity, gravelWide, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, patMaterial, OLD_PAT_DRAWS, PAT_AGES, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, patMaterial, OLD_PAT_DRAWS, PAT_AGES, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, riverStoneMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { buildRiverBanks } from './riverBanks.ts';
@@ -334,7 +334,7 @@ function buildRiversideCover(
     ...footSilt(posts),
     ...places.barStones.map((p) => ({ matrix: lie(p), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })),
   ];
-  const stone = rockMaterial(streamFor('riverStoneTexture'), 'pit', true);
+  const stone = riverStoneMaterial();
   const shapes = streamFor('riverCobbles');
   const ford = places.fordStones.map((p) => ({ matrix: matrixAt(p.x, ground(p.x, p.z) - p.s * 0.16, p.z, p.yaw, p.s, p.s, p.s), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })); // the brook's ford's (#1723), laid as the bars' are
   COBBLE_SHAPES.forEach((shape, i) => {
