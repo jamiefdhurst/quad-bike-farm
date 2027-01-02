@@ -11,7 +11,8 @@
 // plan doesn't count as the line done (#775).
 //
 // A line is `- [x]` done, with evidence under it; `- [ ]` not done, with why; or `- [~]` done another way, with what was done instead and why (#745). A
-// `[~]` line can't close the issue until its note starts "Jamie agreed:" with his words, so a changed line reaches him before the merge, not after.
+// `[~]` line can't close the issue until its note starts "Jamie agreed:" with his words: his own on that line, or his standing yes of 2 January 2027, as
+// `.claude/commands/todo.md` step 7 gives it, for what was built and can be changed back.
 
 // Posting doesn't take a tick's word for it (#2011): it runs each command a ticked line names, counts what an `Every:` line says is gone, refuses what
 // fails, and says on the comment how many ticks nothing but the session stands behind. `pr` counts again in the files it would merge. The checks are

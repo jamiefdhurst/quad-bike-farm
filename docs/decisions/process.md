@@ -1539,3 +1539,9 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **Why.** The heather (#2210) had nine rounds over three sets, and nothing landed, though what was on the branch was clearly better than the domes in the game. Jamie was asked: "When a look fails its last round but is clearly better than what's in the game, should it go in anyway?" He said "Yes".
 - **The rule** is in `looks.md` ("Checking the look"), with `/queue`'s rule 5 and `/todo` step 5 agreeing. A fresh judge has to find it clearly better than main's from the same views, all of them; its failing cells are named; the issue stays open or the line is `[~]`; and it is never called done.
 - **Held back still:** one that looks worse than main from any normal view, takes the frame past its limits, or has a real bug.
+
+## Issues close without waiting for a yes (2 January 2027)
+
+- **Why.** A line done another way (`[~]`, #745) held its issue open until Jamie agreed, and a look that fell short kept it open for another build: #2210 and #1686 each waited on a yes he gave every time. Jamie: "Don't wait for my yes next time, just get things closed otherwise you're running builds again and again. I can check things in the walk".
+- **The rule** is in `/todo` step 7, with `/queue`, `/recheck` and `looks.md` agreeing. Those words are the note on each `[~]` line, marked standing so it never reads as a yes to that one line. What is left goes on the walk for its place, and he is told it in the report.
+- **Not covered:** work not built, the stops that stay, and a frame limit, a budget or a `Cost:` line gone over.
