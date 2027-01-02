@@ -1270,10 +1270,10 @@ function paintLingShoot(g: CanvasRenderingContext2D, rnd: Random, { x, y, len, l
     g.strokeStyle = ink;
     g.lineWidth = wide;
     g.beginPath();
-    for (let d = from * len; d < to * len; d += 2.3) {
+    for (let d = from * len; d < to * len; d += 2.1) {
       const t = d / len;
       const [px, py] = at(t);
-      const reach = (3.1 + rnd() * 1.8) * (1 - 0.55 * t * t);
+      const reach = (2.1 + rnd() * 1.3) * (1 - 0.5 * t * t);
       g.moveTo(px - reach, py + reach * 0.9);
       g.lineTo(px, py);
       g.lineTo(px + reach, py + reach * 0.9);
@@ -1294,7 +1294,7 @@ function paintLingShoot(g: CanvasRenderingContext2D, rnd: Random, { x, y, len, l
     const [px, py] = at(t);
     g.fillStyle = lingInk(light * (0.8 + rnd() * 0.35), 0.75 + rnd() * 0.25);
     g.beginPath();
-    g.ellipse(px + (rnd() - 0.42) * 7 * (1.1 - 0.6 * t), py, 1.5 + rnd() * 0.9, 1.9 + rnd(), 0, 0, TAU);
+    g.ellipse(px + (rnd() - 0.42) * 6 * (1.1 - 0.6 * t), py, 1.3 + rnd() * 0.9, 1.7 + rnd() * 0.9, 0, 0, TAU);
     g.fill();
   }
 }
@@ -1316,25 +1316,31 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
   const { shoots: S, twigs: T } = LING_PAGE;
   for (let k = 0; k < 4; k++) {
     inside((k % 2) * S.w, S.from + Math.floor(k / 2) * S.h, S.w, S.h, () => {
-      for (const [light, n] of [[0.5, 20], [0.72, 19], [0.95, 17]] as const) { // from the ones behind, in the shade, to the ones in front
+      for (const [light, n] of [[0.5, 15], [0.72, 14], [0.95, 13]] as const) { // from the ones behind, in the shade, to the ones in front
         for (let i = 0; i < n; i++) {
           const x = 22 + ((i + rnd()) / n) * (S.w - 44);
           const side = Math.min(1, 0.5 + (2.6 * Math.min(x, S.w - x)) / S.w); // the row thins and drops to its ends, so a card has no side
-          const tall = S.h * (0.5 + rnd() * 0.42) * side;
+          const tall = S.h * (0.42 + rnd() * 0.52) * side;
           const lean = (rnd() - 0.5) * 46;
-          const fork = (t: number): [number, number] => [x + lean * t * t, tall * 0.62 * t];
+          const fork = (t: number): [number, number] => [x + lean * t * t, tall * 0.74 * t];
           g.strokeStyle = lingInk(light * 0.75, 0, 1);
           g.lineWidth = 1.6 + rnd() * 1.2;
           g.beginPath();
           g.moveTo(x, -2);
           g.quadraticCurveTo(x, tall * 0.3, ...fork(1));
           g.stroke();
-          const many = 2 + Math.floor(rnd() * 2.4);
+          const many = 9 + Math.floor(rnd() * 5); // short ones all the way up, the highest its leader, so the top is many fine points at uneven heights
           for (let j = 0; j < many; j++) {
-            const [fx, fy] = fork(0.45 + 0.55 * ((j + rnd()) / many));
-            paintLingShoot(g, rnd, { x: fx, y: fy, len: Math.max(24, (tall - fy) * (0.72 + rnd() * 0.3)), lie: (rnd() - 0.5) * 1.1, light: light * (0.82 + rnd() * 0.3), flower: rnd() < 0.72 ? 0.45 + rnd() * 0.55 : 0 });
+            const last = j === many - 1;
+            const [fx, fy] = fork(last ? 0.97 : 0.3 + 0.7 * ((j + rnd()) / many));
+            const lit = light * (0.7 + rnd() * 0.42) * (0.72 + 0.28 * Math.min(1, fy / (S.h * 0.45)));
+            paintLingShoot(g, rnd, { x: fx, y: fy, len: last ? Math.max(22, (tall - fy) * 0.98) : 20 + rnd() * 24, lie: last ? (rnd() - 0.5) * 0.5 : (j % 2 ? 1 : -1) * (0.3 + rnd() * 0.75), light: lit, flower: rnd() < (last ? 0.85 : 0.6) ? 0.5 + rnd() * 0.5 : 0 });
           }
         }
+      }
+      for (let i = 0; i < 46; i++) { // the low growth at the foot, in the shade
+        const x = 14 + rnd() * (S.w - 28);
+        paintLingShoot(g, rnd, { x, y: rnd() * 26 - 4, len: 20 + rnd() * 24, lie: (rnd() - 0.5) * 1.6, light: 0.3 + rnd() * 0.25, flower: 0 });
       }
     });
   }
@@ -1421,12 +1427,12 @@ export function heatherMaterial(): HeatherMaterial {
 /** How one clump of heather differs from another: how tall, how far its stems reach, and how much of its middle is bare. */
 export interface HeatherShape { height: number; reach: number; bare: number }
 /** The Moor's clumps (#2210): young and tight, middling, and old and leggy, its stems spread and its middle open. */
-export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.4, reach: 1.25, bare: 0.05 }, { height: 0.46, reach: 1.35, bare: 0.1 }, { height: 0.5, reach: 1.42, bare: 0.3 }];
+export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.45, bare: 0.02 }, { height: 0.48, reach: 1.5, bare: 0.04 }, { height: 0.54, reach: 1.55, bare: 0.16 }];
 
 /**
  * A clump of ling (#2210): wiry woody stems spreading low from its root, and short rows of fine shoots standing up out of them at uneven heights, each leaning its own way, in
- * no dome: about as tall at its edge as in its middle, so clumps that overlap run into one carpet. 78 triangles, the stems' cards first (`userData.stems` of them), lit from
- * above. About 2.7 m across and knee high before its instance scales it.
+ * no dome: its rows are as tall half way out as in its middle and only the last of them low and lying out, so clumps that overlap run into one carpet and one alone has no cut edge. 78 triangles, the stems' cards first (`userData.stems` of them), lit from
+ * above. About 2.9 m across and knee high before its instance scales it.
  */
 export function heatherModel(random: Random, { height, reach, bare }: HeatherShape = HEATHER_SHAPES[1]): THREE.BufferGeometry {
   const [STEMS, SHOOTS] = [8, 31];
@@ -1452,9 +1458,9 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
   const turn = random() * TAU;
   const stems = Array.from({ length: STEMS }, (_, i) => {
     const way = turn + ((i + (random() - 0.5) * 0.5) / STEMS) * TAU;
-    return { out: new THREE.Vector3(Math.cos(way), 0, Math.sin(way)), len: reach * (0.78 + random() * 0.22), rise: 0.1 + random() * 0.08 };
+    return { out: new THREE.Vector3(Math.cos(way), 0, Math.sin(way)), len: reach * (0.62 + random() * 0.38), rise: 0.02 + random() * 0.05 };
   });
-  const on = (s: typeof stems[number], t: number): THREE.Vector3 => s.out.clone().multiplyScalar(0.03 + s.len * t).setY(0.05 + s.rise * t);
+  const on = (s: typeof stems[number], t: number): THREE.Vector3 => s.out.clone().multiplyScalar(0.03 + s.len * t).setY(0.06 + s.rise * Math.sin(t * 2.6));
   const WIDE = 0.62;
   stems.forEach((s, i) => {
     const across = new THREE.Vector3(-s.out.z, (random() - 0.5) * 0.24, s.out.x).multiplyScalar(WIDE / 2);
@@ -1466,12 +1472,13 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
     const s = stems[i % STEMS];
     const t = Math.min(0.97, bare + (1 - bare) * Math.sqrt((Math.floor(i / STEMS) + random()) / Math.ceil(SHOOTS / STEMS))); // as many to a square metre at the edge as in the middle
     const foot = on(s, t).addScaledVector(new THREE.Vector3(-s.out.z, 0, s.out.x), (random() - 0.5) * WIDE * 0.8);
-    foot.y -= 0.1;
+    const rim = Math.max(0, t * s.len / reach - 0.55) / 0.45; // from half way out to the edge, where a stand comes down to the ground
+    foot.y -= 0.07 + 0.05 * rim;
     const face = random() * Math.PI;
-    const half = new THREE.Vector3(Math.cos(face), (random() - 0.5) * 0.16, Math.sin(face)).multiplyScalar(0.36 + random() * 0.14);
+    const half = new THREE.Vector3(Math.cos(face), (random() - 0.5) * 0.16, Math.sin(face)).multiplyScalar(0.4 + random() * 0.16 - 0.1 * rim);
     const lean = (random() - 0.5) * 1.3;
-    const tall = height * (0.72 + random() * 0.56);
-    const top = new THREE.Vector3(-Math.sin(face) * Math.sin(lean), Math.cos(lean), Math.cos(face) * Math.sin(lean)).multiplyScalar(tall).add(foot);
+    const tall = height * (0.7 + random() * 0.56) * (1 - 0.5 * rim * rim);
+    const top = new THREE.Vector3(-Math.sin(face) * Math.sin(lean), Math.cos(lean), Math.cos(face) * Math.sin(lean)).addScaledVector(s.out, 0.45 * rim).normalize().multiplyScalar(tall).add(foot);
     const k = Math.floor(random() * 4);
     const x = (k % 2) * S.w;
     const y = S.from + Math.floor(k / 2) * S.h;
@@ -3719,7 +3726,7 @@ export const KIT: Kit = {
     { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
-    { name: 'heatherModel', about: 'A clump of ling heather, about 2.7 m across and knee high: fine shoots standing out of low woody stems, young, middling or old and leggy', takes: 'random, one of HEATHER_SHAPES', kinds: ['young', 'middling', 'old'],
+    { name: 'heatherModel', about: 'A clump of ling heather, about 2.9 m across and knee high: fine shoots standing out of low woody stems, young, middling or old and leggy', takes: 'random, one of HEATHER_SHAPES', kinds: ['young', 'middling', 'old'],
       sample: (kind) => sampleMesh(heatherModel(sampleRandom(), HEATHER_SHAPES[kind === 'young' ? 0 : kind === 'old' ? 2 : 1]), heatherMaterial()) },
     { name: 'heatherMaterial', about: 'The heather\'s material on its own page: dark wood, the day\'s leaf colour and the day\'s colour on the shoots\' tops', takes: 'nothing', sample: () => materialBall(heatherMaterial()) },
     { name: 'beddingMaterial', about: 'The village tubs\' and window boxes\' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it', takes: 'nothing', sample: () => materialBall(beddingMaterial()) },

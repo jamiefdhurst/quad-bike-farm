@@ -21,6 +21,7 @@ import {
 } from './moorPlaces.ts';
 export { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH, type MoorGridPlace } from './moorPlaces.ts'; // where the grids are: pure, so the farm's list reads them (#1228)
 import { moorColours } from './moorCover.ts';
+import type { MoorPatch } from './terrain.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
@@ -550,7 +551,7 @@ function scatterPlants(
  * `setDate` colours the plants for the farm's date (moorCover.js): purple heather in August and September, rust bracken in the autumn, white cotton grass in June.
  */
 export function buildMoorProps(c: BuildContext): {
-  group: THREE.Group, hedgeSwap: HedgeSwap, setDate(date: MonthDay): void, describe(): string, readonly month: number, grids: MoorGridPlace[], plants: MoorPlants,
+  group: THREE.Group, hedgeSwap: HedgeSwap, setDate(date: MonthDay): void, tintGround(patch: MoorPatch): void, describe(): string, readonly month: number, grids: MoorGridPlace[], plants: MoorPlants,
 } {
   const { scene, layout, heights, fixedBox, random, physics, RAPIER } = c;
   const M = layout.moor;
@@ -693,11 +694,18 @@ export function buildMoorProps(c: BuildContext): {
   const bare = bareAt(c, M, net, lane);
   const plants = buildPlants(c, M, moor, bare);
   let shown: MonthDay | null = null;
+  const farStands = new THREE.Color();
+  /** Has the ground (terrain.ts) show the heather's stands in the day's colour past where the plants are drawn (#2210). */
+  const tintGround = (patch: MoorPatch): void => {
+    patch.rect.value.set(M.bounds.minX - 15, M.bounds.minZ, M.bounds.maxX, M.bounds.maxZ + 6);
+    patch.colour.value = farStands;
+  };
   const setDate = (date: MonthDay): void => {
     shown = date;
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heatherLeaf);
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
+    farStands.setHex(k.heather);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);
@@ -706,5 +714,5 @@ export function buildMoorProps(c: BuildContext): {
   };
   /** One line for the console and the panel: which month the plants are dressed for and what stands on the common. */
   const describe = (): string => `${grids.length} cattle grids, ${M.flushes.length} flushes, ${moor.outcrops.length} outcrops, ${M.peat.length} peat banks; plants dressed for ${shown ? MONTHS[shown.month] : 'no date yet'}`;
-  return { group, hedgeSwap: new HedgeSwap(near, far), setDate, describe, get month() { return shown?.month ?? 0; }, grids, plants };
+  return { group, hedgeSwap: new HedgeSwap(near, far), setDate, tintGround, describe, get month() { return shown?.month ?? 0; }, grids, plants };
 }

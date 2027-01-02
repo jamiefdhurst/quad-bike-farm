@@ -23,11 +23,11 @@ function colourAt(stops: number[][], m: number): number {
 }
 
 // A stand of heather from a way off, leaves and tops together: brown most of the year and a dusty purple in August and September.
-const HEATHER = [[0, 0x6a5142], [3.5, 0x6a5840], [6.4, 0x6c6044], [7.2, 0x9c7290], [8.7, 0x98708c], [9.6, 0x745646]];
+const HEATHER = [[0, 0x6a5142], [3.5, 0x6a5840], [6.4, 0x6c6044], [7.2, 0x9a6a8c], [8.7, 0x966888], [9.6, 0x745646]];
 // Its leaves (#2210): a dull green in summer, purplish and reddish brown through the winter.
 const HEATHER_LEAF = [[0, 0x6e5240], [3.5, 0x6c5a3e], [5, 0x66693e], [8.7, 0x626440], [9.8, 0x6e5840]];
 // And the tops of its shoots: fresh green in June, in flower in August and September, then the dead flowers, a pale rusty brown that stays on all winter.
-const HEATHER_TOPS = [[0, 0x9a7862], [3.5, 0x8e7656], [5, 0x828a50], [6.5, 0x8e8462], [7.2, 0xc096b4], [8.7, 0xb88eac], [9.7, 0xa27c68]];
+const HEATHER_TOPS = [[0, 0x9a7862], [3.5, 0x8e7656], [5, 0x828a50], [6.5, 0x8e8462], [7.2, 0xcb86b4], [8.7, 0xc07eaa], [9.7, 0xa27c68]];
 // Bracken is bright green in the spring, green through the summer, rust in the autumn and dead brown in winter.
 const BRACKEN = [[0, 0x8a6a46], [3.3, 0x96683a], [4.2, 0x8cc058], [5, 0x62933f], [8.6, 0x6a9640], [9.6, 0xc06f35], [10.8, 0x93653a]];
 // Coarse moor grass and rushes: green-yellow in the growing season, straw after.

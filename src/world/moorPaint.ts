@@ -35,8 +35,10 @@ const smooth = (a: number, b: number, x: number): number => {
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const rgba = (c: Rgb, a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-const HEATHER_OLD = [88, 72, 62];
-const HEATHER_YOUNG = [122, 108, 70];
+// The ground under the heather, the brown shade at the foot of the plants (#2210). Redder and bluer for its green than anything else painted here, as the ground's shader tells the
+// stands by it and shows them in the day's colour past where the plants are drawn (terrain.ts `MoorPatch`): keep r / g over 1.26 and b / g over 0.78, and every other colour under.
+const HEATHER_OLD = [70, 51, 43];
+const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
 const BRACKEN_LITTER = [118, 84, 50];
 const SPHAGNUM = [112, 130, 70];

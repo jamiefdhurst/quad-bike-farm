@@ -267,6 +267,7 @@ export class World {
     this.groundFromWorkers = !!groundHeights; // the 1 m grid came from the workers (groundSampler.js), for the panel and `perf`
     timed('world · ground tiles primed', () => this.terrain.prime(layout.spawn.player.x, layout.spawn.player.z));
     this.props = timed('world · props', () => buildProps(ctx));
+    this.props.moor?.tintGround(this.terrain.moorPatch); // the heather's colour on the ground past its plants (#2210)
     this.farDetail.hedgeSwaps = this.props.hedgeSwaps; // the hedges' and the sheep field wall's far strips swap in by distance (hedgeFar.ts)
     this.farDetail.treeSwaps = this.props.treeSwaps; // and so do the oaks and bushes, every builder's (scatter.ts, treeFar.ts)
     this.farDetail.pieceSwaps = farSwapsIn(scene); // and every kit piece placed in numbers with a far version, wherever it was placed (kits/inNumbers.ts, #2029)

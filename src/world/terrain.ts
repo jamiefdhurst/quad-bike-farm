@@ -68,13 +68,16 @@ export interface HayPatch {
 /** The lawns' stripes, over the ground (mowView.ts, #1401). */
 export interface LawnPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2> }
 
+/** Where the Moor's heather is painted (x0, z0, x1, z1) and the colour a stand has today from where its plants aren't drawn (#2210, moorProps.ts `tintGround`). */
+export interface MoorPatch { rect: Uniform<THREE.Vector4>; colour: Uniform<THREE.Color> }
+
 /** The snow the blade has cleared, over the ground (snowClearView). */
 export interface SnowClearPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2>; cell: Uniform<number> }
 
 /** What every ground material reads alike. */
 export interface GroundShared {
   detailTex: THREE.Texture; quarryRect: THREE.Vector4; pitHole: THREE.Vector4; groundHole: THREE.Vector4; laneHoles: THREE.Vector4[]; laneHoleHalf: THREE.Vector2; bridgeCut: THREE.Vector4; frost: Uniform<number>; snow: Uniform<number>; roadWet: Uniform<number>;
-  skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch;
+  skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch; moorPatch: MoorPatch;
   wear: { map: THREE.Texture, index: THREE.Texture, origin: THREE.Vector2, tile: number, dims: THREE.Vector2, atlas: number };
   roadMud: { map: THREE.Texture, origin: THREE.Vector2, size: THREE.Vector2 };
   /** The yard's slab close to (#1404): its bays' light and shade over `rect`, and `cut`, the drain's gutter, where the ground is not drawn. */
@@ -131,6 +134,7 @@ export interface Terrain {
   hayPatch: HayPatch;
   snowClear: SnowClearPatch;
   lawnPatch: LawnPatch;
+  moorPatch: MoorPatch;
   pitHole: THREE.Vector4;
   frost: Uniform<number>;
   snow: Uniform<number>;
@@ -211,6 +215,7 @@ export function createTerrain(
   const snowClear: SnowClearPatch = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) }, cell: { value: 1 } };
   // The lawns' stripes (mowView.ts, #1401): the view points these at its texture when the mowing is set up, at load.
   const lawnPatch: LawnPatch = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) } };
+  const moorPatch: MoorPatch = { rect: { value: new THREE.Vector4(1, 1, -1, -1) }, colour: { value: new THREE.Color() } };
   const qr = fields.quarry?.rect;
   const quarryRect = new THREE.Vector4(...(qr ? [qr.minX, qr.minZ, qr.maxX, qr.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)); // the pit's field, for its gravel grain
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
@@ -250,6 +255,7 @@ export function createTerrain(
     hayPatch,
     snowClear,
     lawnPatch,
+    moorPatch,
     wear: { map: wearTex, index: wearIndexTex, origin: new THREE.Vector2(wear.originX, wear.originZ), tile: wear.tileSize, dims: new THREE.Vector2(wear.dimX, wear.dimZ), atlas: wear.atlasSize },
     roadMud: { map: roadMudTex, origin: new THREE.Vector2(mudData.minX, mudData.minZ), size: new THREE.Vector2(mudData.sizeX, mudData.sizeZ) },
   };
@@ -575,6 +581,7 @@ export function createTerrain(
     hayPatch,
     snowClear,
     lawnPatch,
+    moorPatch,
     pitHole,
     frost,
     snow,
@@ -594,7 +601,7 @@ export function createTerrain(
  * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
 export function addDetailLayer(
-  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, laneHoles, laneHoleHalf, bridgeCut, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
+  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, laneHoles, laneHoleHalf, bridgeCut, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, moorPatch, yard }: GroundShared,
   { origin, size, tarmacMap, tarmacOrigin, tarmacSize }: OwnUniforms,
 ): void {
   const scale = 0.45;
@@ -634,6 +641,8 @@ export function addDetailLayer(
     shader.uniforms.lawnMap = lawnPatch.map;
     shader.uniforms.lawnOrigin = lawnPatch.origin;
     shader.uniforms.lawnSize = lawnPatch.size;
+    shader.uniforms.moorRect = moorPatch.rect;
+    shader.uniforms.moorColour = moorPatch.colour;
     shader.uniforms.tarmacMap = tarmacMap;
     shader.uniforms.tarmacOrigin = tarmacOrigin;
     shader.uniforms.tarmacSize = tarmacSize;
@@ -644,7 +653,7 @@ export function addDetailLayer(
       .replace('#include <common>', '#include <common>\nuniform vec2 groundOrigin;\nuniform vec2 groundSize;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWorldN = normalize(mat3(modelMatrix) * objectNormal);\nvMapUv = (vWorldXZ - groundOrigin) / groundSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform vec4 bridgeCut;\nuniform vec4 laneHoles[' + LANE_HOLES + '];\nuniform vec2 laneHoleHalf;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform vec4 bridgeCut;\nuniform vec4 laneHoles[' + LANE_HOLES + '];\nuniform vec2 laneHoleHalf;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform vec4 moorRect;\nuniform vec3 moorColour;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -707,6 +716,12 @@ export function addDetailLayer(
         vec4 lawnS = texture2D(lawnMap, (vWorldXZ - lawnOrigin) / lawnSize);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.3, 1.08), lawnS.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.82, 0.72), lawnS.g);
+        // The Moor's heather past where its plants are drawn (#2210): the stands in the colour their tops have today, coming in as the plants go out, so no line shows. The
+        // paint is its own mask, as every texture a ground material may have is taken: nothing else painted there is as red for its green and as blue for its green (moorPaint.ts).
+        if (vWorldXZ.x > moorRect.x && vWorldXZ.x < moorRect.z && vWorldXZ.y > moorRect.y && vWorldXZ.y < moorRect.w) {
+          float stand = smoothstep(1.3, 1.62, diffuseColor.r / max(diffuseColor.g, 0.002)) * smoothstep(0.46, 0.58, diffuseColor.b / max(diffuseColor.g, 0.002));
+          diffuseColor.rgb = mix(diffuseColor.rgb, moorColour * mix(0.72, 1.28, detail2), 0.92 * stand * smoothstep(48.0, 78.0, length(vViewPosition)));
+        }
         // Ground the tyres have worn: churned brown where it's soft, dark and glossy where it's a bog, ragged at the edges.
         // Found through the table of tiles: where a tile has been worn its slot in the atlas, else nothing and the ground is as it was painted.
         vec2 wearTp = (vWorldXZ - wearOrigin) / wearTile;
