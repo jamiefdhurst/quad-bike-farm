@@ -786,15 +786,15 @@ export class Traffic {
     this.visit = null;
     this.clock = 0;
     this.nextPass = exponential(random, Math.max(1, params.passEvery)) * 0.5;
+    this.nextVisit = params.firstVisit + exponential(random, Math.max(1, params.visitEvery) * 0.5); // before the newer roads' draws, so a seed's first visitor comes when she always has (#1019)
     this.backRoad = places.lanes?.road?.('backLane') ?? null; // Back Lane, on the new farm
     this.backAll = []; // the vehicles on it, which watch each other for meeting on the single track
     this.backHeld = []; // dealt but not yet on it: the end they come in at has one going their way too near it (#1015)
-    this.nextBack = exponential(random, Math.max(1, params.backEvery)) * 0.5;
     this.aRoad = places.lanes?.road?.('aRoad') ?? null; // the A-road, on the new farm: where the lane meets it, and the traffic on it
     this.junctionS = this.aRoad ? sAlong(this.aRoad, laneOf(places).samples[0].x, laneOf(places).samples[0].z) : 0;
     this.aAll = [];
     this.nextARoad = 3 + random() * 9;
-    this.nextVisit = params.firstVisit + exponential(random, Math.max(1, params.visitEvery) * 0.5);
+    this.nextBack = this.backRoad ? exponential(random, Math.max(1, params.backEvery)) * 0.5 : Infinity; // no draw on a farm without one
     this.count = 0;
     this.forcedVisit = null;
     this.ready = () => true; // ({ model, colour, reg, visitor }) => whether its body is built: what the timers deal waits for it (trafficView.ts, #1783)

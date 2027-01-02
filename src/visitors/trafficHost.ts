@@ -103,6 +103,12 @@ const STOCK_PLAY = { whole: false, budgetMs: STOCK_PLAY_MS }; // made once, as t
 const STOCK_PAUSED = { whole: true, budgetMs: STOCK_PAUSED_MS };
 const CLOSE = 40; // m: a girl within this of something that happens may remark on it
 
+/** How far the tarmac of the road at (x, z) lies above the ground: its own lift, as roadMesh.ts draws it (the lane, Back Lane, the A-road); 0 off a road or on one that is the ground itself. */
+export function tarmacLift(roads: { onCarriageway(x: number, z: number): { draw?: string, lift?: number } | null }, x: number, z: number): number {
+  const r = roads.onCarriageway(x, z);
+  return r && r.draw === 'mesh' ? (r.lift ?? LANE_TARMAC_LIFT) : 0;
+}
+
 export class TrafficHost {
   declare g: TrafficGame;
   declare gates: Gate[];
@@ -175,11 +181,7 @@ export class TrafficHost {
       } finally {
         restore();
       }
-    }, (x, z) => {
-      // The lane's and the A-road's tarmac are laid above the ground (and so are the roads drawn the same way: roadMesh.ts).
-      const r = world.roads.onCarriageway(x, z);
-      return r && r.draw === 'mesh' ? (r.lift ?? LANE_TARMAC_LIFT) : 0;
-    }, game.roles, this.params); // everyone else's clothes for the day (npc/roles.ts, #867); `spares` from the traffic's tuning (#1827)
+    }, (x, z) => tarmacLift(world.roads, x, z), game.roles, this.params); // everyone else's clothes for the day (npc/roles.ts, #867); `spares` from the traffic's tuning (#1827)
     const ready = (need: BodyAsk | { model: string, colour: number, kid: number }): boolean => this.view.ready(need);
     this.traffic.ready = this.kids.ready = ready; // what it sets off itself waits until its body is built (#1783)
     this.audio = new TrafficAudio(game.audioHub);
@@ -636,9 +638,11 @@ export class TrafficHost {
     const t = this.traffic;
     const v = t.visit;
     const lane = t.vehicles.filter((x) => !x.backLane && !x.aRoad).map((x) => x.kind).join(', ') || 'empty';
+    const back = [...t.vehicles.filter((x) => x.backLane).map((x) => x.kind), ...t.backHeld.map((x) => `${x.kind} waiting to come on`)];
+    const backLane = t.backRoad ? `; Back Lane ${back.join(', ') || 'empty'}` : '';
     const aRoad = t.aRoad ? `; A-road ${t.vehicles.filter((x) => x.aRoad).length} vehicles` : '';
     const step = v?.current ? v.current.type : '';
-    return `lane ${lane}${aRoad}${this.kids.group ? `; kids ${this.kids.group.phase}` : ''}; ${v ? `${v.kind} visit (${step})` : 'no visitor'}; last: ${this.lastEvent}`;
+    return `lane ${lane}${backLane}${aRoad}${this.kids.group ? `; kids ${this.kids.group.phase}` : ''}; ${v ? `${v.kind} visit (${step})` : 'no visitor'}; last: ${this.lastEvent}`;
   }
 }
 
