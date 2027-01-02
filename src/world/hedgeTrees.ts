@@ -1,6 +1,6 @@
-// The hedgerow trees near enough to be looked at, stood from one set of species and shapes (#1490, `HEDGE_TREES` in treeSpots.ts): the farm's own two
+// The hedgerow trees near enough to be looked at, stood from one set of species and shapes (#1490, `HEDGE_TREES` in treeSpots.ts): the farm's own
 // oaks through the scatter (scatter.ts), so theirs are the same batches as every other oak's, and the nature kit's ash in two shapes placed in numbers
-// with its far version. Each sort is a model drawn out in proportion, so eight of them cost what four models do. The neighbour's hedges are the first
+// with its far version. Each sort is a model drawn out in proportion, so eight of them cost what six models do. The neighbour's hedges are the first
 // to take them; any hedge can, by handing its spots (`HedgeTreeSpot`) here.
 
 import * as THREE from 'three';

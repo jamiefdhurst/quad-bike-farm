@@ -529,7 +529,7 @@ export function buildPond(
   scene.add(drawDistance.add(placeInNumbers({ geometry: reeds, material }, matrices, { colors, name: 'reeds' }), 'roughDistance'));
 }
 
-/** Oaks round the pond with hazel under them: the farm's models, trunks you cannot ride through. */
+/** Oaks round the pond with hazel under them: the farm's own oaks, trunks you cannot ride through. */
 function buildMeadowTrees({ models, layout, heights, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
   const west = layout.hill.paddocks.west;
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];

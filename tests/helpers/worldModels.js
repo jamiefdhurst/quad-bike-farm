@@ -33,7 +33,7 @@ export function headlessContext() {
     random: seeded(1234),
     fixedBox: () => {},
     anchors: [],
-    scatter: new Scatter(), // the oaks and bushes the builders hand it are never scattered here: they are the farm's models, not the builders'
+    scatter: new Scatter(), // the oaks and bushes the builders hand it are never scattered here: they are the farm's own, `farmOaks` here, not the builders'
     gateParams: {},
     drawDistance: stub,
     physics: stub,

@@ -1,5 +1,5 @@
 // The things in the wood through the north gate (world/woods.ts): oaks, ash, birch and a dead oak with hazel and holly between the trunks
-// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the oaks, the nature
+// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own oaks (fieldOaks.ts), the nature
 // kit's for the rest (#848); the logs are procedural.
 
 import * as THREE from 'three';
@@ -138,7 +138,7 @@ function buildMix(c: BuildContext, mix: WoodsMixDeal, spots: Array<{ x: number, 
   scene.add(group);
 }
 
-/** The kinds the mix draws from the nature kit: its trees but the oaks (the farm's own models), and the hazel and holly at the bush spots. */
+/** The kinds the mix draws from the nature kit: its trees but the oaks (fieldOaks.ts), and the hazel and holly at the bush spots. */
 type LookKind = Exclude<MixKind, 'oak'> | 'hazel' | 'holly';
 
 /** How far apart along the wood's hedges the edge scrub stands, how far in from the hedge's line it stands, and how far it keeps from a gate. */
