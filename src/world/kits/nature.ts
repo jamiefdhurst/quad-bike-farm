@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../outbuildingProps.ts';
-import { streamFor } from '../propStreams.ts';
+import { lumpyNoise, paintPixels } from '../canvasPage.ts';
+import { seeded, streamFor } from '../propStreams.ts';
 import { stoneTexture } from './stone.ts';
 import { simplifyGeometry, sliceTriangles } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
@@ -2077,70 +2078,245 @@ export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
   return (weedPage ??= fadesEdgeOn(moorPlantMaterial()));
 }
 
-/** A cowpat's section, [radius, height] from its rim, which goes on down into the ground, up over the folds it fell in to its dipped middle. */
-const COWPAT_FOLDS = [[0.235, -0.028], [0.24, 0.006], [0.222, 0.026], [0.19, 0.03], [0.172, 0.024], [0.15, 0.037], [0.12, 0.04], [0.102, 0.033], [0.08, 0.044], [0.04, 0.043], [0.001, 0.036]];
+/** How old a cowpat is (#1686): just dropped, skinned over, or weeks old with the grass grown up round it. Each has a shape of its own. */
+export type PatAge = 'fresh' | 'crusted' | 'old';
+export const PAT_AGES: readonly PatAge[] = ['fresh', 'crusted', 'old'];
+const PAT_PAGE_WIDTH = 1024;
+/** Where each age is painted across the cowpats' page, as seen from above: a page of their own, as the plants' two are full. The last third is clear for what comes next. */
+export const PAT_PAGE: Record<PatAge, readonly [number, number]> = { fresh: [0, 192 / PAT_PAGE_WIDTH], crusted: [192 / PAT_PAGE_WIDTH, 448 / PAT_PAGE_WIDTH], old: [448 / PAT_PAGE_WIDTH, 704 / PAT_PAGE_WIDTH] };
+/** How much of the ground a pat's picture takes in, m a side, and the white patch in the first one's corner, clear of it, that its blades of grass are coloured on. */
+const PAT_SPAN = 0.56;
+const PAT_WHITE = [10 / PAT_PAGE_WIDTH, 1 - 10 / 256] as const;
 
-/** A round flat pat in rings where it folded as it fell (#1490), dark and wet between them and at its rim, crusted lighter on top. */
-function foldedPat(random: Random): THREE.BufferGeometry {
-  const age = random(); // from fresh, dark and wet, to dry and grey
-  const flat = 0.6 + random() * 0.5;
-  const phase = [random() * TAU, random() * TAU, random() * TAU];
-  const geo = new THREE.LatheGeometry(COWPAT_FOLDS.map(([r, y]) => new THREE.Vector2(r, y)), 36);
-  const pos = geo.getAttribute('position');
-  const colors = new Float32Array(pos.count * 3);
-  const dark = new THREE.Color('#453524');
-  const crust = new THREE.Color('#75624a');
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
-    const a = Math.atan2(z, x);
-    const r = Math.hypot(x, z);
-    const k = 1 + 0.08 * Math.sin(a * 2 + phase[0]) + 0.03 * Math.sin(a * 5 + phase[1]) + 0.015 * Math.sin(a * 9 + phase[2] + r * 30); // by angle alone, so the seam stays shut
-    pos.setXYZ(i, x * k, y > 0 ? y * flat + 0.005 * Math.sin(a * 3 + phase[1]) * Math.min(1, y / 0.02) : y, z * k);
-    const up = Math.max(0, Math.min(1, (y - 0.02) / 0.02));
-    c.copy(dark).lerp(crust, up * (0.35 + age * 0.55 + 0.1 * Math.sin(a * 3 + phase[2]))).multiplyScalar(0.7 + age * 0.45).toArray(colors, i * 3);
+/** One fall of dung: where it landed, how far it spread, how high it stands at its middle, how many folds it lies in and the turn they start from, which is the way they are crowded to. */
+interface Plop { x: number; z: number; r: number; top: number; folds: number; turn: number }
+/** Each age: its plops, the later on top of the earlier; how deep its folds stand (m); how ragged its rim; and its grass: blades round it, blades up through it and how long (m). */
+const PATS: Record<PatAge, { plops: Plop[]; fold: number; ragged: number; round: number; through: number; blade: number }> = {
+  fresh: {
+    plops: [
+      { x: 0, z: 0, r: 0.145, top: 0.024, folds: 3.2, turn: 0.4 }, { x: 0.07, z: 0.045, r: 0.105, top: 0.03, folds: 2.4, turn: 3.9 }, { x: -0.065, z: 0.03, r: 0.098, top: 0.034, folds: 2.6, turn: 5.6 },
+      { x: 0.02, z: -0.045, r: 0.1, top: 0.042, folds: 2.8, turn: 1.5 }, { x: 0.005, z: 0.02, r: 0.06, top: 0.05, folds: 1.7, turn: 4.4 },
+    ],
+    fold: 0.008, ragged: 0.8, round: 95, through: 0, blade: 0.055,
+  },
+  crusted: {
+    plops: [
+      { x: -0.02, z: 0, r: 0.145, top: 0.02, folds: 3.1, turn: 1.9 }, { x: 0.095, z: -0.045, r: 0.095, top: 0.024, folds: 2.2, turn: 0.3 }, { x: -0.075, z: 0.05, r: 0.1, top: 0.029, folds: 2.5, turn: 4.1 },
+      { x: 0.015, z: -0.02, r: 0.085, top: 0.035, folds: 2.1, turn: 5.3 }, { x: 0.05, z: 0.06, r: 0.075, top: 0.026, folds: 1.9, turn: 2.7 },
+    ],
+    fold: 0.007, ragged: 1.3, round: 105, through: 4, blade: 0.085,
+  },
+  old: {
+    plops: [{ x: 0.01, z: 0, r: 0.185, top: 0.02, folds: 3.6, turn: 0.9 }, { x: -0.03, z: -0.035, r: 0.1, top: 0.026, folds: 2.2, turn: 2.2 }],
+    fold: 0.004, ragged: 1.9, round: 110, through: 12, blade: 0.16,
+  },
+};
+
+/** How far plop `p`'s rim is from its middle along `a`: wandering in and out, the more the more `ragged`. */
+const plopRim = (p: Plop, a: number, ragged: number): number =>
+  p.r * (1 + 0.1 * Math.sin(a * 2 + p.turn) + 0.055 * Math.sin(a * 3 + p.turn * 2.3) + ragged * (0.022 * Math.sin(a * 7 + p.turn * 5) + 0.018 * Math.sin(a * 13 + p.turn * 3)));
+
+/**
+ * A cowpat of `age` at (x, z) m from its middle: `h` how high it stands there (0 off it), `groove` 0 to 1 how far down between two folds it is, and `rim` 0 at
+ * its edge to 1 well in. Each plop's folds run round it in a coil crowded to one side, rounded on top with a narrow groove between, and a later one lies over those before it. The model and its
+ * picture are both worked out from this, so a fold is painted where it stands.
+ */
+export function patHeight(age: PatAge, x: number, z: number): { h: number; groove: number; rim: number } {
+  const { plops, fold, ragged } = PATS[age];
+  const out = { h: 0, groove: 0, rim: 0 };
+  for (const p of plops) {
+    const a = Math.atan2(z - p.z, x - p.x);
+    const q = Math.hypot(x - p.x, z - p.z) / plopRim(p, a, ragged);
+    if (q >= 1) continue;
+    const coil = q * p.folds * (1 + 0.38 * Math.cos(a - p.turn)) + a / TAU + 0.16 * Math.sin(a * 3 + p.turn) + 0.07 * Math.sin(a * 5 - p.turn);
+    const across = Math.abs(2 * (coil - Math.floor(coil)) - 1); // 0 down the middle of a fold, 1 in the groove between two
+    const h = Math.max(0.0005, p.top * (1 - q ** 3.4) ** 0.65 + fold * (Math.sqrt(1 - across * across) - 0.7) * (1 - q ** 4));
+    out.rim = Math.max(out.rim, Math.min(1, (1 - q) * 5));
+    const crease = out.h ? Math.max(0, 1 - Math.abs(h - out.h) / 0.0035) * 0.8 : 0; // where one lies over another
+    out.groove = Math.max(h > out.h ? across ** 5 : out.groove, crease);
+    out.h = Math.max(out.h, h);
   }
-  geo.computeVertexNormals();
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE_UV[0], WHITE_UV[1]);
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return geo.toNonIndexed();
+  return out;
 }
 
-/** A cowpat: a flattened lumpy disc, dark and wet at its rim and crusted lighter on top with a dip in the middle (Brook Meadow's), or `folded`, round and in rings (the neighbour's fields'). */
-export function cowpatModel(random: Random, { folded = false }: { folded?: boolean } = {}): THREE.BufferGeometry {
-  if (folded) return foldedPat(random);
-  const geo = new THREE.CylinderGeometry(0.2, 0.24, 0.045, 12, 2);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const dark = new THREE.Color('#3b2b1a');
-  const crust = new THREE.Color('#6d5a3c');
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const a = Math.atan2(z, x);
-    const k = 1 + 0.18 * Math.sin(a * 3 + random()) + 0.08 * Math.sin(a * 5);
-    pos.setX(i, x * k);
-    pos.setZ(i, z * k);
-    const top = pos.getY(i) > 0;
-    if (top) pos.setY(i, pos.getY(i) - 0.012 * (1 - r / 0.2) + (random() - 0.5) * 0.008);
-    c.copy(dark).lerp(crust, top ? 0.55 + random() * 0.35 : 0.1);
-    c.toArray(colors, i * 3);
+/** How far from a pat's middle its rim is along `a`, over all its plops. */
+function patRim(age: PatAge, a: number): number {
+  let r = PAT_SPAN / 2;
+  while (r > 0.02 && patHeight(age, r * Math.cos(a), r * Math.sin(a)).h <= 0) r -= 0.002;
+  return r;
+}
+
+/** Each age's colours, 0 to 255: down in a groove, on top of a fold, at the rim, and the chopped stalks in it. */
+const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tint; stalks: number }> = {
+  fresh: { groove: [24, 21, 11], top: [88, 76, 42], rim: [42, 37, 19], stalk: [116, 106, 54], stalks: 50 },
+  crusted: { groove: [38, 29, 19], top: [122, 101, 72], rim: [56, 43, 28], stalk: [156, 134, 96], stalks: 130 },
+  old: { groove: [70, 57, 40], top: [168, 153, 118], rim: [72, 59, 40], stalk: [206, 190, 158], stalks: 620 },
+};
+
+/** Paints the cowpats' page (#1686): each age from above, its folds darker in their grooves, blotched, the old one cracked, with the chopped stalks that show as it dries. */
+function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const random = seeded(1686);
+  const noise = lumpyNoise(random, 24);
+  const fine = lumpyNoise(random, 90);
+  const cracks = Array.from({ length: 26 }, () => [(random() - 0.5) * 0.44, (random() - 0.5) * 0.44] as const);
+  paintPixels(g, w, h, (data) => {
+    for (const age of PAT_AGES) {
+      const [u0, u1] = [PAT_PAGE[age][0] * w, PAT_PAGE[age][1] * w];
+      const tone = PAT_TONES[age];
+      for (let j = 0; j < h; j++) for (let i = u0; i < u1; i++) {
+        const u = (i + 0.5 - u0) / (u1 - u0);
+        const v = (j + 0.5) / h;
+        const [x, z] = [(u - 0.5) * PAT_SPAN, (v - 0.5) * PAT_SPAN];
+        const at = patHeight(age, x, z);
+        let lit = (1 - at.groove * 0.85) * (0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v));
+        if (age === 'old') { // the crust splits as it dries: where the nearest two of a scatter of points are as far off as each other
+          let [d1, d2] = [9, 9];
+          for (const [cx, cz] of cracks) {
+            const d = Math.hypot(x - cx, z - cz) + 0.011 * noise(u, v) + 0.004 * fine(u, v);
+            if (d < d1) [d1, d2] = [d, d1]; else if (d < d2) d2 = d;
+          }
+          // Only here and there, opening and closing along their length: split all over, it read as crazy paving.
+          const open = 0.0075 * Math.max(0, noise((u * 0.37 + 0.2) % 1, (v * 0.37 + 0.6) % 1) + 0.05);
+          lit *= d2 - d1 < open ? 0.35 : 1;
+        }
+        const k = Math.max(0, Math.min(1, lit));
+        const o = (j * w + i) * 4;
+        for (let c = 0; c < 3; c++) {
+          const body = (tone.groove[c] ?? 0) + ((tone.top[c] ?? 0) - (tone.groove[c] ?? 0)) * k;
+          data[o + c] = (tone.rim[c] ?? 0) * (0.8 + 0.4 * k) * (1 - at.rim) + body * at.rim;
+        }
+        data[o + 3] = 255;
+      }
+    }
+  });
+  for (const age of PAT_AGES) {
+    const [u0, u1] = [PAT_PAGE[age][0] * w, PAT_PAGE[age][1] * w];
+    const tone = PAT_TONES[age];
+    g.lineWidth = 1;
+    for (let i = 0; i < tone.stalks; i++) {
+      const [x, z, turn, len] = [(random() - 0.5) * 0.4, (random() - 0.5) * 0.4, random() * TAU, 2 + random() * 7];
+      const pale = random();
+      if (patHeight(age, x, z).rim < 0.3) continue;
+      const [px, py] = [u0 + (x / PAT_SPAN + 0.5) * (u1 - u0), (z / PAT_SPAN + 0.5) * h];
+      g.strokeStyle = pale < 0.3 ? `rgba(${tone.groove.join()},0.6)` : `rgba(${tone.stalk.join()},${(0.25 + pale * 0.5).toFixed(2)})`;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(px + Math.cos(turn) * len, py + Math.sin(turn) * len);
+      g.stroke();
+    }
   }
-  geo.translate(0, 0.015, 0);
-  const g = geo.toNonIndexed();
-  const n = g.attributes.position.count;
-  const uv = new Float32Array(n * 2).fill(0).map((_, i) => (i % 2 ? WHITE_UV[1] : WHITE_UV[0]));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const col = new Float32Array(n * 3);
-  if (!geo.index) throw new TypeError('A cowpat\'s disc has no index');
-  const src = geo.index.array;
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) col[i * 3 + k] = colors[src[i] * 3 + k];
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 20, 20);
+}
+
+/** How rough each age is, painted over the same page a quarter the size: fresh dung wet and shining, the crust dull. */
+function drawPatSheen(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const random = seeded(1687);
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, w, h);
+  for (const [age, rough] of [['fresh', 128], ['crusted', 215]] as const) {
+    const [u0, u1] = [PAT_PAGE[age][0] * w, PAT_PAGE[age][1] * w];
+    g.fillStyle = `rgb(${rough},${rough},${rough})`;
+    g.fillRect(u0, 0, u1 - u0, h);
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = `rgba(255,255,255,${(random() * 0.3).toFixed(2)})`;
+      g.fillRect(u0 + random() * (u1 - u0 - 3), random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+  }
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 5, 5);
+}
+
+let pats: THREE.MeshStandardMaterial | null = null;
+/** The one material of every cowpat on the farm (#1686), its grass with it. Not a plant's, so the snow covers it as it does a stone. */
+export function patMaterial(): THREE.MeshStandardMaterial {
+  if (!pats) {
+    const page = typeof document !== 'undefined'; // with no page to draw on (a test in Node), the material without its picture, as `plantMaterial`
+    const sheen = page ? canvasTexture(PAT_PAGE_WIDTH / 4, 64, drawPatSheen) : null;
+    if (sheen) sheen.colorSpace = THREE.NoColorSpace;
+    const map = page ? canvasTexture(PAT_PAGE_WIDTH, 256, drawPatPage) : null;
+    pats = litFromAbove(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.03, roughnessMap: sheen, vertexColors: true, side: THREE.DoubleSide })); // its folds stand up by how pale they are painted; lit from above, or a blade's back is near black
+  }
+  return pats;
+}
+
+/** What the cowpats took from a builder's own numbers before #1686, the meadow's lumpy disc and the neighbour's folded one: still taken, so all it deals after them is as it was. */
+export const OLD_PAT_DRAWS = { lumpy: 165, folded: 5 } as const;
+
+/**
+ * A cowpat of `age` (#1686), lying on the ground at its middle: its folds from `patHeight`, its rim let down into the ground, and the grass standing round it, which
+ * grows longer and greener the older it is, leaning out of `random`. Each age is one shape, so a field of them is an age's tiles, turned and sized by where they lie.
+ */
+export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.BufferGeometry {
+  const { plops, round, through, blade } = PATS[age];
+  const [u0, u1] = PAT_PAGE[age];
+  const parts: THREE.BufferGeometry[] = [];
+  const rings = [0.001, 0.14, 0.27, 0.39, 0.5, 0.61, 0.71, 0.8, 0.88, 0.95, 0.995, 1.05];
+  const segs = 48;
+  const rims = Array.from({ length: segs }, (_, i) => patRim(age, (i / segs) * TAU));
+  const skin: Record<'pos' | 'uv' | 'col' | 'index', number[]> = { pos: [], uv: [], col: [], index: [] };
+  rings.forEach((q, j) => {
+    for (let i = 0; i <= segs; i++) {
+      const a = ((i % segs) / segs) * TAU;
+      const r = q * (rims[i % segs] ?? 0);
+      const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+      skin.pos.push(x, q > 1 ? -0.02 : patHeight(age, x, z).h, z);
+      skin.uv.push(u0 + (x / PAT_SPAN + 0.5) * (u1 - u0), 0.5 - z / PAT_SPAN);
+      const shade = q > 0.99 ? 0.6 : q > 0.9 ? 0.82 : 1; // in its own shade where it meets the ground
+      skin.col.push(shade, shade, shade);
+      if (i < segs && j + 1 < rings.length) {
+        const v = j * (segs + 1) + i;
+        skin.index.push(v, v + 1, v + segs + 1, v + 1, v + segs + 2, v + segs + 1);
+      }
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(skin.pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(skin.uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(skin.col, 3));
+  geo.setIndex(skin.index);
+  geo.computeVertexNormals();
+  parts.push(geo.toNonIndexed());
+  // Its grass: blades bowing over, lit as the ground they stand on is.
+  const pos: number[] = [];
+  const col: number[] = [];
+  const tint = new THREE.Color();
+  const grow = (x: number, z: number, y: number, yaw: number, len: number): void => {
+    const [dx, dz] = [Math.cos(yaw), Math.sin(yaw)];
+    const half = 0.0035 + random() * 0.003;
+    const bow = 0.25 + random() * 0.75;
+    const lush = random();
+    const at = (t: number, side: number): [number, number, number] => {
+      const out = len * bow * t * t * 0.8;
+      const wide = side * half * (1 - t * 0.5);
+      return [x + dx * out - dz * wide, y + len * t * (1 - 0.35 * bow * t), z + dz * out + dx * wide];
+    };
+    const tip: [number, number, number] = [x + dx * len * bow * 0.8, y + len * (1 - 0.35 * bow), z + dz * len * bow * 0.8];
+    const [a, b, c, d] = [at(0, -1), at(0, 1), at(0.55, -1), at(0.55, 1)];
+    pos.push(...a, ...b, ...c, ...b, ...d, ...c, ...c, ...d, ...tip);
+    for (const t of [0, 0, 0.55, 0, 0.55, 0.55, 0.55, 0.55, 1]) col.push(...tint.setHSL(0.25 + lush * 0.04, 0.72, (0.1 + 0.12 * t) * (0.8 + lush * 0.4)).toArray());
+  };
+  for (let i = 0; i < round; i++) {
+    const a = random() * TAU;
+    const r = patRim(age, a) + 0.002 + random() ** 1.5 * (age === 'old' ? 0.09 : 0.03); // close up against the rim
+    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+    const len = blade * (0.55 + random() * 0.45);
+    const turn = a + (random() < 0.3 ? Math.PI : 0) + (random() - 0.5) * 1.6; // most lean away, some over it
+    grow(x, z, -0.012, turn, len);
+  }
+  for (let i = 0; i < through; i++) {
+    const a = random() * TAU;
+    const r = (0.2 + random() * 0.6) * (plops[0]?.r ?? 0);
+    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+    grow(x, z, patHeight(age, x, z).h - 0.005, random() * TAU, blade * (0.35 + random() * 0.4));
+  }
+  const grass = new THREE.BufferGeometry();
+  const n = pos.length / 3;
+  grass.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  grass.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [...PAT_WHITE]).flat(), 2));
+  grass.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  grass.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [0, 1, 0]).flat(), 3));
+  return mergeGeometries([...parts, grass]);
 }
 
 /** A smooth value-noise-ish wobble of a direction, 0..1: a few sines of the unit vector, so two vertices at one place always agree. */
@@ -3256,6 +3432,8 @@ export const KIT: Kit = {
   name: 'Nature',
   about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
   helpers: {
+    patHeight: 'how high a cowpat stands at a point and where its folds and rim are, which its model and its picture are both worked out from',
+    patMaterial: 'the one material of every cowpat on the farm, its picture with it; cowpatModel is the piece',
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
     addCard: 'adds one leaf card to a buffer, for a tree of another kit that grows its own way (the willow)',
     cardGeometry: 'the cards of such a buffer as a geometry',
@@ -3317,8 +3495,8 @@ export const KIT: Kit = {
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light, top }',
       kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {
-      name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings', takes: 'random, { folded }', kinds: ['lumpy', 'folded'],
-      sample: (kind) => sampleMesh(cowpatModel(sampleRandom(), { folded: kind === 'folded' }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
+      name: 'cowpatModel', about: 'A cowpat in coiled folds with grass at its rim: fresh and wet, crusted over, or old, pale and cracked with the grass grown up round it', takes: 'random, age', kinds: [...PAT_AGES],
+      sample: (kind) => sampleMesh(cowpatModel(sampleRandom(), PAT_AGES.find((a) => a === kind) ?? 'fresh'), patMaterial()),
     },
     {
       name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot', takes: 'random, detail, shape',

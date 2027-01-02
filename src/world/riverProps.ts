@@ -14,8 +14,8 @@ import { plank } from './kits/timber.ts';
 import { WATER_ORDER } from './kits/water.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces, gravelOpacity, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
+import { riversidePlaces, gravelOpacity, gravelWide, rutOpacity, CRACK_WILLOW_SCALE, GRAVEL_FADE, WILLOW_TRUNK } from './riverPlaces.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, cowpatModel, patMaterial, OLD_PAT_DRAWS, PAT_AGES, weedModel, weedMaterial, PLANT_ROOT, cobbleGeometry, cobbleTint, litFromAbove, rockMaterial, COBBLE_SHAPES } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { buildRiverBanks } from './riverBanks.ts';
@@ -296,23 +296,35 @@ function buildRiversideCover(
     skipDraws(random, OLD_WEED_DRAWS[kind]);
     return weedModel(kind, weeds);
   };
+  const oldPat = (): THREE.BufferGeometry => { // an age's model is made for each of the three below (#1686)
+    skipDraws(random, OLD_PAT_DRAWS.lumpy);
+    return new THREE.BufferGeometry();
+  };
   const kinds: [string, THREE.BufferGeometry, RiversidePlant[], () => THREE.Color, number][] = [
     ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), foot.rushes],
     ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), foot.sedge],
     ['meadowTussocks', tussockModel(random, { root: PLANT_ROOT.tussock }), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), foot.tussocks],
     ['thistles', old('thistle'), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.84 + random() * 0.15), foot.weeds], // the weed kit's (#1422), on its own page
     ['docks', old('dock'), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.79 + random() * 0.2), foot.weeds],
-    ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), foot.dung],
+    ['cowpats', oldPat(), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), foot.dung],
     ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), foot.rushes],
     ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), foot.sedge],
     ['barTufts', tussockModel(bars, { root: PLANT_ROOT.tussock }), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), foot.tussocks], // on the gravel bars (#1678)
   ];
-  const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
-  const made: Record<string, THREE.Material> = { cowpats: solid, thistles: weedMaterial('thistle'), docks: weedMaterial('dock') };
+  const made: Record<string, THREE.Material> = { thistles: weedMaterial('thistle'), docks: weedMaterial('dock') };
   for (const [name, geo, spots, colour, reach] of kinds) {
     if (!spots.length) continue;
     const matrices = spots.map((p) => seatOnSlope(ground, { x: p.x, z: p.z, yaw: p.yaw, s: p.s, tall: p.s * (0.85 + ((p.x * 7.3) % 0.3)), reach, sink: name === 'cowpats' ? 0.005 : 0 }));
-    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: made[name] ?? material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    const colors = spots.map(colour);
+    if (name === 'cowpats') {
+      const dung = streamFor('cowpats');
+      for (const age of PAT_AGES) { // in the cowpats' own material: a lump and not a plant, so the snow covers it as it does a stone
+        const mine = places.dung.flatMap((p, i) => (p.age === age ? [i] : []));
+        scene.add(drawDistance.add(placeInNumbers({ geometry: cowpatModel(dung, age), material: patMaterial() }, mine.flatMap((i) => matrices[i] ?? []), { colors: mine.flatMap((i) => colors[i] ?? []), name, tileSize: MODEL_TILE }), 'roughDistance'));
+      }
+      continue;
+    }
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: made[name] ?? material }, matrices, { colors, name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   // The river's cobbles (#1679): the crossing's loose stones half sunk in the bed and the landings, the gravel bars' (#1678) and the silt at the posts' feet, in
   // three shapes, a draw call each whatever there is of them. The crossing's draw two numbers each, as they did when they were plain lumps.
@@ -324,6 +336,7 @@ function buildRiversideCover(
   ];
   const stone = rockMaterial(streamFor('riverStoneTexture'), 'pit', true);
   const shapes = streamFor('riverCobbles');
+  const ford = places.fordStones.map((p) => ({ matrix: matrixAt(p.x, ground(p.x, p.z) - p.s * 0.16, p.z, p.yaw, p.s, p.s, p.s), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })); // the brook's ford's (#1723), laid as the bars' are
   COBBLE_SHAPES.forEach((shape, i) => {
     const geometry = cobbleGeometry(shapes, shape);
     for (const [name, all] of [['crossingStones', cobbles], ['fordStones', ford]] as const) {
@@ -339,7 +352,6 @@ function buildRiversideCover(
   // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {
     const { points, gaps } = places.fence;
-  const ford = places.fordStones.map((p) => ({ matrix: matrixAt(p.x, ground(p.x, p.z) - p.s * 0.16, p.z, p.yaw, p.s, p.s, p.s), colour: cobbleTint((p.yaw * 5.3) % 1, (p.yaw * 11.7) % 1, p.water) })); // the brook's ford's (#1723), laid as the bars' are
     const stretches = BROOK_FENCE_CUTS.map(() => new Parts());
     const parts = (x: number): Parts => stretches[BROOK_FENCE_CUTS.findIndex((to) => x < to)] ?? stretches[0] ?? new Parts();
     const count = wireFenceRun({ kind: 'stock', parts, mats: stockFenceMaterials(), points, gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random: streamFor('brookFence') });
@@ -436,6 +448,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const pebbles = new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const gravel = gravelStrip(brook, { x: river.cross.x, wide: river.cross.half + (shaped ? GRAVEL_FADE / 2 : -0.3), landing: brook.banks ? brook.banks.landing : 0 }, heights, pebbles);
   group.add(gravel);
+  const tyres = rutMaterial();
   const places = shaped ? riversidePlaces(layout, heights.brook, { roads: c.roads }) : null;
   if (places) group.add(rutMesh(places.ruts, heights, tyres));
   // The brook's ford (#1723), 400 m east: its gravel and ruts as the crossing's, in meshes of their own so each is left out when it is far off.
@@ -456,7 +469,6 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     : { mid: { height: 1.6, blades: 8, seeds: 0, dead: 0 } };
   const reedSets: Record<string, { matrices: THREE.Matrix4[], colors: THREE.Color[] }> = Object.fromEntries(Object.keys(kinds).map((k) => [k, { matrices: [], colors: [] }]));
   const reedRandom = places ? streamFor('riverReeds') : random;
-  const tyres = rutMaterial();
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   const reedTint = () => (places ? tint(0.2 + reedRandom() * 0.05, 0.1 + reedRandom() * 0.15, 0.78 + reedRandom() * 0.17) : tint(0.2 + reedRandom() * 0.04, 0.2 + reedRandom() * 0.15, 0.5 + reedRandom() * 0.2));
   const ground = drawnGround((x, z) => heights.heightAt(x, z));
