@@ -1736,7 +1736,7 @@ function drawBrackenPage(g: CanvasRenderingContext2D, w: number, h: number): voi
     for (let d = 0; d <= W * 0.62; d += 9) g.lineTo(edge(d), d);
     for (let d = W * 0.62; d >= 0; d -= 9) g.lineTo(d, edge(d + 300));
     g.fill();
-    for (let i = 0; i < 150; i++) paintDeadFrond(g, rnd, W * 0.8 * rnd(), W * 0.8 * rnd(), rnd() * TAU, 70 + rnd() * 90, 0.44 + 0.55 * (i / 150) * (0.4 + rnd() * 0.6)); // from the shade up
+    for (let i = 0; i < 150; i++) paintDeadFrond(g, rnd, W * 0.66 * rnd(), W * 0.66 * rnd(), rnd() * TAU, 60 + rnd() * 80, 0.44 + 0.55 * (i / 150) * (0.4 + rnd() * 0.6)); // from the shade up
     for (let i = 0; i < 12; i++) paintStalk(g, rnd() * W * 0.7, rnd() * W * 0.7, rnd() * Math.PI, 90 + rnd() * 170, (rnd() - 0.5) * 90, 3 + rnd() * 3, 0.55 + rnd() * 0.4, 0.95);
   });
 }
