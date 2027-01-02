@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../outbuildingProps.ts';
 import { lumpyNoise, paintPixels } from '../canvasPage.ts';
-import { seeded, streamFor } from '../propStreams.ts';
+import { seeded, skipDraws, streamFor } from '../propStreams.ts';
 import { stoneTexture } from './stone.ts';
 import { simplifyGeometry, sliceTriangles } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
@@ -2391,14 +2391,14 @@ const PAT_WHITE = [10 / PAT_PAGE_WIDTH, 1 - 10 / 256] as const;
 
 /** One fall of dung: where it landed, how far it spread, how high it stands at its middle, how many folds it lies in and the turn they start from, which is the way they are crowded to. */
 interface Plop { x: number; z: number; r: number; top: number; folds: number; turn: number }
-/** Each age: its plops, the later on top of the earlier; how deep its folds stand (m); how ragged its rim; and its grass: blades round it, blades up through it and how long (m). */
-const PATS: Record<PatAge, { plops: Plop[]; fold: number; ragged: number; round: number; through: number; blade: number }> = {
+/** Each age: its plops, the later on top of the earlier; how each lies, full to its edge or `slump`ed out to nothing; how deep its folds stand (m); how ragged its rim; and its grass: blades round it, blades up through it and how long (m). */
+const PATS: Record<PatAge, { plops: Plop[]; slump?: boolean; fold: number; ragged: number; round: number; through: number; blade: number }> = {
   fresh: {
     plops: [
-      { x: 0, z: 0, r: 0.145, top: 0.024, folds: 3.2, turn: 0.4 }, { x: 0.07, z: 0.045, r: 0.105, top: 0.03, folds: 2.4, turn: 3.9 }, { x: -0.065, z: 0.03, r: 0.098, top: 0.034, folds: 2.6, turn: 5.6 },
-      { x: 0.02, z: -0.045, r: 0.1, top: 0.042, folds: 2.8, turn: 1.5 }, { x: 0.005, z: 0.02, r: 0.06, top: 0.05, folds: 1.7, turn: 4.4 },
+      { x: 0, z: 0, r: 0.175, top: 0.015, folds: 2.1, turn: 0.4 }, { x: 0.08, z: 0.05, r: 0.118, top: 0.022, folds: 2.1, turn: 3.9 }, { x: -0.075, z: 0.035, r: 0.11, top: 0.026, folds: 2.2, turn: 5.6 },
+      { x: 0.02, z: -0.05, r: 0.112, top: 0.034, folds: 2.5, turn: 1.5 }, { x: 0.005, z: 0.02, r: 0.07, top: 0.043, folds: 1.7, turn: 4.4 },
     ],
-    fold: 0.008, ragged: 0.8, round: 95, through: 0, blade: 0.055,
+    slump: true, fold: 0.007, ragged: 1.5, round: 150, through: 6, blade: 0.066,
   },
   crusted: {
     plops: [
@@ -2408,8 +2408,8 @@ const PATS: Record<PatAge, { plops: Plop[]; fold: number; ragged: number; round:
     fold: 0.007, ragged: 1.3, round: 105, through: 4, blade: 0.085,
   },
   old: {
-    plops: [{ x: 0.01, z: 0, r: 0.185, top: 0.02, folds: 3.6, turn: 0.9 }, { x: -0.03, z: -0.035, r: 0.1, top: 0.026, folds: 2.2, turn: 2.2 }],
-    fold: 0.004, ragged: 1.9, round: 110, through: 12, blade: 0.16,
+    plops: [{ x: 0, z: 0, r: 0.185, top: 0.018, folds: 0, turn: 0.9 }], // dried to one crust, its folds gone: see `patCrust`
+    fold: 0, ragged: 2.4, round: 110, through: 16, blade: 0.16,
   },
 };
 
@@ -2417,13 +2417,58 @@ const PATS: Record<PatAge, { plops: Plop[]; fold: number; ragged: number; round:
 const plopRim = (p: Plop, a: number, ragged: number): number =>
   p.r * (1 + 0.1 * Math.sin(a * 2 + p.turn) + 0.055 * Math.sin(a * 3 + p.turn * 2.3) + ragged * (0.022 * Math.sin(a * 7 + p.turn * 5) + 0.018 * Math.sin(a * 13 + p.turn * 3)));
 
+/** The old crust's lumps and its pits, and the cracks it split along as it dried: a few that wander across it, each a line of points a step apart and how wide it gapes (m). */
+const CRUST_LUMPS = lumpyNoise(seeded(1688), 11);
+const CRUST_PITS = lumpyNoise(seeded(1689), 34);
+const CRUST_CRACKS: ReadonlyArray<{ wide: number; line: ReadonlyArray<readonly [number, number]> }> = ([
+  [-0.15, 0.035, -0.35, 19, 0.0042], [0.055, -0.15, 1.9, 13, 0.0034], [0.05, -0.03, 1.7, 10, 0.0034], [-0.07, -0.02, -1.9, 8, 0.0026],
+] as const).map(([x0, z0, turn, steps, wide], n) => {
+  const random = seeded(1690 + n);
+  let [x, z, way] = [x0, z0, turn];
+  const line: Array<[number, number]> = [[x, z]];
+  for (let i = 0; i < steps; i++) {
+    way += (random() - 0.5) * 1.5 + (turn - way) * 0.25; // turning about, but on across
+    line.push([(x += Math.cos(way) * 0.014), (z += Math.sin(way) * 0.014)]);
+  }
+  return { wide, line };
+});
+
+/** How far into a crack of the old crust (x, z) is, 0 to 1: each narrows to nothing at its ends and gapes here and there on the way. */
+function crustCrack(x: number, z: number): number {
+  let most = 0;
+  for (const { wide, line } of CRUST_CRACKS) {
+    for (let i = 1; i < line.length; i++) {
+      const [[ax, az], [bx, bz]] = [line[i - 1] ?? [9, 9], line[i] ?? [9, 9]];
+      if (Math.abs(x - ax) > 0.03 || Math.abs(z - az) > 0.03) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / 0.000196));
+      const along = (i - 1 + t) / (line.length - 1);
+      const gape = wide * Math.sin(Math.PI * Math.min(1, along * 0.94 + 0.03)) ** 0.6 * (0.7 + 0.3 * Math.sin(along * 17 + wide * 9000));
+      most = Math.max(most, 1 - Math.max(0, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) / gape - 0.45) / 0.55);
+    }
+  }
+  return Math.max(0, most);
+}
+
+/** The old one's crust at (x, z), as `patHeight` gives it: dried flat, lumpy and pitted, a few cracks across it and its outline crumbled. It has no folds, so nothing in it runs in rings. */
+function patCrust(x: number, z: number): { h: number; groove: number; rim: number } {
+  const { plops: [p], ragged } = PATS.old;
+  if (!p) return { h: 0, groove: 0, rim: 0 };
+  const [u, v] = [x / PAT_SPAN + 0.5, z / PAT_SPAN + 0.5];
+  const q = u < 0 || u >= 1 || v < 0 || v >= 1 ? 1 : Math.hypot(x - p.x, z - p.z) / (plopRim(p, Math.atan2(z - p.z, x - p.x), ragged) * (1 + 0.1 * CRUST_LUMPS(u, v)));
+  if (q >= 1) return { h: 0, groove: 0, rim: 0 };
+  const [lump, pit, crack] = [CRUST_LUMPS(u, v), Math.max(0, -CRUST_PITS(u, v) - 0.35) / 0.65, crustCrack(x, z)];
+  const h = p.top * Math.sqrt(1 - q ** 5) + (0.006 * lump + 0.002 * CRUST_PITS(u, v)) * (1 - q ** 4) - 0.007 * crack - 0.003 * pit;
+  return { h: Math.max(0.0008, h), groove: Math.max(crack, pit * 0.7), rim: Math.min(1, (1 - q) * 5) };
+}
+
 /**
  * A cowpat of `age` at (x, z) m from its middle: `h` how high it stands there (0 off it), `groove` 0 to 1 how far down between two folds it is, and `rim` 0 at
- * its edge to 1 well in. Each plop's folds run round it in a coil crowded to one side, rounded on top with a narrow groove between, and a later one lies over those before it. The model and its
- * picture are both worked out from this, so a fold is painted where it stands.
+ * its edge to 1 well in. Each plop's folds run round it in a coil crowded to one side, rounded on top with a narrow groove between, and a later one lies over those before it. An old one
+ * is a crust with none (`patCrust`). The model and its picture are both worked out from this, so a fold is painted where it stands.
  */
 export function patHeight(age: PatAge, x: number, z: number): { h: number; groove: number; rim: number } {
-  const { plops, fold, ragged } = PATS[age];
+  if (age === 'old') return patCrust(x, z);
+  const { plops, fold, ragged, slump } = PATS[age];
   const out = { h: 0, groove: 0, rim: 0 };
   for (const p of plops) {
     const a = Math.atan2(z - p.z, x - p.x);
@@ -2431,7 +2476,7 @@ export function patHeight(age: PatAge, x: number, z: number): { h: number; groov
     if (q >= 1) continue;
     const coil = q * p.folds * (1 + 0.38 * Math.cos(a - p.turn)) + a / TAU + 0.16 * Math.sin(a * 3 + p.turn) + 0.07 * Math.sin(a * 5 - p.turn);
     const across = Math.abs(2 * (coil - Math.floor(coil)) - 1); // 0 down the middle of a fold, 1 in the groove between two
-    const h = Math.max(0.0005, p.top * (1 - q ** 3.4) ** 0.65 + fold * (Math.sqrt(1 - across * across) - 0.7) * (1 - q ** 4));
+    const h = Math.max(0.0005, p.top * (slump ? (1 - q * q) ** 1.3 : (1 - q ** 3.4) ** 0.65) + fold * (Math.sqrt(1 - across * across) - 0.7) * (1 - q ** 4));
     out.rim = Math.max(out.rim, Math.min(1, (1 - q) * 5));
     const crease = out.h ? Math.max(0, 1 - Math.abs(h - out.h) / 0.0035) * 0.8 : 0; // where one lies over another
     out.groove = Math.max(h > out.h ? across ** 5 : out.groove, crease);
@@ -2449,17 +2494,23 @@ function patRim(age: PatAge, a: number): number {
 
 /** Each age's colours, 0 to 255: down in a groove, on top of a fold, at the rim, and the chopped stalks in it. */
 const PAT_TONES: Record<PatAge, { groove: Tint; top: Tint; rim: Tint; stalk: Tint; stalks: number }> = {
-  fresh: { groove: [24, 21, 11], top: [88, 76, 42], rim: [42, 37, 19], stalk: [116, 106, 54], stalks: 50 },
+  fresh: { groove: [27, 24, 12], top: [86, 76, 41], rim: [70, 66, 32], stalk: [122, 116, 58], stalks: 150 },
   crusted: { groove: [38, 29, 19], top: [122, 101, 72], rim: [56, 43, 28], stalk: [156, 134, 96], stalks: 130 },
-  old: { groove: [70, 57, 40], top: [168, 153, 118], rim: [72, 59, 40], stalk: [206, 190, 158], stalks: 620 },
+  old: { groove: [44, 34, 23], top: [172, 158, 126], rim: [84, 70, 48], stalk: [208, 194, 162], stalks: 700 },
 };
 
-/** Paints the cowpats' page (#1686): each age from above, its folds darker in their grooves, blotched, the old one cracked, with the chopped stalks that show as it dries. */
+/**
+ * How much of a pat there is at its rim, 0 or 1, where its page is cut out (#1686): the fresh one's thin edge is torn into the grass and the old one's crumbled. A whole
+ * edge, as the crusted one still has under its skin, drew as a hard dark line round a shape laid on the ground.
+ */
+const patTorn = (age: PatAge, rim: number, rough: number): boolean => age !== 'crusted' && rim < (age === 'fresh' ? 0.3 : 0.24) + 0.34 * rough;
+
+/** Paints the cowpats' page (#1686): each age from above, its folds darker in their grooves, blotched, with the chopped stalks that show as it dries, cut out along its rim (`patTorn`). */
 function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
   const random = seeded(1686);
   const noise = lumpyNoise(random, 24);
   const fine = lumpyNoise(random, 90);
-  const cracks = Array.from({ length: 26 }, () => [(random() - 0.5) * 0.44, (random() - 0.5) * 0.44] as const);
+  skipDraws(random, 52); // what the old one's cracks took before they were `CRUST_CRACKS`, so the crusted one's stalks are as they were
   paintPixels(g, w, h, (data) => {
     for (const age of PAT_AGES) {
       const [u0, u1] = [PAT_PAGE[age][0] * w, PAT_PAGE[age][1] * w];
@@ -2469,24 +2520,14 @@ function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
         const v = (j + 0.5) / h;
         const [x, z] = [(u - 0.5) * PAT_SPAN, (v - 0.5) * PAT_SPAN];
         const at = patHeight(age, x, z);
-        let lit = (1 - at.groove * 0.85) * (0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v));
-        if (age === 'old') { // the crust splits as it dries: where the nearest two of a scatter of points are as far off as each other
-          let [d1, d2] = [9, 9];
-          for (const [cx, cz] of cracks) {
-            const d = Math.hypot(x - cx, z - cz) + 0.011 * noise(u, v) + 0.004 * fine(u, v);
-            if (d < d1) [d1, d2] = [d, d1]; else if (d < d2) d2 = d;
-          }
-          // Only here and there, opening and closing along their length: split all over, it read as crazy paving.
-          const open = 0.0075 * Math.max(0, noise((u * 0.37 + 0.2) % 1, (v * 0.37 + 0.6) % 1) + 0.05);
-          lit *= d2 - d1 < open ? 0.35 : 1;
-        }
+        const lit = (1 - at.groove * 0.85) * (0.78 + 0.34 * noise(u, v) + 0.3 * fine(u, v));
         const k = Math.max(0, Math.min(1, lit));
         const o = (j * w + i) * 4;
         for (let c = 0; c < 3; c++) {
           const body = (tone.groove[c] ?? 0) + ((tone.top[c] ?? 0) - (tone.groove[c] ?? 0)) * k;
           data[o + c] = (tone.rim[c] ?? 0) * (0.8 + 0.4 * k) * (1 - at.rim) + body * at.rim;
         }
-        data[o + 3] = 255;
+        data[o + 3] = at.rim > 0 && patTorn(age, at.rim, fine(u, v) + 0.5 * noise(u, v)) ? 0 : 255;
       }
     }
   });
@@ -2510,33 +2551,59 @@ function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillRect(0, 0, 20, 20);
 }
 
-/** How rough each age is, painted over the same page a quarter the size: fresh dung wet and shining, the crust dull. */
+/** How rough each age is, painted over the same page half the size: fresh dung wet and shining, the crust dull. */
 function drawPatSheen(g: CanvasRenderingContext2D, w: number, h: number): void {
   const random = seeded(1687);
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, w, h);
-  for (const [age, rough] of [['fresh', 128], ['crusted', 215]] as const) {
+  paintPixels(g, w, h, (data) => { // the fresh one shines along the tops of its folds, in broken patches, and is dull where it has torn: one even gloss showed as a grey smudge
+    const [patch, fine] = [lumpyNoise(seeded(1691), 13), lumpyNoise(seeded(1692), 46)];
+    data.fill(255);
+    const wide = PAT_PAGE.fresh[1] * w;
+    for (let j = 0; j < h; j++) for (let i = 0; i < wide; i++) {
+      const [u, v] = [(i + 0.5) / wide, (j + 0.5) / h];
+      const at = patHeight('fresh', (u - 0.5) * PAT_SPAN, (v - 0.5) * PAT_SPAN);
+      const wet = Math.max(0, Math.min(1, 1.1 + 2.2 * patch(u, v) + 1.6 * fine(u, v) - at.groove * 1.4)) * at.rim;
+      data.fill(Math.round(205 - 165 * wet), (j * w + i) * 4, (j * w + i) * 4 + 3);
+    }
+  });
+  for (const [age, rough] of [['crusted', 215]] as const) {
     const [u0, u1] = [PAT_PAGE[age][0] * w, PAT_PAGE[age][1] * w];
     g.fillStyle = `rgb(${rough},${rough},${rough})`;
     g.fillRect(u0, 0, u1 - u0, h);
     for (let i = 0; i < 60; i++) {
       g.fillStyle = `rgba(255,255,255,${(random() * 0.3).toFixed(2)})`;
-      g.fillRect(u0 + random() * (u1 - u0 - 3), random() * h, 1 + random() * 2, 1 + random() * 2);
+      g.fillRect(u0 + random() * (u1 - u0 - 6), random() * h, 2 + random() * 4, 2 + random() * 4);
     }
   }
   g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, 5, 5);
+  g.fillRect(0, 0, 10, 10);
 }
 
+/** How much of the snow on a cowpat its blades of grass take. */
+const PAT_GRASS_SNOW = '0.3';
 let pats: THREE.MeshStandardMaterial | null = null;
-/** The one material of every cowpat on the farm (#1686), its grass with it. Not a plant's, so the snow covers it as it does a stone. */
+/**
+ * The one material of every cowpat on the farm (#1686), its grass with it. Not a plant's, so the snow covers it as it does a stone, but for the grass: its blades
+ * are lit as the ground is, so the snow took each for a roof and whitened it end to end, where it now dusts them and leaves their green.
+ */
 export function patMaterial(): THREE.MeshStandardMaterial {
   if (!pats) {
     const page = typeof document !== 'undefined'; // with no page to draw on (a test in Node), the material without its picture, as `plantMaterial`
-    const sheen = page ? canvasTexture(PAT_PAGE_WIDTH / 4, 64, drawPatSheen) : null;
+    const sheen = page ? canvasTexture(PAT_PAGE_WIDTH / 2, 128, drawPatSheen) : null;
     if (sheen) sheen.colorSpace = THREE.NoColorSpace;
     const map = page ? canvasTexture(PAT_PAGE_WIDTH, 256, drawPatPage) : null;
-    pats = litFromAbove(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.03, roughnessMap: sheen, vertexColors: true, side: THREE.DoubleSide })); // its folds stand up by how pale they are painted; lit from above, or a blade's back is near black
+    pats = litFromAbove(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.03, roughnessMap: sheen, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide })); // its folds stand up by how pale they are painted; lit from above, or a blade's back is near black
+    const prior = pats.onBeforeCompile;
+    const mat = pats;
+    mat.onBeforeCompile = (shader, renderer): void => {
+      prior.call(mat, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#ifdef USE_MAP
+  if (vMapUv.x < ${(20 / PAT_PAGE_WIDTH).toFixed(4)} && vMapUv.y > ${(1 - 20 / 256).toFixed(4)}) diffuseColor.rgb = mix(diffuse * vColor.rgb, diffuseColor.rgb, ${PAT_GRASS_SNOW});
+#endif
+#include <lights_physical_fragment>`);
+    };
+    mat.customProgramCacheKey = (): string => 'cowpat';
   }
   return pats;
 }
@@ -2563,7 +2630,7 @@ export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.Buffer
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
       skin.pos.push(x, q > 1 ? -0.02 : patHeight(age, x, z).h, z);
       skin.uv.push(u0 + (x / PAT_SPAN + 0.5) * (u1 - u0), 0.5 - z / PAT_SPAN);
-      const shade = q > 0.99 ? 0.6 : q > 0.9 ? 0.82 : 1; // in its own shade where it meets the ground
+      const shade = age === 'fresh' ? 1 : q > 0.99 ? 0.6 : q > 0.9 ? 0.82 : 1; // in its own shade where it meets the ground, which a thin wet edge casts none of
       skin.col.push(shade, shade, shade);
       if (i < segs && j + 1 < rings.length) {
         const v = j * (segs + 1) + i;
@@ -2599,10 +2666,10 @@ export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.Buffer
   };
   for (let i = 0; i < round; i++) {
     const a = random() * TAU;
-    const r = patRim(age, a) + 0.002 + random() ** 1.5 * (age === 'old' ? 0.09 : 0.03); // close up against the rim
+    const r = patRim(age, a) + (age === 'fresh' ? -0.022 : 0.002) + random() ** 1.5 * (age === 'old' ? 0.09 : age === 'fresh' ? 0.05 : 0.03); // close up against the rim, and up through a fresh one's thin edge
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
     const len = blade * (0.55 + random() * 0.45);
-    const turn = a + (random() < 0.3 ? Math.PI : 0) + (random() - 0.5) * 1.6; // most lean away, some over it
+    const turn = a + (random() < (age === 'fresh' ? 0.5 : 0.3) ? Math.PI : 0) + (random() - 0.5) * 1.6; // most lean away, some over it
     grow(x, z, -0.012, turn, len);
   }
   for (let i = 0; i < through; i++) {
@@ -2778,8 +2845,14 @@ export function fieldStoneMaterial(): THREE.MeshStandardMaterial {
 export const COBBLE_SHAPES: ReadonlyArray<readonly [StoneShape, number, number, number]> = [['boulder', 1, 0.6, 0.84], ['slab', 1.05, 0.46, 0.8], ['long', 1.12, 0.52, 0.72]];
 
 /**
+ * How much of the stone's tile a cobble's own radius takes, from its top down its sides: a tile is about as far as you see round one from any side, so nothing on it shows twice.
+ */
+const COBBLE_TILE = 0.34;
+
+/**
  * A river cobble: the kit's rock with its split faces worn away towards an egg and flattened, longer than it is wide and wider than it is deep. Its stone is laid
- * on again at the size a cobble is, as `rockGeometry` lays it for a rock a metre across.
+ * on in one piece, drawn down from the top all round as a cloth is over an egg, and gathered only underneath, where it lies in the bed. Laid from whichever side
+ * each corner faces, as a rock's is, the corners of one triangle took theirs from different sides, whole tiles apart, and it showed as pleats down the flank.
  */
 export function cobbleGeometry(random: Random, [shape, sx, sy, sz]: (typeof COBBLE_SHAPES)[number]): THREE.BufferGeometry {
   const geo = rockGeometry(random, 2, shape);
@@ -2797,9 +2870,16 @@ export function cobbleGeometry(random: Random, [shape, sx, sy, sz]: (typeof COBB
     colour.setXYZ(i, 0.85 + lit * 0.15, 0.85 + lit * 0.15, 0.85 + lit * 0.15); // no soil splashed up its foot: each stone's tone is its own
   }
   geo.computeVertexNormals();
-  layStoneUvs(geo, random() * 20);
+  const at = random() * 20; // so no two shapes show the same patch
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.3, uv.getY(i) * 0.3);
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i) / sx, p.getY(i) / sy, p.getZ(i) / sz).normalize();
+    const down = Math.acos(Math.max(-1, Math.min(1, v.y)));
+    let far = 0; // how far down from the top over the stone, which is flatter than it is round
+    for (let k = 0.5; k < 12; k++) far += Math.hypot(Math.cos((down * k) / 12), sy * Math.sin((down * k) / 12)) * (down / 12);
+    const out = far / Math.max(1e-6, Math.hypot(v.x, v.z));
+    uv.setXY(i, at + v.x * out * sx * COBBLE_TILE, at * 1.7 + v.z * out * sz * COBBLE_TILE);
+  }
   return geo;
 }
 
