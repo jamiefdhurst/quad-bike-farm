@@ -252,7 +252,6 @@ export function buildGridRails(rails: readonly GridRail[], heightAt: (x: number,
       group.add(rail);
     }
   }
-  mergeInto(group);
   return group;
 }
 
@@ -261,15 +260,30 @@ const SPRING = { radius: 0.55, down: 0.12, sides: 22 };
 /** How far out the water reaches at `a` round the spring (radians, east at 0 and south a quarter on): a hollow worn by water, not a circle. */
 const springEdge = (a: number): number => SPRING.radius * (1 + 0.08 * Math.sin(2 * a + 1) + 0.05 * Math.sin(5 * a));
 
+/** The spring's earth under its water, above it, and mossed: as bright as the turf it runs out into. */
+const [wetBed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]];
+/** A mesh of wet earth from its corners, each with its tint and how much of it shows, laid on the ground. */
+function earthMesh(name: string, pos: number[], uv: number[], color: number[], index: number[]): THREE.Mesh {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, wetEarthMaterial());
+  mesh.name = name;
+  mesh.renderOrder = WATER_ORDER.onBed;
+  return mesh;
+}
+
 /**
  * The wet earth the spring's water lies in: its bed, and a low lip all round it that runs out into the slope, so the level water meets earth on the downhill side too,
  * where the ground falls away from under it. Its crest is lowest on the east, where the water seeps over and away to the stream, and moss greens it on the outside.
- * `at` is the pool's middle and `level` its water's height. With a stream it goes on as the wet earth the trickle runs away over (`streamHead.ts`).
+ * `at` is the pool's middle and `level` its water's height.
  */
-function springLip(heightAt: (x: number, z: number) => number, at: readonly [number, number], level: number, stream?: Pick<Hill, 'stream' | 'streamZ' | 'halfAt' | 'waterDepthAt'> | null): THREE.Mesh {
+function springLip(heightAt: (x: number, z: number) => number, at: readonly [number, number], level: number): THREE.Mesh {
   const [cx, cz] = at;
   const [pos, uv, color, index]: [number[], number[], number[], number[]] = [[], [], [], []];
-  const [wetBed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]]; // the moss as bright as the turf it runs out into
   let rings = 0;
   for (let i = 0; i < SPRING.sides; i++) {
     const a = (i / SPRING.sides) * Math.PI * 2;
@@ -302,51 +316,46 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
       index.push(p, q, p + 1, q, q + 1, p + 1);
     }
   }
-  // The runnel: a wet dark bed under the trickle between low banks, mossed on the outside, sunk into the channel's own bed by the time the water fills it.
+  return earthMesh('springLip', pos, uv, color, index);
+}
+
+/**
+ * The runnel the stream rises in (streamHead.ts): a wet dark bed under the trickle from the spring at (`cx`, `cz`), between low banks mossed on the outside, sunk into the
+ * channel's own bed by the time the water fills it.
+ */
+function springRunnel(heightAt: (x: number, z: number) => number, [cx, cz]: readonly [number, number], stream: Pick<Hill, 'streamZ' | 'halfAt' | 'waterDepthAt'>, west: number): THREE.Mesh {
+  const [pos, uv, color, index]: [number[], number[], number[], number[]] = [[], [], [], []];
   const H = STREAM_HEAD;
-  const west = stream?.stream.west?.minX;
-  if (stream && west !== undefined) {
-    const sides = [-1, 1].flatMap((side) => [[side, 1, 0.34], [side, 0.45, 0.2], [side, 0, 0.07], [side, -1, -0.02]]); // from the outside in on each side: which, where between the bank's crest (0) and its foot (1) or down in the bed (-1), and how far past the water
-    const across = [...sides.slice(0, 4), ...sides.slice(4).reverse()];
-    const first = pos.length / 3;
-    let rows = 0;
-    for (let d = 1; d <= H.banksTo; d += 0.25) {
-      const x = west + d;
-      const z = stream.streamZ(x);
-      const bed = heightAt(x, z);
-      const w = headSection(Math.max(d, H.from), { half: stream.halfAt(x) * 0.95, depth: stream.waterDepthAt(x) }, bankAt(heightAt, x, z, stream.halfAt(x)));
-      const shows = THREE.MathUtils.smoothstep(d, 1, 1.5) * (1 - THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo));
-      const sunk = 0.12 * THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo); // under the channel's own bed by the end, or it would cover the water there
-      across.forEach(([side, foot, out], k) => {
-        const r = side * (w.half + out + (foot > 0 ? 0.07 * Math.sin(d * 1.9 + side * 2) * foot : 0));
-        const ground = heightAt(x, z + r);
-        const y = foot < 0 ? bed + 0.035 : foot === 1 ? ground + 0.02 : Math.max(ground + 0.03, bed + w.depth + 0.025 * (1 - foot));
-        pos.push(x, y - sunk, z + r);
-        uv.push((x - cx) / 0.9, (z + r - cz) / 0.9);
-        const tint = foot < 0 ? wetBed : foot === 0 ? mud : mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, foot === 1 ? 0.9 : 0.55));
-        const worn = 0.92 + 0.08 * Math.sin(d * 5.1 + k * 2);
-        color.push(...tint.map((t) => t * worn), foot === 1 ? 0 : shows);
-      });
-      rows++;
-    }
-    const n = across.length;
-    for (let i = 0; i + 1 < rows; i++) {
-      for (let k = 0; k + 1 < n; k++) {
-        const p = first + i * n + k;
-        index.push(p, p + 1, p + n, p + n, p + 1, p + n + 1);
-      }
+  const sides = [-1, 1].flatMap((side) => [[side, 1, 0.34], [side, 0.45, 0.2], [side, 0, 0.07], [side, -1, -0.02]]); // from the outside in on each side: which, where between the bank's crest (0) and its foot (1) or down in the bed (-1), and how far past the water
+  const across = [...sides.slice(0, 4), ...sides.slice(4).reverse()];
+  let rows = 0;
+  for (let d = 1; d <= H.banksTo; d += 0.25) {
+    const x = west + d;
+    const z = stream.streamZ(x);
+    const bed = heightAt(x, z);
+    const w = headSection(Math.max(d, H.from), { half: stream.halfAt(x) * 0.95, depth: stream.waterDepthAt(x) }, bankAt(heightAt, x, z, stream.halfAt(x)));
+    const shows = THREE.MathUtils.smoothstep(d, 1, 1.5) * (1 - THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo));
+    const sunk = 0.12 * THREE.MathUtils.smoothstep(d, H.banksFrom, H.banksTo); // under the channel's own bed by the end, or it would cover the water there
+    across.forEach(([side, foot, out], k) => {
+      const r = side * (w.half + out + (foot > 0 ? 0.07 * Math.sin(d * 1.9 + side * 2) * foot : 0));
+      const ground = heightAt(x, z + r);
+      const y = foot < 0 ? bed + 0.035 : foot === 1 ? ground + 0.02 : Math.max(ground + 0.03, bed + w.depth + 0.025 * (1 - foot));
+      pos.push(x, y - sunk, z + r);
+      uv.push((x - cx) / 0.9, (z + r - cz) / 0.9);
+      const tint = foot < 0 ? wetBed : foot === 0 ? mud : mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, foot === 1 ? 0.9 : 0.55));
+      const worn = 0.92 + 0.08 * Math.sin(d * 5.1 + k * 2);
+      color.push(...tint.map((t) => t * worn), foot === 1 ? 0 : shows);
+    });
+    rows++;
+  }
+  const n = across.length;
+  for (let i = 0; i + 1 < rows; i++) {
+    for (let k = 0; k + 1 < n; k++) {
+      const p = i * n + k;
+      index.push(p, p + 1, p + n, p + n, p + 1, p + n + 1);
     }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  const lip = new THREE.Mesh(geo, wetEarthMaterial());
-  lip.name = 'springLip';
-  lip.renderOrder = WATER_ORDER.onBed;
-  return lip;
+  return earthMesh('springRunnel', pos, uv, color, index);
 }
 
 /**
@@ -379,8 +388,14 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random' | 'drawDistance'
   pool.renderOrder = WATER_ORDER.water;
   pool.position.set(x, level, sz);
   const hollow = new THREE.Group();
-  hollow.add(pool, springLip((px, pz) => heights.heightAt(px, pz), [x, sz], level, heights.hill));
+  hollow.add(pool, springLip((px, pz) => heights.heightAt(px, pz), [x, sz], level));
   for (const o of hollow.children) o.userData.tile = { minX: x - 1.5, maxX: x + 1.5, minZ: sz - 1.5, maxZ: sz + 1.5 };
+  const west = heights.hill?.stream.west?.minX;
+  if (heights.hill && west !== undefined) {
+    const runnel = springRunnel(heights.heightAt, [x, sz], heights.hill, west);
+    runnel.userData.tile = { minX: west, maxX: west + STREAM_HEAD.banksTo, minZ: sz - 1.5, maxZ: sz + 1.5 };
+    hollow.add(runnel);
+  }
   group.add(c.drawDistance.add(hollow, 'roughDistance'));
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + random() * 0.3;
@@ -610,7 +625,9 @@ export function buildMoorProps(c: BuildContext): {
     fixedBox(gp.x, gy + 0.55, gp.z, BRIDLE_SOLID.half, 0.8, BRIDLE_SOLID.thick, gp.turn);
     // And post and rail closing the rest of the line, to the hedge on both sides.
     const rails = gridRails(lane, gr);
-    group.add(buildGridRails(rails, heights.heightAt));
+    const fence = buildGridRails(rails, heights.heightAt);
+    mergeInto(fence); // one draw a grid
+    group.add(fence);
     for (const r of rails) {
       const { x, z, half, turn } = railBox(r);
       const ground = Array.from({ length: 11 }, (_, i) => heights.heightAt(r.from[0] + ((r.to[0] - r.from[0]) * i) / 10, r.from[1] + ((r.to[1] - r.from[1]) * i) / 10));

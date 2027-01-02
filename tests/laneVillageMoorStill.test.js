@@ -218,7 +218,7 @@ const BEFORE = {
   // main's (the test at the end).
   // #1760 sank its two grids, hung each bridle gate in its grid's line and railed the rest of it: re-recorded for those, and with main's two gates put back in place of the two and
   // the six lengths of rail every collider is main's (`withMainsGrids`, in every test below), and with the grids, gates and rails left out every other mesh is (the test at the end).
-  buildMoorProps: { colliders: 369, colliderHash: '0bda8c07', drawnHash: '1aca4a49' },
+  buildMoorProps: { colliders: 369, colliderHash: '0bda8c07', drawnHash: '41a8f64f' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -849,7 +849,7 @@ describe("the Moor's spring", () => {
       scene.updateMatrixWorld(true);
       scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && Math.hypot(o.matrixWorld.elements[12] - sx, o.matrixWorld.elements[14] - sz) < 1.2 && !its.includes(o)) its.push(o); });
       const lip = scene.getObjectByName('springLip'); // laid out where it is, so its own place is the farm's middle
-      for (const o of [...its, lip]) o?.removeFromParent();
+      for (const o of [...its, lip, scene.getObjectByName('springRunnel')]) o?.removeFromParent(); // (the runnel the stream rises in came with #1760)
     };
     const now = built('buildMoorProps', without, chance);
     expect([now.colliders, now.colliderHash, now.drawnHash, chance()]).toEqual([363, '029fb73f', 'bb2d623c', 0.26137244027235773]);
