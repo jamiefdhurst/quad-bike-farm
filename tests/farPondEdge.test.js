@@ -26,6 +26,13 @@ describe('the pond\'s water', () => {
     rim(1).forEach(([x, z], i) => expect(sheet.level - heights.heightAt(x, z), `at ${i}`).toBeLessThan(0.075));
   });
 
+  it('is the same water to a wheel or a foot as the one you see, all round its rim', () => {
+    for (const [x, z] of rim(1.03)) expect(heights.waterBodyAt(x, z)).toBe(0);
+    for (const [x, z] of rim(0.97)) expect(heights.waterBodyAt(x, z)).toBeGreaterThan(0);
+    const [ice] = farmPonds(LAYOUT, heights).filter((p) => p.name.startsWith('Far Field'));
+    for (const k of [0.5, 0.8, 0.95, 1.02, 1.1]) for (const [x, z] of rim(k)) expect(heights.waterBodyAt(x, z)).toBeCloseTo(ice.waterAt(x, z), 9);
+  });
+
   it('has ice only where it is drawn', () => {
     const ponds = farmPonds(LAYOUT, heights);
     const ice = new PondIce(ponds);

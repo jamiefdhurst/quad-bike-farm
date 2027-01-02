@@ -133,10 +133,23 @@ export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => nu
   return { level, edge, drawn, covers };
 }
 
+/**
+ * How deep the water drawn at `spot` stands, 0..1, 1 from half its depth down: one rule for its ice, a wheel's water and a foot's (#1686). The dish alone has
+ * water where a slope leaves none, and none where it runs past. The sheet is worked out the first time it is asked for, as the farm's heights ask for this.
+ */
+export function pondSheetWater(spot: PondSpot, heightAt: (x: number, z: number) => number, p: typeof POND = POND): (x: number, z: number) => number {
+  let sheet: PondSheet | null = null;
+  return (x, z) => {
+    if (Math.abs(x - (spot.at[0] ?? NaN)) > spot.rx * 1.3 || Math.abs(z - (spot.at[1] ?? NaN)) > spot.rz * 1.3) return 0;
+    sheet ??= pondSheet(spot, heightAt, p);
+    return sheet.covers(x, z) ? Math.min(1, Math.max(0, (sheet.level - heightAt(x, z)) / (p.water * 0.5))) : 0;
+  };
+}
+
 /** Ground in a field that is never drilled or driven over: how much of it is at (x, z), 0 to 1, and its ragged outline, metres. */
 export interface CropMargin { at(x: number, z: number): number; outline: Array<[number, number]>; middle: readonly [number, number] }
 
-/** m round each thing that stands in the middle of a crop, where the drill and the sprayer go by it. The trees in the hedges and the meadows have no crop to keep off. */
+/** m round the field landmarks that stand in a crop, where the drill and the sprayer go by. The trees in the hedges and the meadows have no crop to keep off, and the power line's poles in Lane Field have no margin yet. */
 export const CROP_KEPT_OFF: Partial<Record<string, number>> = { loneOak: 5.4, oldGateposts: 3.4, castRoller: 2.8 };
 /** How far out the pond's margin goes, a part of its dish (`pondShape`): 3 to 5 m past the water. */
 const POND_MARGIN = 1.31;

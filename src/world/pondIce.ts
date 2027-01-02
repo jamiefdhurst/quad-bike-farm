@@ -7,7 +7,7 @@
 // A river or a stream freezes only at its edges, and only in a hard frost: a shelf along each bank, wider the harder the frost, and never
 // in the middle, where the water runs.
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from './puddleIce.ts';
-import { pondsOf, pondShape, pondSheet, POND, type LandmarkPlace } from './fieldLandmarks.ts';
+import { pondsOf, pondShape, pondSheetWater, POND, type LandmarkPlace } from './fieldLandmarks.ts';
 
 type At = (x: number, z: number) => number;
 type Dish = { x: number; z: number; rx: number; rz: number; depth: number; water: number };
@@ -122,8 +122,7 @@ export function farmPonds(layout: { fieldLandmarks: LandmarkPlace[] }, heights: 
   for (const l of pondsOf(layout)) {
     // Its water as it is drawn (#1686), which on a slope stops short of where the dish alone would have it on one side and goes past it on the other.
     const { heightAt } = heights;
-    const sheet = heightAt ? pondSheet(l, heightAt) : null;
-    const waterAt = (x: number, z: number): number => (sheet && heightAt ? (sheet.covers(x, z) ? clamp((sheet.level - heightAt(x, z)) / (POND.water * 0.5), 0, 1) : 0) : pondShape(l).waterAt(x, z));
+    const waterAt = heightAt ? pondSheetWater(l, heightAt) : pondShape(l).waterAt;
     out.push({ name: "Far Field's pond", x: l.at[0], z: l.at[1], rx: l.rx * POND.reach, rz: l.rz * POND.reach, level: level(l.at[0], l.at[1], POND.water), waterAt });
   }
   return out;
