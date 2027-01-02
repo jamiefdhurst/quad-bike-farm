@@ -2308,7 +2308,8 @@ export function cowpatModel(random: Random, age: PatAge = 'fresh'): THREE.Buffer
     const a = random() * TAU;
     const r = (0.2 + random() * 0.6) * (plops[0]?.r ?? 0);
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
-    grow(x, z, patHeight(age, x, z).h - 0.005, random() * TAU, blade * (0.35 + random() * 0.4));
+    // Rooted well down in it: the skin dips below the height between its rings, and a blade's square foot showed on top.
+    grow(x, z, patHeight(age, x, z).h - 0.02, random() * TAU, blade * (0.35 + random() * 0.4));
   }
   const grass = new THREE.BufferGeometry();
   const n = pos.length / 3;

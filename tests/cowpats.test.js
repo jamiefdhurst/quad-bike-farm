@@ -28,6 +28,13 @@ describe('a cowpat (#1686)', () => {
     expect(box(geo).min.y).toBeLessThan(-0.01);
   });
 
+  it.each(pats)('%s: roots every blade of its grass in the ground or well down in the dung', (age, geo) => {
+    const p = geo.getAttribute('position');
+    const skin = 48 * 11 * 6; // the dung's own triangles come first
+    expect(p.count).toBeGreaterThan(skin);
+    for (let v = skin; v < p.count; v += 9) for (const k of [v, v + 1]) expect(p.getY(k)).toBeLessThan(Math.max(-0.005, patHeight(age, p.getX(k), p.getZ(k)).h - 0.008));
+  });
+
   it.each(pats)('%s: is never an even disc: its rim wanders in and out and its top is folded', (age) => {
     const rim = [];
     for (let a = 0; a < 6.28; a += 0.1) {
