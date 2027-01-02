@@ -31,7 +31,7 @@ import { roadNetwork } from './roads.ts';
 import { createLaneGateways, gatewayWorn } from './laneGateways.ts';
 import { createCattleGrid } from './cattleGrid.ts';
 import { createLandform } from './landform.ts';
-import { pondsOf, pondShape, type LandmarkPlace } from './fieldLandmarks.ts';
+import { pondsOf, pondShape, pondSheetWater, type LandmarkPlace } from './fieldLandmarks.ts';
 import { createMoor, laneEdgeAt, type MoorLayout } from './moor.ts';
 import type { Track } from './track.ts';
 
@@ -294,10 +294,12 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     return Math.max(1 - smoothstep(trackHalfWidth * 0.7, trackHalfWidth + 0.6, d), Math.min(1, bogAt(x, z) * 1.5), hill ? hill.mudAt(x, z) : 0, woods ? woods.mudAt(x, z) : 0, quarry ? quarry.mudAt(x, z) : 0, brook ? brook.mudAt(x, z) : 0, GATEWAY_MUD * wornAt(x, z));
   }
 
+  const pondWaters = pondsOf(layout).map((l) => pondSheetWater(l, heightAt));
+
   /** The same for the water that is there whatever the weather: the river, the brook, the stream and the ponds. */
   function waterBodyAt(x: number, z: number): number {
     let w = Math.max(hill ? hill.waterAt(x, z) : 0, woods ? woods.waterAt(x, z) : 0, quarry ? quarry.waterAt(x, z) : 0, brook ? brook.waterAt(x, z) : 0);
-    for (const pond of ponds) w = Math.max(w, pond.waterAt(x, z)); // Far Field's pond is water too, not only a dish (#248)
+    for (const waterAt of pondWaters) w = Math.max(w, waterAt(x, z)); // Far Field's pond is water too, as it is drawn (#248, #1686)
     return w;
   }
 

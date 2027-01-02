@@ -13,6 +13,7 @@ import { roadNetwork, pointAt, filletOutline, filletDistance, type RoadDef, type
 import { paintMoor } from './moorPaint.ts';
 import { overWater, siltAt } from './riverPlaces.ts';
 import { pointInPolygon } from './polygons.ts';
+import { cropMargins, type CropMargin, type LandmarkPlace } from './fieldLandmarks.ts';
 import { heapPatches } from './pitGrowth.ts';
 import { pitRide } from './pitScrub.ts';
 import { pitWallColour } from './quarryTextures.ts';
@@ -99,6 +100,7 @@ export interface GroundLayout extends OutbuildingsLayout, YardGroundLayout, RunL
   gate: XZ;
   trackHalfWidth: number;
   puddleRadius: number;
+  fieldLandmarks?: LandmarkPlace[]; // what stands in a crop has ground round it that is never drilled (`cropMargins`)
   rutSeed?: number | null; // which ruts the farm's tracks have, dealt from its seed (trackRuts.ts `dealRuts`, #833)
 }
 
@@ -220,6 +222,7 @@ const S = {
   rootLip: 73,
   barnWear: 60, straw: 61, mottle: 62, bog: 63, slab: 64,
   rutLoop: 80, rutLane: 81, rutTrack: 82, // and on, one for each track
+  cropMargin: 85, // and on, one for each
   trackWander: 90, trackGrass: 91, trackEdge: 92, trackMiddle: 93, // the grass track's wear (#1646)
 };
 
@@ -425,6 +428,7 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
     paintPatchwork(c, fields, layout, layout.neighbourLand);
     yield;
     paintStubble(c, fields);
+    paintCropMargins(c, cropMargins(layout.fieldLandmarks ?? []));
     yield;
     for (const { road, plan: roadPlan } of plan.roads) {
       // Each road's plan was made by its surface (createGroundPlan), so a tarmac road always has the road's plan.
@@ -1600,6 +1604,45 @@ function paintHeadland(c: PaintContext, polygon: readonly (readonly number[])[],
         const z = a[1] + ((b[1] - a[1]) / len) * along + nz * side * out;
         if (pointInPolygon(polygon, x, z)) tuft(x, z, 0.3 + random() * 0.5, 0.35 + random() * 0.3);
       }
+    }
+  });
+}
+
+/**
+ * The rough ground left round what stands in a crop (#1686): Far Field's pond, the lone oak. Grass in the headland's greens over the rows and the wheel lines, which
+ * stop at its ragged edge as if the drill and the sprayer had gone round, patchy inside, with darker tufts thickest along that edge.
+ */
+export function paintCropMargins(c: PaintContext, margins: readonly CropMargin[]): void {
+  const { ctx, s } = c;
+  margins.forEach(({ outline, middle: [mx, mz] }, n) => {
+    const reach = Math.max(...outline.map(([x, z]) => Math.hypot(x - mx, z - mz)));
+    if (!c.inWin(mx, mz, reach + 1)) return;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    outline.forEach(([x, z], i) => (i ? ctx.lineTo(...c.toPx(x, z)) : ctx.moveTo(...c.toPx(x, z))));
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(122,128,74,0.5)'; // the crop thinning into it
+    ctx.lineWidth = 1.1 * s;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(98,124,60,0.96)';
+    ctx.fill();
+    const daub = (x: number, z: number, r: number, style: string): void => {
+      if (!c.inWin(x, z, r)) return;
+      const [px, pz] = c.toPx(x, z);
+      ctx.fillStyle = style;
+      ctx.beginPath();
+      ctx.ellipse(px, pz, r * s, r * 0.7 * s, x * 5, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const area = reach * reach;
+    for (let i = 0; i < area * 1.6; i++) {
+      const random = itemRandom(S.cropMargin + n, i);
+      const [ex = mx, ez = mz] = outline[Math.floor(random() * outline.length)] ?? [];
+      const edge = i % 2 === 0; // half along the edge, and over it
+      const k = edge ? 0.92 + random() * 0.12 : Math.sqrt(random()) * 0.95;
+      const tone = random();
+      daub(mx + (ex - mx) * k, mz + (ez - mz) * k, edge ? 0.12 + random() * 0.3 : 0.2 + random() * 0.7,
+        tone < 0.45 ? `rgba(70,100,44,${(0.2 + random() * 0.35).toFixed(2)})` : tone < 0.75 ? `rgba(140,150,84,${(0.15 + random() * 0.25).toFixed(2)})` : `rgba(168,152,98,${(0.15 + random() * 0.25).toFixed(2)})`);
     }
   });
 }

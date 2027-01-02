@@ -105,7 +105,7 @@ const BEFORE = {
   // #2300 gave the sedge's flower stems three sides: re-recorded for the sedge, with everything else as main's (tests/pitHillWoodStill.test.js).
   // #2463 grew its floor's oaks in the farm's own shapes: re-recorded for them, with everything else as main's (tests/pitHillWoodStill.test.js).
   quarry: { weeds: 55, weedHash: 'cbb92aa6', restHash: 'be3317bf', next: '-' },
-  landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
+  landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '52ae4571', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them, then Far Field's pond settled in its bank (#1686), with everything else as main's (tests/pitHillWoodStill.test.js)
 };
 
 describe('every weed stands where it stood (#1422)', () => {

@@ -100,7 +100,8 @@ export interface PondSheet {
 
 /**
  * The water at `spot` as landmarkProps.ts `buildFarPond` draws it, on the ground `heightAt` gives: out to where the dished ground comes up to its
- * level, so it follows the bank on a slope and stops well short of the dish's own edge.
+ * level, so it follows the bank on a slope and stops well short of the dish's own edge. On the low side the ground never quite does, and it stops at the
+ * top of the bank there: run on past it, the sheet hung 7 to 10 cm over the field (#1686).
  */
 export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => number, p: typeof POND = POND): PondSheet {
   const [cx = NaN, cz = NaN] = spot.at;
@@ -110,8 +111,13 @@ export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => nu
   for (let i = 0; i < SHEET_STEPS; i++) {
     const a = (i / SHEET_STEPS) * TAU;
     let r = 0;
-    while (r < 1.3 && heightAt(cx + Math.cos(a) * r * spot.rx, cz + Math.sin(a) * r * spot.rz) < level - 0.02) r += 0.02;
-    edge.push(r);
+    let [top, high] = [0, -Infinity];
+    for (; r < 1.3; r += 0.02) {
+      const ground = heightAt(cx + Math.cos(a) * r * spot.rx, cz + Math.sin(a) * r * spot.rz);
+      if (ground > high) [top, high] = [r, ground];
+      if (ground >= level - 0.02) break;
+    }
+    edge.push(Math.min(r, top));
   }
   const drawn = edge.map((r) => r * 0.97);
   const covers = (x: number, z: number): boolean => {
@@ -125,6 +131,49 @@ export function pondSheet(spot: PondSpot, heightAt: (x: number, z: number) => nu
     return Math.hypot(u, v) * (near * Math.sin(on) + far * Math.sin(turn - on)) < near * far * Math.sin(turn);
   };
   return { level, edge, drawn, covers };
+}
+
+/**
+ * How deep the water drawn at `spot` stands, 0..1, 1 from half its depth down: one rule for its ice, a wheel's water and a foot's (#1686). The dish alone has
+ * water where a slope leaves none, and none where it runs past. The sheet is worked out the first time it is asked for, as the farm's heights ask for this.
+ */
+export function pondSheetWater(spot: PondSpot, heightAt: (x: number, z: number) => number, p: typeof POND = POND): (x: number, z: number) => number {
+  let sheet: PondSheet | null = null;
+  return (x, z) => {
+    if (Math.abs(x - (spot.at[0] ?? NaN)) > spot.rx * 1.3 || Math.abs(z - (spot.at[1] ?? NaN)) > spot.rz * 1.3) return 0;
+    sheet ??= pondSheet(spot, heightAt, p);
+    return sheet.covers(x, z) ? Math.min(1, Math.max(0, (sheet.level - heightAt(x, z)) / (p.water * 0.5))) : 0;
+  };
+}
+
+/** Ground in a field that is never drilled or driven over: how much of it is at (x, z), 0 to 1, and its ragged outline, metres. */
+export interface CropMargin { at(x: number, z: number): number; outline: Array<[number, number]>; middle: readonly [number, number] }
+
+/** m round the field landmarks that stand in a crop, where the drill and the sprayer go by. The trees in the hedges and the meadows have no crop to keep off, and the power line's poles in Lane Field have no margin yet. */
+export const CROP_KEPT_OFF: Partial<Record<string, number>> = { loneOak: 5.4, oldGateposts: 3.4, castRoller: 2.8 };
+/** How far out the pond's margin goes, a part of its dish (`pondShape`): 3 to 5 m past the water. */
+const POND_MARGIN = 1.31;
+const MARGIN_STEPS = 96;
+
+/** The uncropped margins round the field landmarks of `spots` (#1686): the pond's by its own dish's shape, the others' by `CROP_KEPT_OFF`. */
+export function cropMargins(spots: ReadonlyArray<LandmarkPlace & { at?: readonly number[] | null }>): CropMargin[] {
+  return spots.flatMap((s) => {
+    const [cx, cz] = s.at ?? [];
+    const far = CROP_KEPT_OFF[s.kind];
+    if (cx === undefined || cz === undefined || (s.kind !== 'farPond' && far === undefined)) return [];
+    const ragged = (a: number): number => 1 + 0.045 * Math.sin(a * 5 + cx) + 0.035 * Math.sin(a * 9 + cz) + 0.02 * Math.sin(a * 17 + cx * 2);
+    const dish = far === undefined ? pondShape({ at: [cx, cz], rx: s.rx ?? NaN, rz: s.rz ?? NaN }) : null;
+    // How far out its edge is along `a`: the dish is as far through at twice the distance as twice it is.
+    const edge = (a: number): number => ragged(a) * (dish ? POND_MARGIN / dish.through(cx + Math.cos(a), cz + Math.sin(a)) : far ?? 0);
+    return [{
+      middle: [cx, cz] as const,
+      at: (x: number, z: number): number => 1 - smoothstep(-0.25, 0.25, Math.hypot(x - cx, z - cz) - edge(Math.atan2(z - cz, x - cx))),
+      outline: Array.from({ length: MARGIN_STEPS }, (_, i): [number, number] => {
+        const a = (i / MARGIN_STEPS) * Math.PI * 2;
+        return [cx + Math.cos(a) * edge(a), cz + Math.sin(a) * edge(a)];
+      }),
+    }];
+  });
 }
 
 /** A pond's dish: see `pondShape`. */
