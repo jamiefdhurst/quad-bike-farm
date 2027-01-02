@@ -65,7 +65,7 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import { pitKit } from '../world/quarryProps.ts';
 import { deadTreeGeometry, farCrownTree } from '../world/landmarkProps.ts';
 import { farSprayTree } from '../world/treeFar.ts';
-import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, laidRock, cobbleTint, pitStoneMaterial, riverStoneMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken } from '../world/kits/nature.ts';
+import { litFromAbove, plantMaterial as plantAtlasMaterial, cobbleGeometry, laidRock, cobbleTint, pitStoneMaterial, riverStoneMaterial, COBBLE_SHAPES, heatherModel, heatherMaterial, HEATHER_SHAPES, brackenModel, brackenMaterial, dressBracken, gorseModel, gorseMaterial } from '../world/kits/nature.ts';
 import { brackenStands, moorColours } from '../world/moorCover.ts';
 import { fieldOaks } from '../world/fieldOaks.ts';
 import { crackWillowModel, farWillowModel, pollardModel, willowMaterial, willowStream } from '../world/kits/willow.ts';
@@ -364,6 +364,11 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'pitBirch', (k) => inARow(4, [false, true].map((far) => pitTree(k, 'birch', 0, { far })))),
   piece('world', 'pitDeadTrees', (k) => inARow(6, [5.5, 6.4].map((height) => new THREE.Mesh(k.trace(deadTreeGeometry)(k.seeded(height * 10), { height, lean: 0.14 }), litFromAbove(plantAtlasMaterial()))))),
   piece('world', 'pitGorseBramble', (k) => inARow(2.6, [pitTree(k, 'gorse'), pitTree(k, 'bramble')])),
+  // The gorse (#2114): a small clump, a middling one and one of the hill's biggest, each turned another way, and the pit's own bush beside them.
+  piece('world', 'gorseClumps', (k) => {
+    const matrices = [[-5.2, 0.9, 1, 1], [-1.2, 1.45, 1.2, 1.3], [4.4, 2, 1.5, 1.25]].map(([x, s, wx, wz], i) => matrixAt(x, -0.1, 0, 1 + i * 2.1, s * wx, s, s * wz));
+    return new THREE.Group().add(placeInNumbers({ geometry: k.trace(gorseModel)(k.seeded(211)), material: gorseMaterial() }, matrices, { castShadow: true }), pitTree(k, 'gorse').translateX(-7.6));
+  }),
   // The Moor's heather (#2210): one clump of each shape, and thirty standing as close as in a stand on the Moor, in winter and in flower.
   piece('world', 'heatherClumps', (k) => inARow(3.2, HEATHER_SHAPES.map((s, i) => new THREE.Mesh(k.trace(heatherModel)(k.seeded(221 + i), s), heatherOn(10))))),
   piece('world', 'heatherClumpsFlower', (k) => inARow(3.2, HEATHER_SHAPES.map((s, i) => new THREE.Mesh(k.trace(heatherModel)(k.seeded(221 + i), s), heatherOn(7))))),

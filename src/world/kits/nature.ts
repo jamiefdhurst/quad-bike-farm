@@ -1947,6 +1947,308 @@ export function brackenModel(random: Random): THREE.BufferGeometry {
   return geo;
 }
 
+/** The gorse's page in pixels (#2114), four cells by two, each 6 px clear of its edge: two sprays in flower, the same two out of it beside them, then the mass round its foot, the shade inside it and the grass at its edge. */
+const GORSE_PAGE = { w: 2048, h: 1024, cell: 512, gutter: 6 } as const;
+/** Which picture a card of gorse is cut from, as [column, row] on its page. The material takes a spray that isn't in flower from the next column along. */
+const GORSE_CELLS = { spray: [0, 0], tuft: [0, 1], foot: [2, 0], shade: [2, 1], grass: [3, 0] } as const;
+type GorseCell = keyof typeof GORSE_CELLS;
+
+/** One shoot of gorse from (x, y) the way `a` (radians from straight up): a stem closely set with stiff spines, dark at its foot and light at its tip, `flowers` of them in bunches up it, or dead and brown. */
+function paintGorseShoot(g: CanvasRenderingContext2D, rnd: Random, x: number, y: number, a: number, len: number, light: number, { flowers = 0, dead = false }: { flowers?: number, dead?: boolean } = {}): void {
+  const bend = -a * 0.25; // turning up as it goes
+  const at = (t: number): [number, number, number] => { const b = a + bend * t; return [x + Math.sin(a + bend * t * 0.5) * len * t, y - Math.cos(a + bend * t * 0.5) * len * t, b]; };
+  const ink = (t: number, k = 1): string => {
+    const v = light * (0.42 + 0.72 * t) * k;
+    const [r, gr, b] = dead ? [128, 98, 66] : [88 + 30 * t, 104 + 24 * t, 58];
+    return `rgb(${[r, gr, b].map((c) => Math.round(Math.min(255, c * v))).join(',')})`;
+  };
+  const n = Math.round(len / 1.35);
+  for (let i = 0; i < n; i++) {
+    const t = (i + rnd()) / n;
+    const [px, py, b] = at(t);
+    const way = b + (rnd() < 0.5 ? 1 : -1) * (0.1 + rnd() * 1.2); // all round the shoot, so no two alike and no herringbone
+    const long = (8 + rnd() * 9) * (1.15 - 0.45 * t);
+    const [s, c, half] = [Math.sin(way), Math.cos(way), 0.8 + rnd() * 0.7]; // a thorn, coming to a point
+    g.fillStyle = ink(t, 0.8 + rnd() * 0.45);
+    g.beginPath();
+    g.moveTo(px - c * half, py - s * half);
+    g.lineTo(px + s * long, py - c * long);
+    g.lineTo(px + c * half, py + s * half);
+    g.fill();
+  }
+  const own = seeded(Math.round(x * 31 + y * 17)); // not the shoot's own stream, so the same shoots can be painted without them
+  for (let i = own() * 4; i < flowers; i++) {
+    const [px, py] = at(0.4 + 0.5 * own());
+    const [fx, fy, k] = [px + (own() - 0.5) * 14, py + (own() - 0.5) * 7, 0.62 + 0.42 * own()];
+    const lie = own() * TAU;
+    const petal = (fill: string, turn: number, r: number, wide: number): void => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.ellipse(fx + Math.sin(lie + turn) * r * 0.7, fy - Math.cos(lie + turn) * r * 0.7, r * wide, r, lie + turn, 0, TAU);
+      g.fill();
+    };
+    petal('rgb(168,104,0)', 0, 5 * k, 0.9); // the shade under it, its two wings, and the keel between them
+    petal('rgb(240,178,0)', -0.75, 4.4 * k, 0.5);
+    petal('rgb(252,204,24)', 0.75, 4.4 * k, 0.5);
+    petal('rgb(206,140,0)', 0, 3 * k, 0.28);
+  }
+}
+
+/** Paints the gorse's page: each cell its foot at the bottom middle, clear round it, in its own colours. */
+function drawGorsePage(g: CanvasRenderingContext2D): void {
+  let rnd = streamFor('gorsePage');
+  const { w, h, cell: W, gutter } = GORSE_PAGE;
+  g.clearRect(0, 0, w, h);
+  g.lineCap = 'round';
+  const inside = (cell: GorseCell, draw: () => void, along = 0): void => {
+    const [col, row] = [GORSE_CELLS[cell][0] + along, GORSE_CELLS[cell][1]];
+    g.save();
+    g.beginPath();
+    g.rect(col * W + gutter, row * W + gutter, W - 2 * gutter, W - 2 * gutter);
+    g.clip();
+    g.translate(col * W, row * W);
+    draw();
+    g.restore();
+  };
+  /** Shoots over a shape, from its top down so each stands in front of the feet of those above it: `half` is the shape's half-width at a height up the cell, 0 to 1. */
+  const mass = (count: number, low: number, high: number, half: (up: number) => number, light: readonly [number, number], flowers: number, deadShare: number): void => {
+    const feet = Array.from({ length: count }, () => { const up = low + (high - low) * rnd(); return { up, x: (rnd() * 2 - 1) * half(up) }; }).sort((a, b) => b.up - a.up);
+    for (const { up, x } of feet) {
+      const [dead, out] = [rnd() < deadShare, rnd() < flowers];
+      const k = light[0] + (light[1] - light[0]) * rnd();
+      paintGorseShoot(g, rnd, W * (0.5 + x), W * (1 - up), x * 1.9 + (rnd() - 0.5) * 0.7, W * (0.12 + rnd() * 0.1), k, { dead, flowers: !dead && out ? 13 : 0 });
+    }
+  };
+  const fan = (wide: number) => (up: number): number => wide * Math.sin(Math.PI * Math.min(1, 0.12 + up * 0.95)) ** 0.7;
+  for (const flowers of [1, 0]) { // the same shoots, with their flowers and without
+    rnd = streamFor('gorseSprays');
+    inside('spray', () => {
+      mass(60, 0.07, 0.7, fan(0.33), [0.4, 0.62], 0, 0.15); // behind, in the shade of the rest
+      mass(110, 0.06, 0.78, fan(0.34), [0.75, 1.12], 0.48 * flowers, 0.05);
+    }, 1 - flowers);
+    inside('tuft', () => {
+      mass(70, 0.07, 0.6, fan(0.38), [0.4, 0.62], 0, 0.15);
+      mass(120, 0.06, 0.72, fan(0.38), [0.72, 1.15], 0.42 * flowers, 0.06);
+    }, 1 - flowers);
+  }
+  inside('foot', () => { // as wide at the ground as above it: old brown wood low down, green over it, and the grazed grass growing into it
+    const wide = (up: number): number => 0.47 - 0.25 * Math.max(0, up - 0.45);
+    for (let i = 0; i < 900; i++) { // the litter and the dead spines under it
+      const up = 0.34 * rnd();
+      paintGorseShoot(g, rnd, W * (0.5 + (rnd() + rnd() - 1) * 0.47 * (0.75 + 0.25 * Math.sin(up * 40))), W * (1 - up), (rnd() - 0.5) * 2.4, 26 + rnd() * 24, 0.3 + rnd() * 0.35, { dead: rnd() < 0.7 });
+    }
+    mass(70, 0.2, 0.68, wide, [0.4, 0.6], 0, 0.2);
+    mass(130, 0.2, 0.74, wide, [0.7, 1.08], 0.07, 0.1);
+    for (let i = 0; i < 560; i++) { // grass, in tufts, most of it bitten short
+      const x = W * (0.06 + 0.88 * rnd());
+      const tuft = Math.max(0, 0.5 + 0.35 * Math.sin(x * 0.041 + 1) + 0.35 * Math.sin(x * 0.103));
+      if (rnd() > 0.35 + tuft) continue;
+      const from = W * (0.02 + 0.16 * rnd());
+      const top = W * (0.19 + 0.13 * tuft * rnd() + (rnd() < 0.08 ? 0.09 * rnd() : 0));
+      const k = 0.5 + rnd() * 0.55;
+      g.strokeStyle = `rgb(${Math.round((rnd() < 0.15 ? 150 : 106) * k)},${Math.round(132 * k)},${Math.round(58 * k)})`;
+      g.lineWidth = 1.4 + rnd() * 1.2;
+      g.beginPath();
+      g.moveTo(x, W - from);
+      g.quadraticCurveTo(x + (rnd() - 0.5) * 10, W - (from + top) / 2, x + (rnd() - 0.5) * 64, W - Math.max(from + 10, top));
+      g.stroke();
+    }
+  });
+  inside('grass', () => { // tufts of it, a few blades let grow, dense at the foot and nothing there cut off along a line
+    for (let i = 0; i < 620; i++) {
+      const [tuft, long] = [Math.floor(rnd() * 7), rnd()];
+      const x = W * (0.16 + 0.112 * tuft + 0.03 * Math.sin(tuft * 5)) + (rnd() + rnd() - 1) * W * 0.055;
+      const from = W * (0.02 + 0.1 * rnd());
+      const top = from + W * (0.1 + (0.08 + 0.26 * ((tuft * 0.618) % 1)) * rnd() + (long < 0.05 ? 0.3 * rnd() : 0));
+      const k = (0.44 + 0.42 * (i / 620)) * (0.8 + rnd() * 0.35);
+      g.strokeStyle = `rgb(${Math.round((rnd() < 0.14 ? 176 : 124) * k)},${Math.round(148 * k)},${Math.round(70 * k)})`;
+      g.lineWidth = 1.8 + rnd() * 1.8;
+      const lean = (rnd() - 0.5) * 90;
+      g.beginPath();
+      g.moveTo(x, W - from);
+      g.quadraticCurveTo(x + lean * 0.2, W - (from + top) * 0.55, x + lean, W - top);
+      g.stroke();
+    }
+  });
+  inside('shade', () => {
+    for (let i = 0; i < 16; i++) { // the old stems
+      const x = W * (0.5 + (rnd() - 0.5) * 0.5);
+      g.strokeStyle = `rgb(${Math.round(92 + rnd() * 30)},${Math.round(74 + rnd() * 22)},${Math.round(54 + rnd() * 16)})`;
+      g.lineWidth = 4 + rnd() * 6;
+      g.beginPath();
+      g.moveTo(x, W);
+      g.quadraticCurveTo(x + (rnd() - 0.5) * 60, W * 0.6, W * (0.5 + (x / W - 0.5) * 1.6), W * (0.2 + rnd() * 0.25));
+      g.stroke();
+    }
+    mass(300, 0, 0.82, (up) => 0.46 - 0.3 * Math.max(0, up - 0.45), [0.5, 0.85], 0, 0.28);
+  });
+}
+
+let gorsePage: THREE.CanvasTexture | null = null;
+/** The gorse's page, made on first use, its colours carrying how much of each texel is painted, as the heather's numbers do: clear black mixed into a spine's edge is what made the cards go dark far off. */
+function gorseAtlas(): THREE.CanvasTexture {
+  if (!gorsePage) {
+    gorsePage = canvasTexture(GORSE_PAGE.w, GORSE_PAGE.h, drawGorsePage);
+    gorsePage.colorSpace = THREE.NoColorSpace; // turned to light in the shader, once the paint is taken apart from how much of it there is
+    gorsePage.premultiplyAlpha = true;
+    gorsePage.anisotropy = 4;
+    gorsePage.wrapS = gorsePage.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  return gorsePage;
+}
+
+/** Whether a spray of gorse is in flower: by how far it faces `south` (-1 to 1, in the world and not in the model), how high `up` the clump it is (0 to 1), its `own` chance and its `clump`'s (0 to 1). `gorseMaterial` has the same sum. */
+export const GORSE_BLOOM = { base: 0.3, south: 0.4, up: 0.1, clump: 0.6 } as const;
+export const gorseBloom = (south: number, up: number, own: number, clump = 0.5): boolean => own < GORSE_BLOOM.base + GORSE_BLOOM.south * south + GORSE_BLOOM.up * up + GORSE_BLOOM.clump * (clump - 0.5);
+
+let gorseShared: THREE.MeshLambertMaterial | null = null;
+/**
+ * The gorse's one material (#2114). A corner's colour is [how light it is, its spray's own chance of flowering, how high its spray stands], and blue is -1 on what never flowers. Each spray flowers by how far
+ * it faces south where its clump stands, so a clump keeps whatever turn it was dealt. Each clump has a little of its own colour, by where it stands.
+ */
+export function gorseMaterial(): THREE.MeshLambertMaterial {
+  if (gorseShared) return gorseShared;
+  const page = typeof document !== 'undefined';
+  const mat = litFromAbove(new THREE.MeshLambertMaterial({ map: page ? gorseAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  const prior = mat.onBeforeCompile;
+  const B = GORSE_BLOOM;
+  mat.onBeforeCompile = (shader, renderer): void => {
+    prior.call(mat, shader, renderer);
+    shader.vertexShader = `varying vec2 vGorse;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+  vec3 gorseWay = vec3(normal.x, 0.0, normal.z);
+  float gorseOwn = 0.5;
+#ifdef USE_INSTANCING
+  gorseWay = instanceMatrix[0].xyz * (gorseWay.x / length(instanceMatrix[0].xz)) + instanceMatrix[2].xyz * (gorseWay.z / length(instanceMatrix[2].xz));
+  gorseOwn = fract(52.9829 * fract(dot(fract(instanceMatrix[3].xz * 0.731), vec2(0.6711, 0.5837))));
+#endif
+  float gorseSouth = gorseWay.z / max(length(gorseWay.xz), 0.05);
+  vGorse = vec2(color.r, gorseOwn);
+#ifdef USE_MAP
+  if (color.b >= 0.0 && color.g >= ${B.base.toFixed(3)} + ${B.south.toFixed(3)} * gorseSouth + ${B.up.toFixed(3)} * color.b + ${B.clump.toFixed(3)} * (gorseOwn - 0.5)) vMapUv.x += ${(GORSE_PAGE.cell / GORSE_PAGE.w).toFixed(5)}; // not in flower
+#endif`);
+    shader.fragmentShader = `varying vec2 vGorse;\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 gorse = texture2D(map, vMapUv);
+  vec3 gorseIs = pow(gorse.rgb / max(gorse.a, 0.01), vec3(2.2));
+  vec2 gorseTexel = vMapUv * vec2(textureSize(map, 0));
+  float gorseMip = max(0.0, 0.5 * log2(max(dot(dFdx(gorseTexel), dFdx(gorseTexel)), dot(dFdy(gorseTexel), dFdy(gorseTexel)))));
+  gorseIs *= mix(vec3(0.8, 0.94, 0.94), vec3(1.26, 1.06, 0.84), vGorse.y) * (1.15 + 0.15 * min(gorseMip, 4.0)); // far off the lit tips are lost among the shade between them
+  diffuseColor = vec4(gorseIs, gorse.a * (1.0 + 0.12 * gorseMip));
+#endif`)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= vGorse.x;');
+  };
+  mat.customProgramCacheKey = (): string => 'gorse';
+  snowPlant(fadesEdgeOn(mat, undefined, [0.1, 0.4]), undefined, true); // (a spray turned nearly edge on draws its flowers out into streaks, and there are others behind it)
+  gorseShared = mat;
+  return gorseShared;
+}
+
+/** Triangles in a clump of gorse, at most (#2114). */
+export const GORSE_TRIANGLES = 200;
+/** The box a clump fills at scale 1, m: what the hill's old clump of seven lumps did, so what you bump into is still what you see. Its foot goes down into the ground to `foot`. */
+export const GORSE_BOX = { minX: -0.8869807720184326, maxX: 0.9759248495101929, minZ: -1.0269381999969482, maxZ: 0.8790804147720337, top: 1.3162670135498047, foot: -0.22 } as const;
+/** How a clump's hundred cards are shared out, in the order they are laid: the shade inside it, the mass round its foot, the grass at its edge, and the sprays over its billows. */
+export const GORSE_CARDS = { shade: 12, foot: 18, grass: 10, sprays: 60 } as const;
+
+/**
+ * A clump of gorse (#2114), its foot at the origin: seven billows run together, each of spiny sprays standing up and out of it with their feet down in the dark. There is no solid heart: behind them stand
+ * upright cards of old stems and shaded growth, and round the ground a ring of its lowest growth, as wide there as above, with the grass grown up into it. Fitted to `GORSE_BOX`. For `gorseMaterial`.
+ */
+export function gorseModel(random: Random): THREE.BufferGeometry {
+  const [pos, uv, nrm, col]: [number[], number[], number[], number[]] = [[], [], [], []];
+  const wobble = (k: number): THREE.Vector3 => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(k);
+  const UPWARD = new THREE.Vector3(0, 1, 0);
+  /** A card from `foot` along `along`, facing as near `face` as it can, lit as what faces `out` is, its light from `dark` at its foot to `light` at its tip, and `high` how high it stands, 0 to 1, or -1 if it never flowers. */
+  const card = (cell: GorseCell, foot: THREE.Vector3, along: THREE.Vector3, face: THREE.Vector3, len: number, wide: number, out: THREE.Vector3, [dark, light]: readonly [number, number], high = -1): void => {
+    const side = new THREE.Vector3().crossVectors(along, face).normalize().multiplyScalar((random() < 0.5 ? -1 : 1) * wide / 2); // either way round, so two beside each other aren't the same picture
+    const [c, r] = GORSE_CELLS[cell];
+    const { w, h, cell: W, gutter } = GORSE_PAGE;
+    const own = random();
+    const n = new THREE.Vector3(out.x * 0.5, 0.45 + 0.5 * Math.max(0, out.y), out.z * 0.5).normalize();
+    for (const [x, t] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) {
+      const p = foot.clone().addScaledVector(along, len * t).addScaledVector(side, x);
+      pos.push(p.x, p.y, p.z);
+      uv.push((c * W + gutter + ((x + 1) / 2) * (W - 2 * gutter)) / w, 1 - (r * W + gutter + (1 - t) * (W - 2 * gutter)) / h);
+      nrm.push(n.x, n.y, n.z);
+      col.push(t ? light : dark, own, high);
+    }
+  };
+  const turn = random() * TAU;
+  const around = (a: number, r: number, y = 0): THREE.Vector3 => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+  for (let i = 0; i < GORSE_CARDS.shade; i++) { // four crossing in the middle, and the rest round them, each side on to you from somewhere
+    const mid = i < 4;
+    const a = turn + (mid ? (i / 4) * Math.PI : ((i - 4) / (GORSE_CARDS.shade - 4)) * TAU) + random() * 0.3;
+    const out = around(a, 1);
+    card('shade', around(a, mid ? 0.05 : 0.46, -0.16), UPWARD.clone().addScaledVector(out, mid ? 0 : 0.05).normalize(), out, mid ? 1.12 : 0.84, mid ? 1.05 : 0.8, out, [0.24, mid ? 0.46 : 0.4]);
+  }
+  for (let i = 0; i < GORSE_CARDS.foot; i++) {
+    const a = turn + ((i + random() * 0.35) / GORSE_CARDS.foot) * TAU;
+    const out = around(a, 1);
+    const k = 0.7 + random() * 0.22;
+    card('foot', around(a, 0.68 + random() * 0.15, -0.13), UPWARD.clone().addScaledVector(out, random() * 0.16).normalize(), around(a + (random() - 0.5) * 0.7, 1), 0.46 + random() * 0.3, 0.68, out, [k, k * 0.92]);
+  }
+  for (let i = 0; i < GORSE_CARDS.grass; i++) { // standing at its very edge, upright, as a card leant out over the turf is edge on to anyone stood there
+    const a = turn + ((i + random() * 0.5) / GORSE_CARDS.grass) * TAU;
+    const out = around(a, 1);
+    card('grass', around(a, 0.8 + random() * 0.15, -0.05), UPWARD.clone().addScaledVector(out, random() * 0.15).normalize(), around(a + (random() - 0.5) * 0.6, 1), 0.26 + random() * 0.3, 0.6 + random() * 0.24, UPWARD, [0.95, 0.9]);
+  }
+  const lumps = [{ c: new THREE.Vector3(0.12, 0.58, -0.08), r: 0.58, h: 0.6 }, ...Array.from({ length: 6 }, (_, i) => {
+    const r = 0.38 + random() * 0.1;
+    return { c: around(turn + ((i + random() * 0.4) / 6) * TAU, 0.44 + random() * 0.14, 0.26 + random() * 0.46), r, h: r * (0.95 + random() * 0.15) };
+  })];
+  const within = (p: THREE.Vector3, l: { c: THREE.Vector3, r: number, h: number }): number => Math.hypot((p.x - l.c.x) / l.r, (p.y - l.c.y) / l.h, (p.z - l.c.z) / l.r);
+  const laid: THREE.Vector3[] = [];
+  const spot = (i: number): { out: THREE.Vector3, at: THREE.Vector3, gap: number } => { // somewhere on the outside of a billow, clear of the others and of the ground
+    for (let tries = 0; ; tries++) {
+      const l = lumps[i % 3 ? 1 + Math.floor(random() * 6) : 0] ?? lumps[0];
+      const up = -0.45 + 1.45 * random();
+      const out = around(random() * TAU, Math.sqrt(1 - up * up), up);
+      const at = new THREE.Vector3(l.c.x + out.x * l.r, l.c.y + out.y * l.h, l.c.z + out.z * l.r);
+      const gap = Math.min(...lumps.filter((o) => o !== l).map((o) => within(at, o))); // under 1, it is inside the next billow
+      if ((gap > 0.8 && at.y > 0.16) || tries > 200) return { out, at, gap };
+    }
+  };
+  for (let i = 0; i < GORSE_CARDS.sprays; i++) {
+    let [best, far] = [spot(i), -1];
+    for (let k = 0; k < 14; k++) { // the one of a few that is furthest from those there are, so no side is left bare
+      const next = spot(i);
+      const near = Math.min(...laid.map((p) => p.distanceTo(next.at)), 9);
+      if (near > far) [best, far] = [next, near];
+    }
+    const { out, at, gap } = best;
+    laid.push(at);
+    const low = Math.max(0, 1 - at.y / 0.55); // near the ground they stand straighter and squarer, so none hangs a corner down over the turf
+    const along = UPWARD.clone().multiplyScalar(0.72 + 0.5 * low).addScaledVector(out.clone().setY(Math.max(0, out.y)), 0.55 * (1 - 0.3 * low)).add(wobble(0.55 * (1 - 0.7 * low))).normalize();
+    const face = out.clone().setY(out.y * (1 - low)).add(wobble(0.9 * (1 - 0.6 * low)));
+    const len = 0.42 + random() * 0.16;
+    at.y = Math.max(at.y, len * 0.9 * along.y - 0.06 + 0.1); // its foot no lower than the ground
+    const light = (0.62 + 0.38 * Math.min(1, (gap - 0.8) / 0.5)) * (0.8 + 0.22 * Math.min(1, at.y)) * (0.9 + random() * 0.22); // in the shade where two billows meet
+    card(i % 2 ? 'spray' : 'tuft', at.clone().addScaledVector(along, 0.1 - len), along, face, len, len * (1 + random() * 0.15), at.clone().setY(at.y * 0.8).normalize(), [light * 0.36, light], Math.min(1, at.y));
+  }
+  const most = (axis: number, sign: number): number => { let m = -Infinity; for (let i = axis; i < pos.length; i += 3) m = Math.max(m, pos[i] * sign); return m; };
+  const [hiX, loX, hiY, hiZ, loZ] = [most(0, 1), most(0, -1), most(1, 1), most(2, 1), most(2, -1)];
+  for (let i = 0; i < pos.length; i += 3) { // out to the box on each side, and no deeper than its foot
+    pos[i] *= pos[i] > 0 ? GORSE_BOX.maxX / hiX : -GORSE_BOX.minX / loX;
+    pos[i + 1] = Math.max(GORSE_BOX.foot, pos[i + 1] > 0 ? (pos[i + 1] * GORSE_BOX.top) / hiY : pos[i + 1]);
+    pos[i + 2] *= pos[i + 2] > 0 ? GORSE_BOX.maxZ / hiZ : -GORSE_BOX.minZ / loZ;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+
+/** Leans a plant's matrix to the ground under it, in place, so its foot meets a bank all the way round: each part of it goes up or down with the slope over `reach` m, and nothing of it moves sideways or changes size or turn. */
+export function leanToSlope(m: THREE.Matrix4, heightAt: (x: number, z: number) => number, reach: number): THREE.Matrix4 {
+  const e = m.elements;
+  const [x, z] = [e[12], e[14]];
+  const [gx, gz] = [(heightAt(x + reach, z) - heightAt(x - reach, z)) / (2 * reach), (heightAt(x, z + reach) - heightAt(x, z - reach)) / (2 * reach)];
+  for (const i of [0, 4, 8]) e[i + 1] += gx * e[i] + gz * e[i + 2];
+  return m;
+}
+
 /** What bedding is planted in the village's tubs and window boxes (#1511), each a whole sprig from the side: three that stand up and one that hangs. */
 export type BeddingKind = 'geranium' | 'marigold' | 'petunia' | 'daisy' | 'trail';
 /** The bedding page's columns, across: the sprigs, then what they are planted in (a terracotta pot's clay, a half barrel's staves and hoops) and their soil. */
@@ -2463,11 +2765,10 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
 
 /** How nearly edge-on to you, as the cosine between a card's own face and the way you look at it, its first leaves go and its last. */
 export const CARD_EDGE = [0.05, 0.24] as const;
-/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. Given `leavesTo`, only what is cut from left of there on the atlas, where a tree's bark shares its material. */
-export function fadesEdgeOn<T extends THREE.Material>(mat: T, leavesTo?: number): T {
+/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. Given `leavesTo`, only what is cut from left of there on the atlas, where a tree's bark shares its material; `edge` is for a plant so dense that its cards can go sooner. */
+export function fadesEdgeOn<T extends THREE.Material>(mat: T, leavesTo?: number, [last, first]: readonly [number, number] = CARD_EDGE): T {
   const prior = mat.onBeforeCompile;
   const key = mat.customProgramCacheKey();
-  const [last, first] = CARD_EDGE;
   mat.onBeforeCompile = (shader, renderer): void => {
     prior.call(mat, shader, renderer);
     if (leavesTo !== undefined) { // told from the bark at the corners, all of a card's alike, so it holds over the whole card however it is seen
@@ -4264,6 +4565,8 @@ export const KIT: Kit = {
     brackenHeight: 'how high up a patch of bracken stands for the size it was dealt, as its material has it',
     brackenDown: 'how far down into the mat a frond of bracken has come, as its material has it',
     dressBracken: 'colours and stands every bed of bracken for a day, as brackenStands has it',
+    gorseBloom: 'how much of a spray of gorse is in flower for the way it faces, as its material has it',
+    leanToSlope: 'leans a plant\'s matrix to the ground under it, so its foot meets a bank all the way round',
     onSlope: 'packs the slope under a patch of bracken into its instance\'s colour, for brackenMaterial',
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
     addCard: 'adds one leaf card to a buffer, for a tree of another kit that grows its own way (the willow)',
@@ -4325,6 +4628,8 @@ export const KIT: Kit = {
     { name: 'heatherMaterial', about: 'The heather\'s material on its own page: dark wood, the day\'s leaf colour and the day\'s colour on the shoots\' tops', takes: 'nothing', sample: () => materialBall(heatherMaterial()) },
     { name: 'brackenModel', about: 'A patch of a bracken bed, about 4 m across and waist high: overlapping fronds held near flat over their stalks, with where each lies once the bed has gone down', takes: 'random', sample: () => sampleMesh(brackenModel(sampleRandom()), brackenMaterial()) },
     { name: 'brackenMaterial', about: 'The bracken\'s one material on its own page, shared by every bed: green, turning or a brown mat as `dressBracken` has it for the day', takes: 'nothing', sample: () => materialBall(brackenMaterial()) },
+    { name: 'gorseModel', about: 'A clump of gorse, about 1.9 m across and 1.3 m high: billows of spiny sprays over old stems in the shade, closed at the ground with the grass grown into it, filling GORSE_BOX', takes: 'random', sample: () => sampleMesh(gorseModel(sampleRandom()), gorseMaterial()) },
+    { name: 'gorseMaterial', about: 'The gorse\'s one material on its own page: each spray flowers by how far it faces south where its clump stands', takes: 'nothing', sample: () => materialBall(gorseMaterial()) },
     { name: 'beddingMaterial', about: 'The village tubs\' and window boxes\' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it', takes: 'nothing', sample: () => materialBall(beddingMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
