@@ -45,7 +45,7 @@ export interface TerrainInput {
   physics: { createCollider(desc: R.ColliderDesc): R.Collider };
   RAPIER: { ColliderDesc: typeof R.ColliderDesc };
   layout: GroundPlanInput['layout'] & FarLandLayout & { ground: Bounds, shed?: { pit?: Pit | null } | null, outerMargin: number, neighbourLand?: NeighbourLand | null } & Parameters<typeof groundHoles>[0] & Parameters<typeof laneGridsFor>[0];
-  heights: { heightAt(x: number, z: number): number, puddles?: GroundPlanInput['puddles'], bogs?: GroundPlanInput['bogs'], brook?: { span(): BridgeSpan | null; levelAt(x: number): number } | null };
+  heights: { heightAt(x: number, z: number): number, mudAt(x: number, z: number): number, puddles?: GroundPlanInput['puddles'], bogs?: GroundPlanInput['bogs'], brook?: { span(): BridgeSpan | null; levelAt(x: number): number } | null };
   track: GroundPlanInput['track'];
   renderer: THREE.WebGLRenderer;
   wear: Pick<WearTiles, 'atlas' | 'atlasSize' | 'index' | 'dimX' | 'dimZ' | 'originX' | 'originZ' | 'tileSize'>;
@@ -171,7 +171,7 @@ export function createTerrain(
   );
   timed('terrain · pavements', () => addPavementColliders(physics, RAPIER, layout, heights.heightAt)); // their kerbs a step, on the raised ground (#392)
 
-  const plan = createGroundPlan({ track, layout, fields, puddles: heights.puddles, bogs: heights.bogs, autumn });
+  const plan = createGroundPlan({ track, layout, fields, puddles: heights.puddles, bogs: heights.bogs, autumn, ground: heights });
   const groundTexture = (canvas: HTMLCanvasElement): THREE.CanvasTexture => {
     const tex = new THREE.CanvasTexture(canvas);
     tex.flipY = false;
