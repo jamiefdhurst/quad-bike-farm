@@ -16,15 +16,17 @@ import { wheelFingers, WHEEL_CURL } from '../npc/wheelHold.ts';
 
 /** What every passing driver has in common: a polo, and a jumper over it on a cold day. */
 const PLAIN = {
-  label: 'a passing driver', height: 1.66, odds: { polo: 1 }, coats: [], popped: 0, poloOpen: [0, 1], jumperBelow: 10, coatBelow: null,
+  label: 'a passing driver', height: 1.66, odds: { polo: 1 }, coats: [], popped: 0, poloOpen: [0, 0], jumperBelow: 10, coatBelow: null,
 };
 /** The drivers there are: each her own colours and hair, so two vehicles passing are not driven by the same woman. */
 export const DRIVERS: readonly Role[] = [
-  { ...PLAIN, stream: 'passingDriverA', polos: ['#5d6670', '#2b3447'], jumpers: ['#3a3a3a', '#2b3447'], colors: { hair: '#a5794f', trousers: '#3f4c66', shoes: '#4a4a4a' } },
-  { ...PLAIN, stream: 'passingDriverB', polos: ['#7a6a58', '#4f5d3a'], jumpers: ['#4a3a4c', '#4f5d3a'], colors: { hair: '#d0b48a', trousers: '#5a5148', shoes: '#6b5a48' } },
+  { ...PLAIN, stream: 'passingDriverA', polos: ['#5d6670', '#2b3447'], jumpers: ['#3a3a3a', '#2b3447'], colors: { hair: '#a5794f', trousers: '#6a7a9e', shoes: '#4a4a4a' } },
+  { ...PLAIN, stream: 'passingDriverB', polos: ['#7a6a58', '#4f5d3a'], jumpers: ['#4a3a4c', '#4f5d3a'], colors: { hair: '#d0b48a', trousers: '#93846f', shoes: '#6b5a48' } },
 ];
 
 const FIGURES = 14; // still figures made ahead: three on the lane, three on Back Lane and the A-road's eight
+const CELL = 0.04; // m: how near two points of a still figure are made one, which at the nearest she is one is under three pixels
+const FACE_CELL = 0.022; // and on her head, for her eyes
 const SEAT_RAISE = 0.06; // m her hips are over the body's seat node, which is 2 cm under the seat's own place: as high as the girls sit (`driveSeatRaise`)
 const LEAN = 0.1; // radians she leans to the wheel
 const KEEP = 1.15; // a rig stays with its vehicle this much further out than it came, so one at the edge isn't swapped to and fro
@@ -168,8 +170,12 @@ export class LaneDrivers {
     rig.root.visible = false;
     const body = bodyMesh(rig);
     if (!body) throw new TypeError('a driver with no body');
-    rig.model.traverse((o) => { o.castShadow = o === body; }); // one shadow, not one for each button
+    rig.model.traverse((o) => {
+      o.castShadow = o === body; // one shadow, not one for each button
+      o.receiveShadow = true; // her clothes too, as her still figure's are: lit as if the cab had no roof, they went dark as the one took the other's place
+    });
     this.scene.add(rig.root);
+    this.prepare?.(rig.root);
     const paint = standardOf(body);
     const driver: Driver = { rig, sitHips, wears, sleeves, paint, halved: widened(paint, this.gltf), at: null };
     rig.posers.push(() => {
@@ -234,13 +240,10 @@ export class LaneDrivers {
       uvs[i * 2 + 1] = uv.getY(from);
     }
     hers.geometry = smoothed;
-    const shape = new THREE.BufferGeometry();
-    shape.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    shape.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    shape.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    shape.setIndex(from.index);
+    const head = hers.skeleton.bones.indexOf(d.rig.bones.Head);
+    const order = from.index ? Array.from(from.index.array) : Array.from({ length: n }, (_, i) => i);
     this.out(d);
-    return shape;
+    return coarser({ pos, nor, uvs, order, cell: (i) => (boneOf(i) === head ? FACE_CELL : CELL) });
   }
 
   /** Someone at the wheel of a body setting off: the driver with fewest vehicles out, as her still figure until it is near. */
@@ -308,6 +311,47 @@ export class LaneDrivers {
     if (!this.drivers.length) return 'no drivers yet';
     return `${this.sat.size} at the wheel, ${this.drivers.filter((d) => d.at).length} of ${this.drivers.length} near; ${this.drivers.map((d) => d.wears.join(' and ')).join('; ')}`;
   }
+}
+
+/**
+ * A shape with its points gathered into cells of `cell(i)` metres: each cell one point at the middle of its own, lit by their normals together, and the
+ * triangles that close up left out. A point keeps its own colour (its place in the paint), so a cell on the edge of a sleeve has one of each in one place.
+ */
+function coarser({ pos, nor, uvs, order, cell }: { pos: Float32Array, nor: Float32Array, uvs: Float32Array, order: number[], cell: (i: number) => number }): THREE.BufferGeometry {
+  const n = pos.length / 3;
+  const cells = new Map<string, { at: THREE.Vector3; way: THREE.Vector3; count: number }>();
+  const points = new Map<string, number>();
+  const made: Array<{ cell: string; u: number; v: number }> = [];
+  const to = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const size = cell(i);
+    const key = [0, 1, 2].map((k) => Math.round(pos[i * 3 + k] / size)).join() + `:${size}`;
+    const c = cells.get(key) ?? { at: new THREE.Vector3(), way: new THREE.Vector3(), count: 0 };
+    c.at.add(_at.fromArray(pos, i * 3));
+    c.way.add(_way.fromArray(nor, i * 3));
+    c.count++;
+    cells.set(key, c);
+    const point = `${key}:${uvs[i * 2].toFixed(2)}:${uvs[i * 2 + 1].toFixed(2)}`;
+    let p = points.get(point);
+    if (p === undefined) {
+      points.set(point, p = made.length);
+      made.push({ cell: key, u: uvs[i * 2], v: uvs[i * 2 + 1] });
+    }
+    to[i] = p;
+  }
+  const index: number[] = [];
+  for (let t = 0; t < order.length; t += 3) {
+    const [a, b, c] = [to[order[t]], to[order[t + 1]], to[order[t + 2]]];
+    const [ka, kb, kc] = [made[a].cell, made[b].cell, made[c].cell];
+    if (ka !== kb && kb !== kc && kc !== ka) index.push(a, b, c);
+  }
+  const attribute = (size: number, fill: (m: { cell: string; u: number; v: number }) => number[]): THREE.BufferAttribute => new THREE.BufferAttribute(new Float32Array(made.flatMap(fill)), size);
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', attribute(3, (m) => { const c = cells.get(m.cell); return c ? _at.copy(c.at).divideScalar(c.count).toArray() : [0, 0, 0]; }));
+  shape.setAttribute('normal', attribute(3, (m) => _way.copy(cells.get(m.cell)?.way ?? THREE.Object3D.DEFAULT_UP).normalize().toArray()));
+  shape.setAttribute('uv', attribute(2, (m) => [m.u, m.v]));
+  shape.setIndex(index);
+  return shape;
 }
 
 /** Whether her paint has the neckline's strip beside it (outfit.ts `withNecklineStrip`), which puts the model's own picture in its left half. */

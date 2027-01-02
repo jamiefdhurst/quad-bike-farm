@@ -21,6 +21,9 @@ import { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 import { addPostLivery } from './postLivery.ts';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.ts';
 import { numberPlate } from '../world/kits/numberPlates.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { PLATE_SIZES } from '../world/numberPlateFace.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { QuadLook, TrailerLook } from '../world/neighbourFarm.ts';
 
 /** A paint, as the models take it. */
@@ -50,15 +53,24 @@ const carSeat = (kind: string): ModelSpec['seat'] => ({ ...CARS[kind].seats.driv
 const carFeet = (kind: string): ModelSpec['feet'] => ({ y: CAR_FLOOR_TOP + CARS[kind].lift, z: CARS[kind].seats.driver.z + FOOT_REACH });
 
 // Where the back plate of a tractor or a UTV that goes on the road is fixed (#1741): a farm machine has one at its back and none in front. The farm's own have none.
-const TRACTOR_PLATE = { x: 0.62, y: 1.0, z: -1.475 }; // hung on the left mudguard, over its tail lamp
-const UTV_PLATE = { x: 0, y: 0.92, z: -1.676 }; // on the tailgate
+/** Where a plate goes on a body: its middle, its shape, and how far back to the panel it is bolted to, where it stands off on a bracket (its arms' heights and lengths). */
+interface PlateAt { x: number; y: number; z: number; shape: 'square' | 'long'; arms?: readonly (readonly [number, number])[] }
+// The tractor's stands behind the tail of its left mudguard, clear of the tread below and under its lamp; the buggy's is on the tailgate under its name.
+const TRACTOR_PLATE: PlateAt = { x: 0.62, y: 1.205, z: -1.505, shape: 'square', arms: [[0.05, 0.22], [-0.06, 0.1]] };
+const UTV_PLATE: PlateAt = { x: 0, y: 0.845, z: -1.685, shape: 'long' };
 
-/** `model` with the registration `reg` on a square plate at its back, on the body so it rocks with it. None without a registration. */
-function withRearPlate(model: THREE.Group, reg: string | null | undefined, at: { x: number, y: number, z: number }): THREE.Group {
+/** `model` with the registration `reg` on a plate at its back, on the body so it rocks with it. None without a registration. */
+function withRearPlate(model: THREE.Group, reg: string | null | undefined, at: PlateAt): THREE.Group {
   if (!reg) return model;
-  const plate = numberPlate(reg, { end: 'rear', shape: 'square', plain: true });
+  const plate = numberPlate(reg, { end: 'rear', shape: at.shape, plain: true });
   plate.position.set(at.x, at.y, at.z);
   plate.rotation.y = Math.PI;
+  if (at.arms) {
+    const { wide, high } = PLATE_SIZES[at.shape];
+    const parts = [new THREE.BoxGeometry(wide / 1000, high / 1000, 0.004).translate(0, 0, -0.003)];
+    for (const [y, long] of at.arms) for (const x of [-0.08, 0.08]) parts.push(new THREE.BoxGeometry(0.025, 0.004, long).translate(x, y, -long / 2));
+    plate.add(new THREE.Mesh(mergeGeometries(parts), paletteMaterial('paintedSteel', { colour: 0x1b1c1d })));
+  }
   (model.getObjectByName('bodyRoot') ?? model).add(plate);
   return model;
 }

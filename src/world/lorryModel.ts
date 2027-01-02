@@ -132,16 +132,22 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   add(worldBox(2.14, 0.11, 0.1, 1), paint, 0, 3.075, 0.5, cab); // the rail over the windscreen
   for (const sx of [-1, 1]) {
     add(worldBox(0.08, 0.5, 1.72, 1), paint, sx * 1.11, 1.97, 0, cab); // the side under the window
-    add(worldBox(0.08, 0.91, 0.31, 1), paint, sx * 1.11, 2.675, 0.395, cab); // the pillar at the windscreen and the one behind the door
+    add(worldBox(0.08, 0.91, 0.14, 1), paint, sx * 1.11, 2.675, 0.48, cab); // the pillar at the windscreen and the one behind the door
     add(worldBox(0.08, 0.91, 0.12, 1), paint, sx * 1.11, 2.675, -0.8, cab);
-    add(worldBox(0.08, 0.14, 0.98, 1), paint, sx * 1.11, 3.06, -0.25, cab); // over the window
+    add(worldBox(0.08, 0.14, 1.15, 1), paint, sx * 1.11, 3.06, -0.165, cab); // over the window
   }
   // Inside: the dash, a seat each side with its back and headrest, and the wheel, which a driver holds by its grips (visitors/laneDrivers.ts).
-  add(worldBox(2.1, 0.3, 0.3, 1), dark, 0, 2.06, 0.7, cab);
+  add(worldBox(2.1, 0.44, 0.32, 1), dark, 0, 2.06, 0.69, cab); // its top stands over the scuttle, to the foot of the glass
+  add(worldBox(0.52, 0.1, 0.2, 1), dark, LORRY_SEAT.x, 2.32, 0.64, cab); // the hood over its dials
+  add(worldBox(2.1, 0.012, 1.7, 1), dark, 0, LORRY_FLOOR + 0.006, 0, cab); // the mat
   for (const sx of [-1, 1]) {
     add(worldBox(0.5, 0.2, 0.5, 1), dark, sx * 0.5, LORRY_SEAT.y - 0.21, -0.08, cab);
     add(worldBox(0.46, 0.62, 0.1, 1), dark, sx * 0.5, LORRY_SEAT.y + 0.2, -0.34, cab).rotation.x = -0.12;
-    add(worldBox(0.26, 0.16, 0.08, 1), dark, sx * 0.5, LORRY_SEAT.y + 0.62, -0.4, cab);
+    for (const side of [-1, 1]) {
+      add(worldBox(0.07, 0.56, 0.16, 1), dark, sx * 0.5 + side * 0.215, LORRY_SEAT.y + 0.2, -0.31, cab).rotation.x = -0.12; // the sides of its back, round hers
+      add(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), steel, sx * 0.5 + side * 0.07, LORRY_SEAT.y + 0.53, -0.39, cab); // the headrest's posts
+    }
+    add(worldBox(0.26, 0.16, 0.08, 1), dark, sx * 0.5, LORRY_SEAT.y + 0.64, -0.4, cab);
   }
   const wheelAt = new THREE.Group();
   wheelAt.name = 'steeringWheel';
@@ -150,7 +156,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   cab.add(wheelAt);
   add(new THREE.TorusGeometry(0.21, 0.015, 6, 24).rotateX(Math.PI / 2), dark, 0, 0, 0, wheelAt);
   add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), dark, 0, 0, 0, wheelAt);
-  add(new THREE.CylinderGeometry(0.025, 0.03, 0.4, 8), dark, 0, -0.2, 0, wheelAt); // its column
+  add(new THREE.CylinderGeometry(0.025, 0.03, 0.5, 8), dark, 0, -0.25, 0, wheelAt); // its column
   for (const a of [-1, 0, 1]) add(new THREE.BoxGeometry(0.03, 0.012, 0.2).translate(0, 0, 0.1).rotateY(a * 2.1 + Math.PI), dark, 0, 0, 0, wheelAt);
   for (const [name, sx] of [['gripLeft', 1], ['gripRight', -1]] as const) {
     const grip = new THREE.Object3D();
@@ -160,7 +166,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   }
   add(new THREE.BoxGeometry(2.06, 0.82, 0.04), glass, 0, 2.62, 0.56, cab); // windscreen
   for (const sx of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.04, 0.75, 1.0), glass, sx * 1.16, 2.62, -0.25, cab); // side windows
+    add(new THREE.BoxGeometry(0.04, 0.77, 1.16), glass, sx * 1.13, 2.61, -0.165, cab); // side windows
     add(new THREE.BoxGeometry(0.03, 1.05, 1.05), paint, sx * 1.16, 1.55, -0.1, cab); // a door panel proud of the wall
     add(new THREE.BoxGeometry(0.06, 0.04, 0.2), dark, sx * 1.2, 1.7, 0.3, cab); // its handle
     add(worldBox(0.1, 0.05, 0.45, 1), steel, sx * 1.12, 0.62, 0.25, cab); // the step
