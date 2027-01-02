@@ -2,7 +2,7 @@
 // with the Street furniture kit's wheelie bins, and a bus stop flag with its timetable case. Each `build...` makes one thing standing at the origin facing +z, ready to be placed and turned.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { canvasTexture, frontOnly, worldBox } from './outbuildingProps.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { timberTexture, plank, shadedTimberMaterial } from './kits/timber.ts';
 import { binPart, binBrick, recyclingBox, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
@@ -92,7 +92,7 @@ export function buildPostbox(random: Random): THREE.Group {
   const lamp = body.build();
   lamp.name = 'lampBody';
   g.add(lamp);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(face.w, face.h, 0.01), new THREE.MeshStandardMaterial({ map: postboxTexture(own), roughness: 0.5, metalness: 0.15 }));
+  const plate = new THREE.Mesh(frontOnly(new THREE.BoxGeometry(face.w, face.h, 0.01), 0.004, 0.5), new THREE.MeshStandardMaterial({ map: postboxTexture(own), roughness: 0.5, metalness: 0.15 }));
   plate.name = 'lampFace';
   plate.position.set(0, face.top - face.h / 2, face.z);
   g.add(plate);

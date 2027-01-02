@@ -41,6 +41,27 @@ describe('the gates kit', () => {
     expect(bounds(gateLeafPieces('steel', 2, { dir: 1 })).min.x).toBeGreaterThan(-0.1);
   });
 
+  it.each([['one that does not latch', {}], ['one that latches', { latch: 1 }]])('runs the grain along a five-bar leaf\'s rails and brace, %s: the texture\'s v goes the length of their broad faces (#2109)', (_, opts) => {
+    const lying = gateLeafPieces('five-bar', 3, opts).filter(({ role, geo }) => {
+      geo.computeBoundingBox();
+      return role === 'wood' && geo.boundingBox.max.z - geo.boundingBox.min.z > 2;
+    });
+    expect(lying).toHaveLength(6); // five rails and the brace
+    for (const [i, { geo }] of lying.entries()) {
+      const { position: p, normal: n, uv } = geo.attributes;
+      const broad = [...Array(p.count).keys()].filter((k) => Math.abs(n.getX(k)) > 0.99);
+      expect(broad).toHaveLength(8);
+      for (const k of broad) for (const j of broad) {
+        if (n.getX(k) !== n.getX(j)) continue;
+        const along = Math.abs(p.getZ(k) - p.getZ(j)) > 1;
+        // From one end to the other v goes at least the rail's length; from its foot to its top v stands still and u goes no more than its height.
+        if (along) expect(Math.abs(uv.getY(k) - uv.getY(j)), `${i}`).toBeGreaterThan(2.8);
+        else expect(Math.abs(uv.getY(k) - uv.getY(j)), `${i}`).toBeCloseTo(0, 6);
+        expect(Math.abs(uv.getX(k) - uv.getX(j)), `${i}`).toBeLessThan(0.12);
+      }
+    }
+  });
+
   it('refuses a kind it has not got, and a piece with no material to take', () => {
     expect(() => gatePostPieces('marble')).toThrow(/marble/);
     expect(() => gateLeafPieces('kissing', 1)).toThrow(/kissing/);

@@ -102,7 +102,7 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
 
 /**
  * The walls and the roof. `b`: { halfX, halfZ, wallHeight, ridge }. `m`: { wall, roof, ridgeCap, fascia, iron, stone }. Walls are a plinth and a block
- * (the block's foot sunk 0.4 m so no gap shows on a slope); the roof overhangs the eaves by `eave` and the gables by `verge`, with fascia and
+ * (the block's foot sunk 0.4 m so no gap shows on a slope, the plinth's 5 cm deeper so the two share no plane, #1077); the roof overhangs the eaves by `eave` and the gables by `verge`, with fascia and
  * barge boards, ridge tiles, a gutter under each eave (`eavesGutter`) and a downpipe near the corner each end (`downpipe`). Returns where the eaves and
  * ridge are. A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
  * `gap` is the stretch of the front, local x to x, that something standing out through its eave takes (a cross gable), where the gutter stops either side. `pipes` puts
@@ -117,7 +117,7 @@ export function shellAndRoof(
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
   if (solidWalls) f.box(halfX * 2, wH + sink, halfZ * 2, m.wall, 0, (wH - sink) / 2, 0, 1.2);
-  if (solidWalls && plinth) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
+  if (solidWalls && plinth) f.box(halfX * 2 + 0.08, plinth + sink + 0.05, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink - 0.05) / 2, 0, 1);
   // The gables, set into the ends of the roof.
   if (gables) for (const side of [-1, 1]) f.add(gableGeometry(halfZ * 2, R - wH, 0.4, 1.2, (wH + sink) / 1.2), m.wall, side * (halfX - 0.2), wH, 0);
   const over = halfZ + eave;
@@ -281,7 +281,7 @@ export function windowAt(
   glass.userData.window = true;
   f.box(w, 0.045, 0.08, m.paint, x, y, z + out, 0.6); // the meeting rail across the middle
   // The cill: a slab sticking out 0.12 m, longer than the frame, on a pair of small corbels.
-  const cill = f.box(w + 0.34, 0.07, 0.2, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.1, 1);
+  const cill = f.box(w + 0.34, 0.07, 0.21, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.095, 1); // its back 1 cm into the wall, past the corbels' (#1077)
   cill.userData.cill = true;
   for (const sx of [-1, 1]) f.box(0.07, 0.1, 0.12, m.stone, x + sx * (w / 2 + 0.04), y - h / 2 - bar - 0.1, z + s * 0.06, 1);
   // The lintel.
@@ -295,7 +295,7 @@ export function windowAt(
     for (const sx of [-1, 1]) {
       const sh = f.box(w / 2 - 0.01, h + 0.1, 0.035, shutters, x + sx * (w / 2 + w / 4 + bar + 0.02), y, z + out, 0.6);
       sh.userData.shutter = true;
-      for (let k = -2; k <= 2; k++) f.box(w / 2 - 0.05, 0.02, 0.045, m.paintDark, x + sx * (w / 2 + w / 4 + bar + 0.02), y + k * (h / 5.4), z + out + s * 0.005, 0.6); // louvres
+      for (let k = -2; k <= 2; k++) f.box(w / 2 - 0.05, 0.02, 0.035, m.paintDark, x + sx * (w / 2 + w / 4 + bar + 0.02), y + k * (h / 5.4), z + out + s * 0.01, 0.6); // louvres, let into its face
     }
   }
   if (flowers) flowerBox(f, m, x, y - h / 2 - bar - 0.22, z + s * 0.22, w + 0.1, s, first);
@@ -503,10 +503,12 @@ export function bayWindow(
     const gl = new THREE.Mesh(paneBox(pw, h, 0.05, room, part), lit ? m.glow : m.glass);
     gl.position.z = -0.02; // 4 cm behind the frame's faces
     g.add(gl);
-    box(pw + 0.1, 0.08, 0.08, m.paint, 0, h / 2 + 0.04, 0);
-    box(pw + 0.1, 0.08, 0.08, m.paint, 0, -h / 2 - 0.04, 0);
-    for (const sx of [-1, 1]) box(0.08, h + 0.16, 0.08, m.paint, sx * (pw / 2 + 0.01), 0, 0);
-    box(pw, 0.05, 0.09, m.paint, 0, 0, 0);
+    // No two share a plane (#1077): the rails are 5 mm proud of the stiles let in between them, and a side pane's are 6 mm deeper above and below than the front's they meet.
+    const deeper = part === 'whole' ? 0 : 0.012;
+    box(pw + 0.112, 0.08 + deeper, 0.08, m.paint, 0, h / 2 + 0.04, 0);
+    box(pw + 0.112, 0.08 + deeper, 0.08, m.paint, 0, -h / 2 - 0.04, 0);
+    for (const sx of [-1, 1]) box(0.08, h + 0.02 + deeper, 0.07, m.paint, sx * (pw / 2 + 0.01), 0, 0);
+    box(pw, 0.05 + deeper, 0.08, m.paint, 0, 0, 0);
   };
   pane(x, zf, front, s > 0 ? 0 : Math.PI);
   // A side pane runs from the wall (x +- w/2) to the front pane's end (x +- front/2): `run` along the wall and `depth` out, facing outwards and along.
@@ -631,10 +633,10 @@ export function porch(
   const half = w / 2 + 0.25;
   const slopeLen = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
-  // The two slopes overlap at the ridge, so one runs 2 cm further out than the other: with their ends in one plane they flickered (found testing #1204).
+  // The two slopes overlap at the ridge, so one runs 2 cm further out than the other and 1 cm further into the wall: with their ends in one plane they flickered (found testing #1204, #1077).
   for (const sx of [-1, 1]) {
-    const more = sx > 0 ? 0.02 : 0;
-    const slab = f.box(slopeLen, 0.06, depth + 0.3 + more, roofMat, x + sx * half / 2, height + rise / 2 + 0.02, wallZ + s * (depth / 2 + 0.1 + more / 2), 1);
+    const [more, into] = sx > 0 ? [0.02, 0.01] : [0, 0];
+    const slab = f.box(slopeLen, 0.06, depth + 0.3 + more + into, roofMat, x + sx * half / 2, height + rise / 2 + 0.02, wallZ + s * (depth / 2 + 0.1 + (more - into) / 2), 1);
     slab.rotation.z = -sx * ang;
   }
   // The gable end in the wall's material above the beam, as a thin triangle facing out (gableGeometry faces along x, so it is turned to face z).
@@ -693,7 +695,7 @@ export function crossGable(
     x: number, w?: number, projection?: number, wallZ: number, wallHeight: number, ridge: number, roofMat?: THREE.Material, mainRidge?: number | null, roofInfo?: RoofInfo | null,
   },
 ): void {
-  const sink = 0.4;
+  const sink = 0.5; // deeper than the main walls and their plinth go (`shellAndRoof`), so their feet share no plane (#1077)
   // Its roof runs back until the main roof's slope covers its ridge, when the main roof is given; it stood proud of the slope otherwise (found testing #1204).
   const front = wallZ + projection + 0.4;
   let back = wallZ - 1.0;
@@ -706,17 +708,18 @@ export function crossGable(
   const rise = ridge - wallHeight;
   const zc = wallZ + projection / 2 - 0.1;
   f.box(w, wallHeight + sink, projection + 0.2, m.wall, x, (wallHeight - sink) / 2, zc, 1.2);
-  f.box(w + 0.08, 0.5 + sink, projection + 0.28, m.stone, x, (0.5 - sink) / 2, zc, 1);
+  f.box(w + 0.08, 0.98, projection + 0.28, m.stone, x, 0.016, zc, 1); // its plinth, 6 mm higher than the main one it runs into, its foot between that one's and its wall's; under a metre tall, or its stone starts over along its top
   f.add(gableGeometry(w, rise, 0.4, 1.2, (wallHeight + sink) / 1.2), m.wall, x, wallHeight, wallZ + projection - 0.1, Math.PI / 2);
   const half = w / 2 + 0.28;
   const slopeLen = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
   for (const sx of [-1, 1]) {
-    const slab = f.box(slopeLen, 0.1, roofLen, roofMat, x + sx * half / 2, wallHeight + rise / 2 + 0.03, roofZ, 1);
+    // As the main roof's (#1511): one slope 6 mm longer at each end than the other, the fascia's end 2 cm in under them and the ridge cap past both (#1077).
+    const slab = f.box(slopeLen, 0.1, roofLen + (sx > 0 ? 0.012 : 0), roofMat, x + sx * half / 2, wallHeight + rise / 2 + 0.03, roofZ, 1);
     slab.rotation.z = -sx * ang;
-    f.box(0.04, 0.2, projection + 1.4, m.fascia, x + sx * (half - 0.01), wallHeight + 0.02, wallZ + (projection + 0.4) / 2 - 0.5, 0.6);
+    f.box(0.04, 0.2, projection + 1.38, m.fascia, x + sx * (half - 0.01), wallHeight + 0.02, wallZ + (projection + 0.38) / 2 - 0.5, 0.6);
   }
-  const cap = f.box(0.16, 0.16, roofLen, m.ridgeCap ?? roofMat, x, ridge + 0.1, roofZ, 0.6);
+  const cap = f.box(0.16, 0.16, roofLen + 0.015, m.ridgeCap ?? roofMat, x, ridge + 0.1, roofZ + 0.0275, 0.6); // 3.5 cm out past the slopes, its back 2 cm short of theirs
   cap.rotation.z = Math.PI / 4;
   const solid = crossGableBox({ x, w, projection, wallZ }); // as the placement list has it (villagePlaces.ts, #1228)
   f.solid(solid.x, wallHeight / 2, solid.z, solid.hx, wallHeight / 2 + 0.6, solid.hz);

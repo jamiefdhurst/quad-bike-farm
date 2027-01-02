@@ -123,7 +123,7 @@ export function signBoard(
   ctx: Pick<VillageContext, 'M' | 'night'>, f: Frame, tex: THREE.Texture, w: number, h: number, x: number, y: number, z: number, face = 1, strength = 0.35,
 ): THREE.Mesh {
   const { M } = ctx;
-  f.box(w + 0.14, h + 0.14, 0.08, M.paintDark, x, y, z + face * 0.02, 0.6);
+  f.box(w + 0.14, h + 0.14, 0.069, M.paintDark, x, y, z + face * 0.0145, 0.6); // (a little shallower than the shutters over the pub's, whose feet its top is up behind, #1077)
   const plane = f.add(new THREE.PlaneGeometry(w, h), signMaterial(ctx, tex, strength), x, y, z + face * 0.065);
   if (face < 0) plane.rotation.y = Math.PI;
   return plane;
@@ -283,8 +283,8 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
  */
 export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: VillageMaterials, back: number, ground: (x: number, z: number) => number = () => 0): void {
   const outer = back - 3.0; // the back wall's outer face
-  f.box(6.43, 0.65, 0.33, M.brick, 0, 0.125, back - 2.875, 1); // the plinth, sunk 0.2 m, its back run between the sides' so no faces share
-  for (const sx of [-1, 1]) f.box(0.32, 0.65, 3.04, M.brick, sx * 3.375, 0.125, back - 1.52, 1);
+  f.box(6.43, 0.664, 0.33, M.brick, 0, 0.118, back - 2.875, 1); // the plinth, sunk 0.2 m, its back run between the sides' and each foot a little deeper than the walls' and the other's, so no faces share
+  for (const sx of [-1, 1]) f.box(0.32, 0.67, 3.04, M.brick, sx * 3.375, 0.115, back - 1.52, 1);
   f.box(7.44, 0.24, 0.025, M.fascia, 0, 3.23, back - 3.2125, 0.6); // the fascia round the roof's three open edges
   for (const sx of [-1, 1]) f.box(0.025, 0.24, 3.4, M.fascia, sx * 3.7125, 3.23, back - 1.5, 0.6);
   f.box(7.5, 0.04, 0.06, M.lead, 0, 3.36, back - 3.215, 1); // the drip trim along its top
@@ -322,7 +322,7 @@ export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: 
 function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: number, y: number, wallZ: number): THREE.Material {
   const { M } = ctx;
   const arm = 1.45;
-  f.box(0.1, 0.5, 0.1, M.iron, x, y - 0.1, wallZ + 0.05, 0.6); // the wall plate
+  f.box(0.1, 0.49, 0.1, M.iron, x, y - 0.095, wallZ + 0.05, 0.6); // the wall plate, its foot clear of the plane of the shutters' beside it
   f.box(0.06, 0.06, arm + 0.05, M.iron, x, y, wallZ + arm / 2, 0.6); // the arm
   // A scroll under the arm: a quarter circle from the wall to the arm.
   const sc = f.add(new THREE.TorusGeometry(0.4, 0.022, 6, 14, Math.PI / 2), M.iron, x, y - 0.4, wallZ + 0.4);
@@ -337,7 +337,7 @@ function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: numbe
   f.box(0.06, bh + 0.1, bw + 0.1, M.timber, x, cy, z, 0.6);
   const mat = signMaterial(ctx, tex, 0.25);
   for (const s of [-1, 1]) {
-    const p = f.add(new THREE.PlaneGeometry(bw, bh), mat, x + s * 0.032, cy, z);
+    const p = f.add(new THREE.PlaneGeometry(bw, bh), mat, x + s * 0.0345, cy, z); // painted on both sides, as a hanging sign is read from both ways along the street
     p.rotation.y = (s * Math.PI) / 2;
   }
   f.add(new THREE.BoxGeometry(0.08, 0.05, bw + 0.14), M.brass, x, cy + bh / 2 + 0.07, z);
@@ -361,14 +361,14 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   doorAt(f, m, { x: 0, w: 1.2, h: 2.2, wallZ: front, face: 1, colour: '#7a1f2b', lamp: false });
   // A canopy over the door on two posts, with lanterns either side of it.
   for (const sx of [-1, 1]) {
-    f.box(0.12, 2.5, 0.12, M.timber, sx * 1.05, 1.25, front + 1.25, 0.6);
+    f.box(0.12, 2.47, 0.12, M.timber, sx * 1.05, 1.265, front + 1.25, 0.6); // its foot in the stone, not on its plane
     f.box(0.3, 0.2, 0.3, M.stone, sx * 1.05, 0.1, front + 1.25, 1);
     f.add(new THREE.CylinderGeometry(0.1, 0.12, 0.34, 6), M.lampGlow, sx * 2.0, 2.45, front + 0.12);
     f.add(new THREE.ConeGeometry(0.15, 0.14, 6), M.iron, sx * 2.0, 2.69, front + 0.12);
   }
   const canopy = f.box(2.9, 0.07, 1.6, M.slate, 0, 2.68, front + 0.75, 1);
   canopy.rotation.x = 0.16;
-  f.box(2.9, 0.16, 0.08, M.paintDark, 0, 2.5, front + 1.5, 0.6);
+  f.box(2.88, 0.16, 0.08, M.paintDark, 0, 2.5, front + 1.5, 0.6);
   // The name board over the ground floor, lit after dark.
   signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: 'FREE HOUSE · ALES · GOOD FOOD', bg: '#1b2f22', fg: '#e8d9a0', font: 'bold 82px Georgia, serif', width: 1536, height: 192 }), 11.8, 0.82, 0, 3.18, front, 1, 0.45);
   for (const x of [-6.4, -3.2, 0, 3.2, 6.4]) windowAt(f, m, { x, y: 4.35, w: 1.0, h: 1.3, wallZ: front, face: 1, shutters: M.paintDark, flowers: x === 0 || x === 6.4 });
@@ -388,7 +388,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   }
   // The kitchen extension: three rendered walls (the pub's own back wall is the fourth) under the lead roof, not a solid block.
   f.box(7, 3.2, 0.25, M.renders['#ece5d0'], 0, 1.6 - 0.2, back - 2.875, 1.2);
-  for (const sx of [-1, 1]) f.box(0.25, 3.2, 3, M.renders['#ece5d0'], sx * 3.375, 1.6 - 0.2, back - 1.5, 1.2);
+  for (const sx of [-1, 1]) f.box(0.25, 3.2, 2.8, M.renders['#ece5d0'], sx * 3.375, 1.6 - 0.2, back - 1.35, 1.2); // from the back one's inner face to 5 cm into the pub's wall
   f.box(7.4, 0.2, 3.4, M.lead, 0, 3.25, back - 1.5, 1);
   kitchenDressing(f, m, M, back, underfoot(ctx, f));
   f.add(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 10), M.lead, 1.8, 4.1, back - 1.5);
@@ -581,9 +581,14 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
     f.box(w, h, d, M.brick, px, py, pz, 1.2);
     f.solid(px, py, pz, w / 2, h / 2, d / 2);
   };
-  // Back and side walls whole; the front in pieces round the bay window and the door.
+  // Back and side walls whole, the sides drawn between the front and the back so no two share a plane at a corner (#1077), with the brickwork carried on
+  // round from it; the front in pieces round the bay window and the door.
   wallBox(halfX * 2, wH + 0.4, t, 0, (wH - 0.4) / 2, -halfZ + t / 2);
-  for (const sx of [-1, 1]) wallBox(t, wH + 0.4, halfZ * 2, sx * (halfX - t / 2), (wH - 0.4) / 2, 0);
+  for (const sx of [-1, 1]) {
+    const uv = f.box(t, wH + 0.4, halfZ * 2 - t * 2, M.brick, sx * (halfX - t / 2), (wH - 0.4) / 2, 0, 1.2).geometry.getAttribute('uv');
+    for (let i = 0; i < 8; i++) uv.setX(i, uv.getX(i) + t / 1.2);
+    f.solid(sx * (halfX - t / 2), (wH - 0.4) / 2, 0, t / 2, (wH + 0.4) / 2, halfZ);
+  }
   const parts = shopParts(b); // where the placement list has them (villagePlaces.ts, #1228)
   const bayX = parts.bay.x;
   const bayHalf = VILLAGE_SOLID.bay.half;
@@ -606,14 +611,14 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   const plaster = M.renders['#ece5d0'];
   for (const sx of [-1, 1]) f.box(0.02, 2.88, halfZ * 2 - t * 2, plaster, sx * (halfX - t - 0.006), 1.47, 0, 1.2);
   for (const [x0, x1, y0, y1] of [[-halfX + t, bayX - bayHalf, 0.03, 2.91], [bayX - bayHalf, bayX + bayHalf, 0.03, 0.65], [bayX - bayHalf, bayX + bayHalf, 2.55, 2.91], [bayX + bayHalf, doorX - doorHalf, 0.03, 2.91], [doorX - doorHalf, doorX + doorHalf, 2.26, 2.91], [doorX + doorHalf, halfX - t, 0.03, 2.91]]) {
-    f.box(x1 - x0, y1 - y0, 0.02, plaster, (x0 + x1) / 2, (y0 + y1) / 2, halfZ - t - 0.006, 1.2);
+    f.box(x1 - x0, y1 - y0, 0.02, plaster, (x0 + x1) / 2, (y0 + y1) / 2, halfZ - t - 0.01, 1.2); // on the brick, not into it, as their ends are the brick's
   }
   f.box(halfX * 2 - t * 2, 2.88, 0.02, plaster, 0, 1.47, -halfZ + t + 0.006, 1.2);
   // And the wall's thickness round the bow window, over a painted sill.
-  for (const s of [-1, 1]) f.box(0.02, 1.9, t - 0.004, plaster, bayX + s * (bayHalf - 0.007), 1.6, frontZ, 1.2);
+  for (const s of [-1, 1]) f.box(0.02, 1.9, t - 0.014, plaster, bayX + s * (bayHalf - 0.007), 1.6, frontZ, 1.2);
   for (const s of [-1, 1]) f.box(0.1, 1.9, 0.02, M.paint, bayX + s * (bayHalf + 0.05), 1.6, halfZ + 0.012, 0.6); // and the wall's face between it and the panes
-  f.box(bayHalf * 2, 0.02, t - 0.004, plaster, bayX, 2.543, frontZ, 1.2);
-  f.box(bayHalf * 2, 0.03, t - 0.004, M.paint, bayX, 0.66, frontZ, 0.6);
+  f.box(bayHalf * 2 - 0.012, 0.02, t - 0.004, plaster, bayX, 2.543, frontZ, 1.2);
+  f.box(bayHalf * 2 - 0.012, 0.03, t - 0.004, M.paint, bayX, 0.66, frontZ, 0.6);
   // The floor, the ceiling and the first floor above.
   f.box(halfX * 2 - t * 2, 0.1, halfZ * 2 - t * 2, M.paving, 0, 0.0, 0, 1.2);
   f.box(halfX * 2 - t * 2, 0.12, halfZ * 2 - t * 2, M.timber, 0, 2.95, 0, 0.8);
@@ -623,8 +628,8 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   bayWindow(f, mixed(M, { glow: M.clear, glass: M.clear }), { x: bayX, w: 4.4, depth: 0.5, h: 1.8, base: 0.65, wallZ: halfZ, roofMat: M.lead, lit: false });
   signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), bg: '#2a4a36', fg: '#f0e6b8', font: 'bold 84px Georgia, serif', width: 1536, height: 192, along: OFFICE_BOARD.name / 10.4 }), 10.4, 0.8, 0, 3.4, halfZ, 1, 0.4);
   for (const sx of [-1, 1]) f.box(0.11, 2.25, t + 0.06, M.paint, doorX + sx * (doorHalf + 0.045), 1.12, halfZ - t / 2, 0.6); // the door frame, jambs and head, the jambs 1 cm in front of the bricks they line
-  f.box(doorHalf * 2 + 0.2, 0.1, t + 0.06, M.paint, doorX, 2.2, halfZ - t / 2, 0.6);
-  f.box(1.3, 0.1, 0.1, M.stone, doorX, 2.25, halfZ, 1); // lintel
+  f.box(doorHalf * 2, 0.1, t + 0.048, M.paint, doorX, 2.2, halfZ - t / 2, 0.6); // the head let in a centimetre between the jambs
+  f.box(1.32, 0.1, 0.1, M.stone, doorX, 2.25, halfZ, 1); // lintel
   // The step is deep enough to stand the open door on, which hangs from the right jamb swung out to 75 degrees, clear of the step and the doorway.
   f.box(1.9, 0.15, 1.0, M.stone, doorX + 0.2, 0.075, halfZ + 0.5, 1);
   const swing = (75 * Math.PI) / 180;
@@ -992,7 +997,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);
   for (const m of marks.lines) w.box(m.w, 0.012, m.d, paintMat, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
   for (const m of marks.drains) w.box(m.w, 0.012, m.d, M.grating, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
-  // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane.
+  // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane, so it reads from both, each the right way round.
   const { x: bx, z: bz, yaw: turn } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;
   w.box(0.12, 2.0, 0.12, M.iron, bx, by + 1.0, bz, 0.6); // the post stops at the board's foot, so it never shows through the text

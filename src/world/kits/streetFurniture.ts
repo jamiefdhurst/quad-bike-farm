@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { canvasTexture } from '../outbuildingProps.ts';
+import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { paintedSteelTexture } from './metal.ts';
 import { plank, timberTexture } from './timber.ts';
 import { streamFor } from '../propStreams.ts';
@@ -259,6 +259,17 @@ function facedWith(box: THREE.BufferGeometry, parts: THREE.BufferGeometry[]): TH
   all.addGroup(0, index.length - 6, 0);
   all.addGroup(index.length - 6, 6, 1);
   return all;
+}
+
+/**
+ * A timber board `w` by `h` by `d` in its two materials' parts, for a builder that gathers its parts by material (one mesh of two materials is `facedWith`):
+ * `face`, its +z face, the whole of a picture to it, and `bare`, its back and edges, `tile` m of timber across the grain and along it, the grain running across the board.
+ */
+export function paintedBoard(w: number, h: number, d: number, tile: readonly [number, number]): { face: THREE.BufferGeometry, bare: THREE.BufferGeometry } {
+  const bare = worldBox(h, w, d, ...tile);
+  bare.setIndex(Array.from(bare.index?.array ?? []).filter((_, i) => i < 24 || i >= 30)); // without its +z face
+  bare.clearGroups();
+  return { face: new THREE.PlaneGeometry(w, h).translate(0, 0, d / 2), bare: bare.rotateZ(Math.PI / 2) };
 }
 
 /** Where on the letter box things stand, in metres from the foot of its plate (#1481): the body's foot and top, the flap's hinge and the lock. */
@@ -577,6 +588,7 @@ export const KIT: Kit = {
     { name: 'streetBench', about: 'A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z', takes: 'nothing', sample: streetBench },
   ],
   helpers: {
+    paintedBoard: 'a timber board painted on its front only, its face and the rest of it apart, for a builder that gathers by material',
     binPart: 'colours and textures a geometry for the shared material, for a place that adds its own bits to a stand of bins',
     onBusSheet: 'lays a geometry\'s uvs on a patch of the bus stops\' sheet, for the shelter\'s own lettered boards',
     castingMaterials: 'the two materials the street\'s castings and their panes are drawn in, for whoever lights or tests them',

@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
+import { corrugatedTexture, frontOnly, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
@@ -671,7 +671,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   for (const [ox, oz] of [[-0.33, -0.2], [0.33, -0.2], [0, 0.32]]) {
     P.tube(0.27, 0.8, m.drum, px + ox, 0.56, southZ + 0.7 + oz, 'y', 0.27, 16);
     P.tube(0.285, 0.06, m.dark, px + ox, 0.975, southZ + 0.7 + oz, 'y', 0.285, 16); // its lid, sunk a little into the drum
-    P.add(new THREE.BoxGeometry(0.25, 0.18, 0.02), m.label, px + ox, 0.6, southZ + 0.7 + oz + 0.275); // the label (flat, on its front), the whole of it to a face
+    P.add(frontOnly(new THREE.BoxGeometry(0.25, 0.18, 0.02), 0.5, 0.86), m.label, px + ox, 0.6, southZ + 0.7 + oz + 0.275); // the label (flat, on its front), the whole of it to a face
   }
 
   fixedBox?.(x, y0 + wh / 2, z, halfX, wh / 2 + 0.5, halfZ);
@@ -828,7 +828,7 @@ export function buildTankRoom(r: Omit<DairyBuilding, 'ridge'>, parlour: Pick<Dai
   P.between([stubX, stubY, sz], [stubX, stubY, sz + 0.55], 0.05, m.stainless, 10);
   P.tube(0.07, 0.1, m.galv, stubX, stubY, sz + 0.6, 'z', 0.07, 10); // the coupling
   P.tube(0.06, 0.06, m.dark, stubX, stubY, sz + 0.68, 'z', 0.06, 10); // the dust cap
-  P.box(0.5, 0.32, 0.03, m.collect, x - 1.45, 1.6, sz + t / 2 + 0.02, 0.5); // the collection point's board, on the wall's outer face
+  P.add(frontOnly(new THREE.BoxGeometry(0.5, 0.32, 0.03), 0.5, 0.925), m.collect, x - 1.45, 1.6, sz + t / 2 + 0.02); // the collection point's board, on the wall's outer face, the whole of it to its front
   fixedBox?.(x - 0.4, y0 + ty, tz, 1.5, tr + 0.4, tr); // the tank
   return P.group;
 }
@@ -1053,10 +1053,7 @@ function loadingPipe(put: (geo: THREE.BufferGeometry, mat: THREE.Material, name:
 
 /** A sign's board `w` by `h`, its back let into the wall at z = 0: the texture on its front, and the plain white of the texture's edge on its sides. */
 function signBoard(w: number, h: number): THREE.BufferGeometry {
-  const board = new THREE.BoxGeometry(w, h, 0.02).translate(0, 0, -0.002);
-  const uv = board.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) if (i < 16 || i >= 20) uv.setXY(i, 0.01, 0.5);
-  return board;
+  return frontOnly(new THREE.BoxGeometry(w, h, 0.02), 0.01, 0.5).translate(0, 0, -0.002);
 }
 
 /**

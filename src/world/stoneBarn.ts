@@ -151,10 +151,10 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
     // The plinth, 4 cm proud of the wall, the ends' between the long walls' and stopping either side of the door's jambs.
     const runs = notch.length ? [[-half - 0.04, -DOOR.w / 2 - JAMB + 0.02], [DOOR.w / 2 + JAMB - 0.02, half + 0.04]] : [end ? [0.06 - half, half - 0.06] : [-half - 0.04, half + 0.04]];
     for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a, plinth + SUNK, 0.1, TILE.u, TILE.v), rubble, (a + z) / 2, (plinth - SUNK) / 2, -0.01);
-    for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a + 0.02, 0.07, 0.12, 2), dressed, (a + z) / 2, plinth, 0.003); // its weathered course
+    for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a + 0.02, end ? 0.058 : 0.07, 0.14, 2), dressed, (a + z) / 2, plinth, -0.007); // its weathered course, 2 cm further in than the plinth and the ends' 6 mm shallower than the long walls' they meet (#1077)
     for (const s of notch.length ? [-1, 1] : []) { // and on above the jamb's wide lowest stone to the narrower one
       wall.add(worldBox(JAMB - 0.3, plinth - 0.55, 0.1, TILE.u, TILE.v), rubble, s * (DOOR.w / 2 + 0.28 + (JAMB - 0.3) / 2), (plinth + 0.55) / 2, -0.01);
-      wall.add(worldBox(JAMB - 0.3, 0.07, 0.12, 2), dressed, s * (DOOR.w / 2 + 0.27 + (JAMB - 0.3) / 2), plinth, 0.003);
+      wall.add(worldBox(JAMB - 0.3, 0.07, 0.14, 2), dressed, s * (DOOR.w / 2 + 0.27 + (JAMB - 0.3) / 2), plinth, -0.007);
     }
 
     for (const o of own) {
@@ -237,7 +237,7 @@ function cartDoor(
   addPadlock(lock, { lock: M.gutter, dark }, 0.105, 1.152, face + 0.056);
   at.group.add(lock.build());
   at.box(0.03, 0.3, 0.02, steel, 0.34, 1.28, face + 0.055, 0.6);
-  for (const y of [1.16, 1.4]) at.box(0.024, 0.04, 0.05, steel, 0.34, y, face + 0.026, 0.6);
+  for (const y of [1.16, 1.4]) at.box(0.022, 0.04, 0.05, steel, 0.34, y, face + 0.026, 0.6);
   // The drop bolt on the right-hand leaf: a round bar in two keeps, its handle turned out, down into its socket in the sill.
   at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), steel, 0.13, 0.34, face + 0.024);
   at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), steel, 0.175, 0.57, face + 0.024);

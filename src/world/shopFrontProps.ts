@@ -414,7 +414,7 @@ function bikeHoop(g: THREE.Object3D, steel: THREE.Material, at: (x: number, z: n
   }
 }
 
-/** The newspaper board: two leaves hinged at the top, each a tube frame round a steel sheet with the bill behind two wires, and a stay between them low down. */
+/** The newspaper board: two leaves hinged at the top, each a tube frame round a steel sheet with the bill behind two wires, and a stay between them low down. A pavement board is lettered on both its leaves, each the right way round from its own side. */
 function newsBoard(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material, at: (x: number, z: number) => number): void {
   const { w, h, lean } = NEWS_BOARD;
   const R = 0.012;

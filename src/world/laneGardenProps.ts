@@ -324,7 +324,7 @@ function waterButt(f: Frame, M: GardenContext['M'], t: GardenThing, house: Bound
   plastic.push(binPart(new THREE.CylinderGeometry(0.24, 0.255, 0.05, 16).translate(t.x, foot + 0.88, t.z), [0.05, 0.11, 0.06]));
   plastic.push(binPart(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 8).translate(t.x, foot + 0.914, t.z), [0.03, 0.03, 0.03]));
   f.box(0.03, 0.03, 0.09, M.brass, t.x, foot + 0.1, t.z - 0.27, 0.6); // the tap, to the garden
-  f.box(0.02, 0.05, 0.02, M.brass, t.x, foot + 0.075, t.z - 0.305, 0.6);
+  f.box(0.02, 0.05, 0.02, M.brass, t.x, foot + 0.075, t.z - 0.301, 0.6);
   // The diverter, level from the downpipe into the butt's shoulder.
   const { from, to } = diverterEnds(t, house);
   const way = new THREE.Vector3(to[0] - from[0], 0, to[1] - from[1]);
@@ -347,10 +347,10 @@ function washingLine(f: Frame, M: GardenContext['M'], posts: readonly GardenThin
   for (const dz of [-0.32, 0.32]) {
     for (let k = 0; k < N; k++) {
       const [y0, y1] = [sag(k / N), sag((k + 1) / N)];
-      const wire = f.box(Math.hypot(span / N, y1 - y0) + 0.004, 0.007, 0.007, M.paint, a.x + 0.1 + (span * (k + 0.5)) / N, (y0 + y1) / 2, a.z + dz, 1);
+      const wire = f.box(Math.hypot(span / N, y1 - y0), 0.007, 0.007, M.paint, a.x + 0.1 + (span * (k + 0.5)) / N, (y0 + y1) / 2, a.z + dz, 1);
       wire.rotation.z = Math.atan2(y1 - y0, span / N);
     }
-    for (const t of dz < 0 ? [0.12, 0.2, 0.27, 0.71] : [0.36, 0.55, 0.63, 0.9]) f.box(0.013, 0.075, 0.02, M.timber, a.x + 0.1 + span * t, sag(t) - 0.018, a.z + dz, 0.6);
+    for (const t of dz < 0 ? [0.12, 0.2, 0.27, 0.71] : [0.36, 0.55, 0.63, 0.9]) f.box(0.013, 0.08, 0.02, M.timber, a.x + 0.1 + span * t, sag(t) - 0.0155, a.z + dz, 0.6);
   }
   // The prop: its forked end under the near line, its foot in the grass a little out from it.
   const [x, y] = [a.x + 0.1 + span * 0.45, sag(0.45)];
