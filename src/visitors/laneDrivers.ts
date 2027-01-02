@@ -1,7 +1,7 @@
 // Whoever drives what goes by on the lane, Back Lane and the A-road (#1740): women on the girls' model in plain clothes, sat in each vehicle's own seat with
 // their hands on its wheel and their feet on its floor. There are a few of them (`DRIVERS`), each a whole rig, dressed once for the day behind the start
 // card, and the nearest vehicle each is driving has her in it. Further off, or out of your view, a still figure takes her place: the model's own body,
-// before it is smoothed and dressed, in the pose her rig takes in that seat and painted in her clothes' colours, one mesh in the paint her rig already has.
+// before it is smoothed and dressed, in the pose her rig takes in that seat and painted in her clothes' colours, one mesh in a copy of her paint.
 // They are passing by, so they have no name, no voice and nothing to say.
 
 import * as THREE from 'three';
@@ -180,7 +180,11 @@ export class LaneDrivers {
     rig.model.getObjectByName('poloButtons')?.removeFromParent(); // a centimetre across, in a vehicle going by, for 1,200 triangles
     this.scene.add(rig.root);
     this.prepare?.(rig.root);
-    const paint = standardOf(body);
+    // Her still figures have a copy of her paint: with one between them, three.js looked its program up again each time it went from her bones to none.
+    const own = standardOf(body);
+    const paint = own.clone();
+    paint.onBeforeCompile = own.onBeforeCompile;
+    paint.customProgramCacheKey = own.customProgramCacheKey;
     const driver: Driver = { rig, sitHips, wears, sleeves, paint, halved: widened(paint, this.gltf), at: null, owed: 0 };
     rig.posers.push(() => {
       const c = driver.at && this.controlsIn(driver.at);

@@ -225,8 +225,22 @@ describe('the view with its drivers', () => {
     const body = v.shown.get(vehicle);
     expect(v.drivers.sat.has(body)).toBe(true);
     expect(body.seat.children.some((o) => o.name === 'laneDriver' && o.visible)).toBe(true);
+    // You are beside it as it goes, with her whole self in it: she is out of it, and whoever has it next is seen in it from far off.
+    v.eye = eyeAt(body, 5);
+    v.update(0.02, { vehicles: [vehicle], visit: null }, 0);
+    const d = v.drivers.drivers[v.drivers.sat.get(body).who];
+    expect(d.at).toBe(body);
     v.update(0.02, { vehicles: [], visit: null }, 0);
     expect(v.drivers.sat.size).toBe(0);
     expect(body.seat.children).toEqual([]);
+    expect(d.at).toBeNull();
+    expect(d.rig.root.parent).toBe(scene);
+    v.eye = eyeAt(body, 200);
+    for (let i = 0; i < v.drivers.figures.length; i++) { // whichever figure she is given
+      const next = { ...ask, drive: { x: 0, z: 0, yaw: 0, speed: 5 } };
+      v.update(0.02, { vehicles: [next], visit: null }, 0);
+      expect(v.shown.get(next).seat.children.filter((o) => o.name === 'laneDriver' && o.visible)).toHaveLength(1);
+      v.update(0.02, { vehicles: [], visit: null }, 0);
+    }
   }, 60000);
 });
