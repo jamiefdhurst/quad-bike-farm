@@ -130,4 +130,15 @@ describe('the look bench (#2155)', () => {
     expect(close.eye[2]).toBeGreaterThan(2);
     expect(() => views.benchViews([])).toThrow(/no meshes/);
   });
+
+  it('builds every piece with a place for each of its corners: one with no number for a height draws nothing (#2249)', () => {
+    const lost = new Set();
+    for (const { name } of list.BENCH_PIECES) {
+      lookup.findPiece(name).build(kit()).traverse((o) => {
+        const at = o.isMesh ? o.geometry.getAttribute('position') : null;
+        if (at && !at.array.every(Number.isFinite)) lost.add(name);
+      });
+    }
+    expect([...lost]).toEqual([]);
+  }, 30000);
 });
