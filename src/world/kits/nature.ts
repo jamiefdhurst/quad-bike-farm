@@ -2532,7 +2532,7 @@ function drawPatPage(g: CanvasRenderingContext2D, w: number, h: number): void {
           const body = (tone.groove[c] ?? 0) + ((tone.top[c] ?? 0) - (tone.groove[c] ?? 0)) * k;
           data[o + c] = ((tone.rim[c] ?? 0) * (0.8 + 0.4 * k) * (1 - at.rim) + body * at.rim) * (1 - glint) + (PAT_GLINT[c] ?? 0) * glint;
         }
-        data[o + 3] = at.rim > 0 && patTorn(age, at.rim, rough) ? 0 : 255;
+        data[o + 3] = at.rim > 0 && patTorn(age, at.rim, rough) ? 90 : 255; // under the cut, and not clear: a clear texel turns black, and the edge beside it with it
       }
     }
   });
