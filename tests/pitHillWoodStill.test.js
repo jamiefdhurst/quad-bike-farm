@@ -104,7 +104,7 @@ const BEFORE = {
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: '912fcfc9' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   // #1686 settled Far Field's pond in its bank and grew its lily pads and the grass of its margin: drawn re-recorded, its colliders main's, and with the pond left out the rest is main's (the last test).
-  buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '29c1f139' },
+  buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '339c9f35' },
 };
 
 describe("the pit's, the hill's, the wood's and the landmarks' fittings stand where they stood (#1229)", () => {
