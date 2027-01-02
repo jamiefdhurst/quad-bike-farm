@@ -20,7 +20,7 @@ import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { STREAM_HEAD, bankAt, headSection, overLip } from './streamHead.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
-import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
+import { litFromAbove, plantMaterial, reedModel, rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, brackenModel, brackenMaterial, onSlope, OLD_BRACKEN_DRAWS, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -407,10 +407,11 @@ export function frondGeometry(random: () => number, fronds: number, length: numb
 /** `list` without the ones in `trodden`, by their place in it. */
 const grown = <T>(list: T[], trodden: Set<number>): T[] => list.filter((_, i) => !trodden.has(i));
 
-/** Bracken in thick patches over the rough (hill.brackenAt), knee to waist high, some turning russet. No collider: you ride through it. */
+/** Bracken in thick beds over the rough (hill.brackenAt), waist high in summer and a mat in winter, dressed for the date with the Moor's as they share its material (#2210). No collider: you ride through it. */
 function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hill: Hill): void {
   const p = hill.pasture;
-  const geo = frondGeometry(random, 4, 0.9, 0.16, 0.45);
+  const own = streamFor('hill bracken');
+  skipDraws(random, OLD_BRACKEN_DRAWS);
   const count = 4500;
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
@@ -421,16 +422,11 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
     if (random() > hill.brackenAt(x, z)) continue;
     const s = 0.7 + random() * 0.6;
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.03, z, random() * 6.28, s, s * (0.8 + random() * 0.4), s));
-    // Most green; some turning, the way it does from late summer.
-    const turning = random() < 0.25;
-    const col = new THREE.Color();
-    if (turning) col.setHSL(0.07 + random() * 0.03, 0.5, 0.5);
-    else col.setHSL(0.23 + random() * 0.04, 0.35 + random() * 0.15, 0.5 + random() * 0.15);
-    colors.push(col);
+    skipDraws(random, random() < 0.25 ? 1 : 3); // what its colour once took, so the rest stand where they did
+    colors.push(onSlope(0.7 + own() * 0.3, heights.heightAt, x, z));
     if (heights.gateWornAt(x, z) > 0.2) trodden.add(matrices.length - 1);
   }
-  const material = snowPlant(new THREE.MeshLambertMaterial({ vertexColors: true })); // (every normal points up)
-  scene.add(drawDistance.add(tiledInstances(geo, material, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'bracken' }), 'roughDistance'));
+  scene.add(drawDistance.add(placeInNumbers({ geometry: brackenModel(own), material: brackenMaterial() }, grown(matrices, trodden), { colors: grown(colors, trodden), name: 'bracken' }), 'roughDistance'));
 }
 
 /** Tussocks of long, coarse grass all over the pasture, the two fields beside the lane and along the lane's banks: rough grazing, never mown. */
