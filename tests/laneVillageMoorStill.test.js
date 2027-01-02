@@ -300,7 +300,7 @@ const BEFORE = {
   // #1548 built a bus stop each side of the street in place of the one shelter, after everything else, and closed the pavement's back edge: re-recorded for its twelve colliders, and with
   // them taken out and main's one box put back every collider is main's 901 and ba3bd1e8 (the last test below). No chance drawn is another's.
   // #1077 did the same for every house, the farmhouse, the barn, the pub and the shop: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
-  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: 'ecad93e4' }, // the gardens' two apple trees' bark run on up their trunks, and every other mesh as it was; the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: 'cb799256' }, // the gardens' two apple trees' bark run on up their trunks, and every other mesh as it was; the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

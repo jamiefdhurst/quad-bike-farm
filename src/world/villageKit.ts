@@ -708,7 +708,7 @@ export function crossGable(
   const rise = ridge - wallHeight;
   const zc = wallZ + projection / 2 - 0.1;
   f.box(w, wallHeight + sink, projection + 0.2, m.wall, x, (wallHeight - sink) / 2, zc, 1.2);
-  f.box(w + 0.08, 0.556 + sink, projection + 0.28, m.stone, x, (0.456 - sink) / 2, zc, 1); // its plinth, 6 mm higher than the main one it runs into and 5 cm deeper than its wall
+  f.box(w + 0.08, 0.98, projection + 0.28, m.stone, x, 0.016, zc, 1); // its plinth, 6 mm higher than the main one it runs into, its foot between that one's and its wall's; under a metre tall, or its stone starts over along its top
   f.add(gableGeometry(w, rise, 0.4, 1.2, (wallHeight + sink) / 1.2), m.wall, x, wallHeight, wallZ + projection - 0.1, Math.PI / 2);
   const half = w / 2 + 0.28;
   const slopeLen = Math.hypot(half, rise);

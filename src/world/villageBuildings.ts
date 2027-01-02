@@ -123,7 +123,7 @@ export function signBoard(
   ctx: Pick<VillageContext, 'M' | 'night'>, f: Frame, tex: THREE.Texture, w: number, h: number, x: number, y: number, z: number, face = 1, strength = 0.35,
 ): THREE.Mesh {
   const { M } = ctx;
-  f.box(w + 0.14, h + 0.115, 0.08, M.paintDark, x, y, z + face * 0.02, 0.6); // (a little under 6 cm proud of the board's top and foot, short of the shutters over the pub's, whose faces it shares a plane with, #1077)
+  f.box(w + 0.14, h + 0.14, 0.069, M.paintDark, x, y, z + face * 0.0145, 0.6); // (a little shallower than the shutters over the pub's, whose feet its top is up behind, #1077)
   const plane = f.add(new THREE.PlaneGeometry(w, h), signMaterial(ctx, tex, strength), x, y, z + face * 0.065);
   if (face < 0) plane.rotation.y = Math.PI;
   return plane;
