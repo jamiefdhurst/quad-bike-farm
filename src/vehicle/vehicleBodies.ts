@@ -5,13 +5,16 @@
 import * as THREE from 'three';
 import { TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from './cabModel.ts';
 import { buildCabModel } from './cabBuild.ts';
-import { buildTractorModel, poseBaleSpike, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET } from './tractorModel.ts';
-import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET } from './loaderTractorModel.ts';
+import { buildTractorModel, poseBaleSpike, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_SEAT } from './tractorModel.ts';
+import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET, LOADER_TRACTOR_SEAT } from './loaderTractorModel.ts';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from './utvModel.ts';
 import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET } from './miniMotoModel.ts';
 import { TZ_WHEELS } from './tz65Body.ts';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from './carModel.ts';
-import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from '../world/lorryModel.ts';
+import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT, LORRY_FLOOR } from '../world/lorryModel.ts';
+import { CAR_FLOOR_TOP, FOOT_REACH } from './footMarks.ts';
+import { CRAG_FEET, CRAG_FLOOR_TOP } from './cragBody.ts';
+import { TOR_FEET, TOR_FLOOR_TOP } from './torBody.ts';
 import { buildPickupModel, PICKUP_LAYOUT } from './pickupModel.ts';
 import { CRAG_SPEC, TOR_SPEC, HARTLEY_SPEC, YAK_SPEC, FINCH_SPEC, GRIFFIN_SPEC } from './quadSpecs.ts';
 import { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
@@ -38,7 +41,13 @@ export interface ModelSpec {
   layout: { wheels: readonly WheelSpot[], spawnSag?: number };
   offset: number;
   seat: { x: number, y: number, z: number };
+  /** Where a driver's feet go on the floor, for one built without its pedals, which have the marks (footMarks.ts). */
+  feet?: { y: number, z: number };
 }
+
+/** Where a car's driver sits and where her feet go on its floor: its own seat's, risen with the body (#612). */
+const carSeat = (kind: string): ModelSpec['seat'] => ({ ...CARS[kind].seats.driver, y: CARS[kind].seats.driver.y + CARS[kind].lift });
+const carFeet = (kind: string): ModelSpec['feet'] => ({ y: CAR_FLOOR_TOP + CARS[kind].lift, z: CARS[kind].seats.driver.z + FOOT_REACH });
 
 // Where the back plate of a tractor or a UTV that goes on the road is fixed (#1741): a farm machine has one at its back and none in front. The farm's own have none.
 const TRACTOR_PLATE = { x: 0.62, y: 1.0, z: -1.475 }; // hung on the left mudguard, over its tail lamp
@@ -59,23 +68,23 @@ export interface BodyWheel { object: THREE.Object3D | null; spin: THREE.Object3D
 
 export const MODELS: Record<string, ModelSpec> = {
   crag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  passingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: true }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // the traffic's vans, without the rivets and bolts you only see beside one (#2329)
+  passingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: true }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver, feet: { y: CRAG_FLOOR_TOP, z: CRAG_FEET.seatLeft.z } }, // the traffic's vans, without the rivets and bolts you only see beside one (#2329)
   visitingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: 'visits' }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // and one whose driver gets out, the tuner's (#1507)
-  tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg, passing: true }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // (none of these is the farm's, so without the rivets, the links and the engine)
+  tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg, passing: true }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver, feet: { y: TOR_FLOOR_TOP, z: TOR_FEET.seatLeft.z } }, // (none of these is the farm's, so without the rivets, the links and the engine)
   visitingTor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg, passing: 'visits' }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // and one whose driver gets out, the neighbour's (#2345)
   // The post's Crag (#122): the farm's own, whole (#1554), as she gets out of it and opens its back beside you, with the post's made-up logo on both front doors
   // (postLivery.ts, #1505). Its load, its dials and how it is drawn in few calls are visitors/postVan.ts's.
   postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  tractor: { build: (c, reg) => withRearPlate(buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), reg, TRACTOR_PLATE), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
+  tractor: { build: (c, reg) => withRearPlate(buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), reg, TRACTOR_PLATE), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: TRACTOR_SEAT },
   // The neighbour's newer tractor with a front loader (#926): parked scenery, nobody sits in it.
-  loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.4, z: -0.72 } },
+  loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: LOADER_TRACTOR_SEAT },
   // The neighbours' kids' mini moto (kids.js): the TZ 65 stood upright on its two wheels, the rider sat on its anchor.
   moto: { build: (c) => buildMiniMotoModel({ bodyColor: c }), layout: { wheels: MOTO_LAYOUT.wheels.map((w) => ({ ...w, radius: TZ_WHEELS.radius })) }, offset: MOTO_GROUND_OFFSET, seat: { x: 0, y: 0.748, z: -0.2 } },
-  utv: { build: (c, reg) => withRearPlate(buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), reg, UTV_PLATE), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver ?? { x: -0.4, y: 0.9, z: -0.1 } },
+  utv: { build: (c, reg) => withRearPlate(buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), reg, UTV_PLATE), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver },
   // The A-road's traffic (#687): the girls' cars, and a box lorry (lorryModel.ts). Drawn only.
-  finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.finch.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  lorry: { build: (c, reg) => buildLorryModel({ bodyColor: c, reg }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
+  finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: carSeat('finch'), feet: carFeet('finch') },
+  griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false, passing: true }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: carSeat('griffin'), feet: carFeet('griffin') },
+  lorry: { build: (c, reg) => buildLorryModel({ bodyColor: c, reg }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT, feet: { y: LORRY_FLOOR, z: LORRY_SEAT.z + FOOT_REACH } },
   // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by visitors/deliveryHost.ts. Its glass is dark, so she is barely seen in the seat, and it always has her reg.
   pickup: { build: (c, reg) => buildPickupModel({ bodyColor: c, reg: reg ?? undefined }), layout: PICKUP_LAYOUT, offset: 0, seat: { x: -0.4, y: 0.98, z: 0.1 } },
   // The neighbour's farm quad and tipping trailer (#925): parked scenery, worn by what the farm's seed dealt (`look`, neighbourVehicles.ts). Nobody sits in either.

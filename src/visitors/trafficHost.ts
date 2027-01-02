@@ -182,6 +182,7 @@ export class TrafficHost {
         restore();
       }
     }, (x, z) => tarmacLift(world.roads, x, z), game.roles, this.params); // everyone else's clothes for the day (npc/roles.ts, #867); `spares` from the traffic's tuning (#1827)
+    this.view.eye = game.camera;
     const ready = (need: BodyAsk | { model: string, colour: number, kid: number }): boolean => this.view.ready(need);
     this.traffic.ready = this.kids.ready = ready; // what it sets off itself waits until its body is built (#1783)
     this.audio = new TrafficAudio(game.audioHub);

@@ -29,6 +29,8 @@ export const LT_WHEELS = {
   rearR: 0.76, frontR: 0.56, rearX: 0.95, frontX: 0.97, rearZ: -1.25, frontZ: 1.2,
   rearW: 0.5, frontW: 0.38, rearRim: 0.43, frontRim: 0.3,
 };
+/** Where its driver would sit: her hips, 4 cm over the seat's foot. */
+export const LOADER_TRACTOR_SEAT = { x: 0, y: 1.4, z: -0.72 };
 export const LOADER_TRACTOR_LAYOUT = {
   wheels: [
     { name: 'wheel_fl', x: LT_WHEELS.frontX, z: LT_WHEELS.frontZ, front: true, radius: LT_WHEELS.frontR },
@@ -371,7 +373,7 @@ export function buildLoaderTractorModel(
   root.add(wb);
   // The cab's inside: the seat, the steering wheel on its column, the dash, the joystick on the arm.
   const seat = buildSeat('single', { mats: { cover: M.seat } });
-  seat.position.set(0, 1.36, -0.72);
+  seat.position.set(LOADER_TRACTOR_SEAT.x, LOADER_TRACTOR_SEAT.y - 0.04, LOADER_TRACTOR_SEAT.z);
   root.add(seat);
   box(0.9, 0.3, 0.3, M.plastic, 0, 1.3, 0.14, root, 'dash');
   const sw = buildSteeringWheel({ r: 0.19, style: 'flat' });

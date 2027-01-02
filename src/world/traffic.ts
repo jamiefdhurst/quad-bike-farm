@@ -34,6 +34,7 @@ export const DEFAULT_TRAFFIC_PARAMS = {
   aRoadSpeedMin: 22, // m/s: 50 mph
   aRoadSpeedMax: 27, // 60 mph
   spares: 4, // idle copies of each lane, A-road and visitor body and kids' bike made behind the start card, so one is ready to send out without copying in play (#1827)
+  driverNear: 18, // m: nearer than this and in view, whoever drives past is her whole self, moving; further, a still figure of her in the same seat (#1740)
 };
 
 export type TrafficParams = typeof DEFAULT_TRAFFIC_PARAMS;
@@ -139,6 +140,7 @@ export const TRAFFIC_PARAM_RANGES = {
   aRoadSpeedMin: [10, 35, 0.5],
   aRoadSpeedMax: [10, 40, 0.5],
   spares: [1, 6, 1],
+  driverNear: [0, 60, 1],
 };
 
 /**

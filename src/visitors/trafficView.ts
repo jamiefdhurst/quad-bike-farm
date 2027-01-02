@@ -1,6 +1,6 @@
 // Draws the lane's traffic and the visitors (world/traffic.ts): the farm's own vehicle models, built once per paint and reused, set on the
-// ground at the speed and heading the simulation says, with their wheels turning and their lights on after dark. A passing driver is a
-// dark shape behind the glass; a visitor's driver is a real girl-model (the same rig as Amy and Jess) in the seat, then out and walking.
+// ground at the speed and heading the simulation says, with their wheels turning and their lights on after dark. A passing driver sits in the
+// seat with her hands on the wheel (laneDrivers.ts); a visitor's driver is the same rig as Amy and Jess in the seat, then out and walking.
 // Nothing here is solid: the vehicles are scenery that brake for you.
 
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { buildVehicleBody, maxSteerOf, wheelbaseOf, type BodyWheel, type ModelSp
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from '../world/traffic.ts';
 import { steerAngle } from '../world/backLaneTraffic.ts';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from '../world/kids.ts';
-import { CharacterRig } from '../npc/characterRig.ts';
+import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
 import { applyOutfit, isOutfit } from '../npc/outfit.ts';
 import { RolesToday, ROLES, type RoleWeather } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
@@ -16,12 +16,13 @@ import { postieOutfit, uniformWeathers } from '../world/postRound.ts';
 import { tunerOutfit, tunerWeathers } from '../world/tunerLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.ts';
+import { LaneDrivers, type DriverEye } from './laneDrivers.ts';
+import { addFootPair } from '../vehicle/footMarks.ts';
 import { SliceClone } from '../world/sliceClone.ts';
 import { castVan, poseVan, readyPostVan, type BodyShake } from './postVan.ts';
 import type { Driver, VanBody } from './postieView.ts';
 import type { TrafficVehicle, TrafficParams } from '../world/traffic.ts';
 import type { KidRider } from '../world/kids.ts';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** What steers a body: its two front wheels, how far apart its axles are (m) and how far the wheels turn (radians). Null for one whose wheel can't turn without its fork. */
 interface Steers { wheels: THREE.Object3D[]; wheelbase: number; most: number }
@@ -67,19 +68,6 @@ interface KidRig { rig: CharacterRig; sitHips: THREE.Vector3; wears: string[] }
 
 const KID_HEIGHT = ROLES.kid.height; // m: a ten-year-old
 
-const SKIN = new THREE.MeshStandardMaterial({ color: 0x2b2926, roughness: 1 });
-
-/** A seated figure's shape for a driver too far off or too quick to see: a torso and a head. */
-function silhouette(): THREE.Group {
-  const g = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.3), SKIN);
-  torso.position.y = 0.3;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), SKIN);
-  head.position.y = 0.72;
-  g.add(torso, head);
-  return g;
-}
-
 /** What steers a body of `model` with these wheels (#1743). */
 function steersOf(model: string, spec: ModelSpec, wheels: readonly BodyWheel[]): Steers | null {
   const front = wheels.flatMap((w) => (w.front && w.object ? [w.object] : []));
@@ -124,14 +112,22 @@ const UNIFORMS = {
 };
 const isUniformed = (kind: string): kind is Uniformed => kind in UNIFORMS;
 const WANTED_KEYS = WANTED.map((b) => b.key);
+/** The models with a passing driver, and the key of one body of each, which her pose in it is taken from. */
+const DRIVEN = new Map(WANTED.filter((b) => b.driver).map((b) => [b.model, b.key]));
+const FEET_APART = 0.1; // m either side of the seat's middle, as the cars' marks are
+
+/** What of the traffic's tuning the view goes by: its spares, and how near a passing driver is before she is her whole self. */
+type ViewParams = Pick<TrafficParams, 'spares'> & Partial<Pick<TrafficParams, 'driverNear'>>;
 
 export class TrafficView {
   declare scene: THREE.Object3D;
-  declare params: Pick<TrafficParams, 'spares'>;
+  declare params: ViewParams;
+  declare drivers: LaneDrivers | null;
+  declare eye: DriverEye | null;
   declare roles: RolesToday;
   declare groundAt: (x: number, z: number) => number;
   declare liftAt: (x: number, z: number) => number;
-  declare gltf: GLTF | null;
+  declare gltf: CharacterModel | null;
   declare prepare: ((object: THREE.Object3D) => unknown) | null;
   declare masters: Map<string, TrafficBody>;
   declare copying: { key: string, clone: SliceClone } | null;
@@ -160,8 +156,8 @@ export class TrafficView {
    * `params`: the traffic's tuning, for `spares`.
    */
   constructor(
-    scene: THREE.Object3D, groundAt: (x: number, z: number) => number, gltf: GLTF | null, prepare: ((object: THREE.Object3D) => unknown) | null = null,
-    liftAt: (x: number, z: number) => number = () => 0, roles: RolesToday = new RolesToday(0, 0), params: Pick<TrafficParams, 'spares'> = DEFAULT_TRAFFIC_PARAMS,
+    scene: THREE.Object3D, groundAt: (x: number, z: number) => number, gltf: CharacterModel | null, prepare: ((object: THREE.Object3D) => unknown) | null = null,
+    liftAt: (x: number, z: number) => number = () => 0, roles: RolesToday = new RolesToday(0, 0), params: ViewParams = DEFAULT_TRAFFIC_PARAMS,
   ) {
     this.scene = scene;
     this.params = params;
@@ -170,6 +166,8 @@ export class TrafficView {
     this.liftAt = liftAt; // how far a surface laid on the ground (the lane's tarmac) is above it at x, z
     this.gltf = gltf;
     this.prepare = prepare; // (object) => the object's shaders asked for, so the first sight of it does not build them
+    this.drivers = gltf ? new LaneDrivers(gltf, scene, roles, prepare) : null; // whoever drives what goes by (#1740)
+    this.eye = null; // where you look from (the game's camera), for which of them are near
     this.masters = new Map(); // key -> the body each copy is made from, built ahead and never put in the scene (#1783)
     this.copying = null; // { key, clone }: the copy the stock is part way through
     this.short = false; // the pool may be missing an idle copy of a master
@@ -229,7 +227,10 @@ export class TrafficView {
     const seat = new THREE.Group();
     seat.position.set(spec.seat.x, spec.seat.y - 0.02, spec.seat.z);
     (bodyRoot ?? object).add(seat);
-    if (driver) seat.add(silhouette());
+    if (driver && spec.feet && !object.getObjectByName('footL_riderAnchor')) { // built without its pedals, which would say where her feet go
+      const { x } = spec.seat;
+      addFootPair(bodyRoot ?? object, 'riderAnchor', [x + FEET_APART, spec.feet.y, spec.feet.z], [x - FEET_APART, spec.feet.y, spec.feet.z]);
+    }
     this.scene.add(object);
     return { key, model, object, spec, wheels, seat, spun: 0, lit: -1, last: null, steers: steersOf(model, spec, wheels) };
   }
@@ -265,6 +266,7 @@ export class TrafficView {
   ): boolean {
     const key = bodyKey(model, colour, reg);
     if (!this.masters.has(key) && !this.pool.get(key)?.length) return false;
+    if (!visitor && kid === null && this.drivers && !this.drivers.finished(DRIVEN)) return false; // nothing goes by with nobody at its wheel
     if (visitor && this.gltf && (isUniformed(visitor) ? this.nextUniform(visitor) : !this.rigs[visitor])) return false;
     if (kid !== null && this.gltf && !this.kidRigs[kid]) return false;
     return true;
@@ -314,7 +316,7 @@ export class TrafficView {
 
   /** Whether everything is built: every master, every rig and `spares` copies of each. */
   get finished(): boolean {
-    return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (!this.nextVisitorRig() && !this.nextUniform('post') && !this.nextUniform('tuner') && this.nextKidRig() === undefined));
+    return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (this.drivers?.finished(DRIVEN) !== false && !this.nextVisitorRig() && !this.nextUniform('post') && !this.nextUniform('tuner') && this.nextKidRig() === undefined));
   }
 
   nextVisitorRig(): string | undefined {
@@ -344,6 +346,7 @@ export class TrafficView {
       return true;
     }
     if (!this.gltf) return false;
+    if (this.drivers?.buildNext(DRIVEN, (key) => this.masters.get(key))) return true;
     const kind = this.nextVisitorRig();
     if (kind) return !!this.rigFor(kind);
     for (const who of ['post', 'tuner'] as const) {
@@ -436,11 +439,11 @@ export class TrafficView {
     return one;
   }
 
-  bevIn(weather: RoleWeather, gltf: GLTF): InUniform<PostieFigure> {
+  bevIn(weather: RoleWeather, gltf: CharacterModel): InUniform<PostieFigure> {
     return this.inUniform(this.bevs, uniformKey.post(weather), () => new PostieFigure(gltf, this.scene, this.roles, weather));
   }
 
-  tunerIn(weather: RoleWeather, gltf: GLTF): InUniform<TunerFigure> {
+  tunerIn(weather: RoleWeather, gltf: CharacterModel): InUniform<TunerFigure> {
     return this.inUniform(this.tuners, uniformKey.tuner(weather), () => new TunerFigure(gltf, this.scene, this.roles, weather));
   }
 
@@ -593,6 +596,7 @@ export class TrafficView {
       if (visit ? !visits.includes(visit) : !live.has(v)) {
         if (visit) this.hideDriver(visit.kind);
         if (visit?.kind === 'post') castVan(body.object, false);
+        if (!visit) this.drivers?.leave(body);
         this.release(body);
         this.shown.delete(v);
       }
@@ -602,9 +606,11 @@ export class TrafficView {
       if (!body) {
         body = this.take(v.model, v.colour, true, v.reg);
         this.shown.set(v, body);
+        this.drivers?.sit(body);
       }
       this.place(body, v.drive, darkness, dt);
     }
+    this.drivers?.update(dt, this.eye, this.params.driverNear ?? DEFAULT_TRAFFIC_PARAMS.driverNear);
     for (const visit of visits) {
       let body = this.shown.get(visit);
       if (!body) {
