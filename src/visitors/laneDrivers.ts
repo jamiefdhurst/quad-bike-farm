@@ -20,8 +20,8 @@ const PLAIN = {
 };
 /** The drivers there are: each her own colours and hair, so two vehicles passing are not driven by the same woman. */
 export const DRIVERS: readonly Role[] = [
-  { ...PLAIN, stream: 'passingDriverA', polos: ['#5d6670', '#2b3447'], jumpers: ['#3a3a3a', '#2b3447'], colors: { hair: '#a5794f', shoes: '#4a4a4a' } },
-  { ...PLAIN, stream: 'passingDriverB', polos: ['#7a6a58', '#4f5d3a'], jumpers: ['#4a3a4c', '#4f5d3a'], colors: { hair: '#d0b48a', shoes: '#6b5a48' } },
+  { ...PLAIN, stream: 'passingDriverA', polos: ['#5d6670', '#2b3447'], jumpers: ['#3a3a3a', '#2b3447'], colors: { hair: '#a5794f', trousers: '#3f4c66', shoes: '#4a4a4a' } },
+  { ...PLAIN, stream: 'passingDriverB', polos: ['#7a6a58', '#4f5d3a'], jumpers: ['#4a3a4c', '#4f5d3a'], colors: { hair: '#d0b48a', trousers: '#5a5148', shoes: '#6b5a48' } },
 ];
 
 const FIGURES = 14; // still figures made ahead: three on the lane, three on Back Lane and the A-road's eight

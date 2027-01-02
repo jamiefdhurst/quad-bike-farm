@@ -98,7 +98,7 @@ function passing(model: string, who = 0, temperature = 18): Omit<BenchFigure, 'n
       if (!drivers) throw new Error('no drivers without the girls\' model');
       const only = new Map([[model, model]]);
       while (drivers.buildNext(only, () => body));
-      for (let i = 0; i < who; i++) drivers.sit({ ...body }); // the ones before her are out in others
+      for (let i = 0; i < who; i++) drivers.sit({ ...body, seat: new THREE.Group() }); // the ones before her are out in others
       drivers.sit(body);
       const eye = new THREE.Object3D();
       eye.position.set(0, 0, 1);

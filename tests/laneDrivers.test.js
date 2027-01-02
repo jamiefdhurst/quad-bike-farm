@@ -89,13 +89,18 @@ describe('a passing driver in every vehicle on the lanes (#1740)', () => {
         const roof = firstHit(new THREE.Vector3(head.x, head.y, head.z), UP, meshes);
         if (model === 'tractor') expect(roof).toBeUndefined();
         else expect(roof?.point.y - top.y, 'clear of the roof').toBeGreaterThan(0.01);
-        // Her feet are on the floor: not through it, nor hung over it.
-        const sole = Math.min(...mine.map((p) => p.y));
+        // Her feet are on the floor: not through it, nor hung over it. Her heel is on it even where the ball of her foot is up on a pedal.
+        for (const side of ['Left', 'Right']) {
+          const ankle = at(rig.bones[`${side}Foot`]);
+          const floor = firstHit(ankle.clone().addScaledVector(UP, 0.02), DOWN, meshes);
+          const sole = Math.min(...mine.filter((p) => Math.hypot(p.x - ankle.x, p.z - ankle.z) < 0.07).map((p) => p.y));
+          expect(sole - floor?.point.y, `${side} heel over the floor`).toBeGreaterThan(-0.03);
+          expect(sole - floor?.point.y, `${side} heel over the floor`).toBeLessThan(0.06);
+        }
         const marks = ['L', 'R'].map((f) => at(body.object.getObjectByName(`foot${f}_riderAnchor`)));
-        expect(Math.abs(sole - Math.min(...marks.map((m) => m.y))), 'soles').toBeLessThan(0.05);
         for (const m of marks) {
           const floor = firstHit(m.clone().addScaledVector(UP, 0.12), DOWN, meshes);
-          expect(Math.abs(floor?.point.y - m.y), 'a floor under each foot').toBeLessThan(0.06);
+          expect(Math.abs(floor?.point.y - m.y), 'a floor or a pedal under each foot').toBeLessThan(0.08); // a pedal's pad stands up to 7 cm off it
         }
         for (const [hand, grip] of [['LeftHand', 'gripLeft'], ['RightHand', 'gripRight']]) {
           const g = body.object.getObjectByName(grip).localToWorld(new THREE.Vector3(0, 0.055, 0));
@@ -164,11 +169,12 @@ describe('which of them is her whole self', () => {
   });
 
   it('makes nothing as they come, go and change over', () => {
+    const eyes = [40, 10, 3, 30].map((away) => eyeAt(van(), away));
     const made = () => [new THREE.BufferGeometry().id, new THREE.MeshBasicMaterial().id, new THREE.Texture().id, new THREE.Object3D().id];
     const from = made();
     for (let round = 0; round < 3; round++) {
       for (const body of bodies.values()) drivers.sit(body);
-      for (const away of [40, 10, 3, 30]) drivers.update(0.02, eyeAt(van(), away), 18);
+      for (const eye of eyes) drivers.update(0.02, eye, 18);
       for (const body of bodies.values()) drivers.leave(body);
     }
     expect(made().map((id, i) => id - from[i])).toEqual([1, 1, 1, 1]); // the four this asks with

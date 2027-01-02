@@ -191,6 +191,9 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     roots.push(...g.companions.map((c) => c.root));
     // One idle body of each kind: the pool keeps `spares` copies of each out of the scene (#1827), and a body's draws are what it adds, not its spares'.
     roots.push(...[...view.pool.values()].map((p) => p[0]?.object).filter(Boolean), ...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root));
+    // Whoever drives what goes by (#1740): her rigs, and the still figures not in a vehicle. A build from before them has none.
+    const drivers = view.drivers;
+    if (drivers) roots.push(...drivers.drivers.map((d) => d.rig.root), ...drivers.figures);
     // The rolling road's trailer, taken out of every spot with her visit (#2053) and built behind the start card on every load, whether or not she has come
     // (Jamie, #2082: so a costlier trailer shows).
     const trailer = g.trafficHost.road?.model;

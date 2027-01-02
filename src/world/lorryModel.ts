@@ -125,16 +125,16 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   object.add(cab);
   // The cab is a shell (#1740), so its driver is seen in it: the floor over the engine, a front, two sides and a back, pillars round the glass and a roof.
   add(worldBox(2.3, LORRY_FLOOR - 0.95, 1.9, 1), paint, 0, (LORRY_FLOOR + 0.95) / 2, 0, cab);
-  add(worldBox(2.3, 0.62, 0.1, 1), paint, 0, 1.87, 0.9, cab);
-  add(worldBox(2.3, 1.67, 0.1, 1), paint, 0, 2.415, -0.9, cab);
-  add(worldBox(2.3, 0.1, 0.45, 1), paint, 0, 2.17, 0.725, cab); // the scuttle under the windscreen
+  add(worldBox(2.3, 0.4, 0.09, 1), paint, 0, 1.92, 0.905, cab);
+  add(worldBox(2.3, 1.41, 0.09, 1), paint, 0, 2.425, -0.905, cab);
+  add(worldBox(2.29, 0.1, 0.45, 1), paint, 0, 2.17, 0.725, cab); // the scuttle under the windscreen
   add(worldBox(2.3, 0.12, 1.5, 1), paint, 0, 3.19, -0.2, cab); // the roof
-  add(worldBox(2.3, 0.12, 0.1, 1), paint, 0, 3.08, 0.5, cab); // the rail over the windscreen
+  add(worldBox(2.14, 0.11, 0.1, 1), paint, 0, 3.075, 0.5, cab); // the rail over the windscreen
   for (const sx of [-1, 1]) {
-    add(worldBox(0.08, 0.67, 1.72, 1), paint, sx * 1.11, 1.915, 0, cab); // the side under the window
-    add(worldBox(0.08, 0.92, 0.31, 1), paint, sx * 1.11, 2.68, 0.395, cab); // the pillar at the windscreen and the one behind the door
-    add(worldBox(0.08, 0.92, 0.12, 1), paint, sx * 1.11, 2.68, -0.8, cab);
-    add(worldBox(0.08, 0.14, 1.0, 1), paint, sx * 1.11, 3.06, -0.24, cab); // over the window
+    add(worldBox(0.08, 0.5, 1.72, 1), paint, sx * 1.11, 1.97, 0, cab); // the side under the window
+    add(worldBox(0.08, 0.91, 0.31, 1), paint, sx * 1.11, 2.675, 0.395, cab); // the pillar at the windscreen and the one behind the door
+    add(worldBox(0.08, 0.91, 0.12, 1), paint, sx * 1.11, 2.675, -0.8, cab);
+    add(worldBox(0.08, 0.14, 0.98, 1), paint, sx * 1.11, 3.06, -0.25, cab); // over the window
   }
   // Inside: the dash, a seat each side with its back and headrest, and the wheel, which a driver holds by its grips (visitors/laneDrivers.ts).
   add(worldBox(2.1, 0.3, 0.3, 1), dark, 0, 2.06, 0.7, cab);
