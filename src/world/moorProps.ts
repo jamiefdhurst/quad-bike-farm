@@ -11,7 +11,7 @@ import { tiledInstances, MODEL_TILE, COVER_TILE } from './tiledInstances.ts';
 import { tileInstances } from './tiles.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, heatherModel, heatherMaterial, HEATHER_SHAPES, MOOR_TUSSOCK, type HeatherMaterial } from './kits/nature.ts';
+import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, heatherModel, heatherMaterial, lingBends, HEATHER_SHAPES, MOOR_TUSSOCK, type HeatherMaterial } from './kits/nature.ts';
 import { streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
@@ -443,15 +443,13 @@ const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i
 /** The draws the old shapes took: the tussock's 9 blades, 3 each (#1430), and one for each corner of the heather's dome (#2210). */
 const OLD_DRAWS = { tussock: 27, heather: 42 };
 
-/** What shows between the clumps of a stand seen from a way off: their shade and the litter under them. */
-const SHOWS_BETWEEN = new THREE.Color(0x70543a);
-
 /** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
 const SLOPE_STEP = 1;
 
 /**
  * The heather's clumps (#2210) as `tiledInstances` has them, a tile of ground all one of the kit's shapes, so three shapes cost no more draw calls than one: the older, leggier
- * one where the stand is old (told by how light the clumps are, as their ages were), the other two turn about by where the tile is. Each clump is given the slope it stands on.
+ * one where the stand is old (told by how light the clumps are, as their ages were), the other two turn about by where the tile is. Each clump is given the slope it stands on and how
+ * the ground bends there, or a wide one's edge would hang over a hump and be buried in a dip.
  */
 function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number, material: THREE.Material): THREE.Group {
   const shape = streamFor('moor heather shapes');
@@ -461,9 +459,7 @@ function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number
   const colors = set.matrices.map((m, i) => {
     const [x, z] = [m.elements[12], m.elements[14]];
     const [h, e, w, n, t] = [heightAt(x, z), heightAt(x + SLOPE_STEP, z), heightAt(x - SLOPE_STEP, z), heightAt(x, z + SLOPE_STEP), heightAt(x, z - SLOPE_STEP)];
-    const bend = Math.max(Math.abs((e + w) / 2 - h), Math.abs((n + t) / 2 - h)); // how far the ground is off a flat slope, where a wide clump's edge would hang or be buried
-    const drawnIn = Math.min(8, Math.max(0, Math.round((bend - 0.03) * 60)));
-    return new THREE.Color(set.colors[i].r + 4 * drawnIn, (e - w) / (2 * SLOPE_STEP), (n - t) / (2 * SLOPE_STEP));
+    return new THREE.Color(lingBends(set.colors[i].r, (e + w) / 2 - h, (n + t) / 2 - h), (e - w) / (2 * SLOPE_STEP), (n - t) / (2 * SLOPE_STEP));
   });
   for (const tile of tileInstances(set.matrices.map((m) => ({ x: m.elements[12], z: m.elements[14] })), COVER_TILE)) {
     const light = tile.indices.reduce((sum, i) => sum + set.colors[i].r, 0) / tile.indices.length;
@@ -699,18 +695,20 @@ export function buildMoorProps(c: BuildContext): {
   const bare = bareAt(c, M, net, lane);
   const plants = buildPlants(c, M, moor, bare);
   let shown: MonthDay | null = null;
-  const farStands = new THREE.Color();
+  const farStands = { top: new THREE.Color(), leaf: new THREE.Color() };
   /** Has the ground (terrain.ts) show the heather's stands in the day's colour past where the plants are drawn (#2210). */
   const tintGround = (patch: MoorPatch): void => {
     patch.rect.value.set(M.bounds.minX - 15, M.bounds.minZ, M.bounds.maxX, M.bounds.maxZ + 6);
-    patch.colour.value = farStands;
+    patch.colour.value = farStands.top;
+    patch.leaf.value = farStands.leaf;
   };
   const setDate = (date: MonthDay): void => {
     shown = date;
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heatherLeaf);
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
-    farStands.setHex(k.heather).lerp(SHOWS_BETWEEN, 0.5);
+    farStands.top.setHex(k.heatherTops);
+    farStands.leaf.setHex(k.heatherLeaf);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);

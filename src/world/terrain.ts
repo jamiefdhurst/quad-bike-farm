@@ -68,8 +68,8 @@ export interface HayPatch {
 /** The lawns' stripes, over the ground (mowView.ts, #1401). */
 export interface LawnPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2> }
 
-/** Where the Moor's heather is painted (x0, z0, x1, z1) and the colour a stand has today from where its plants aren't drawn (#2210, moorProps.ts `tintGround`). */
-export interface MoorPatch { rect: Uniform<THREE.Vector4>; colour: Uniform<THREE.Color> }
+/** Where the Moor's heather is painted (x0, z0, x1, z1), and the colours today of a stand's top and of its leaves, for where its plants aren't drawn (#2210, moorProps.ts `tintGround`). */
+export interface MoorPatch { rect: Uniform<THREE.Vector4>; colour: Uniform<THREE.Color>; leaf: Uniform<THREE.Color> }
 
 /** The snow the blade has cleared, over the ground (snowClearView). */
 export interface SnowClearPatch { map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2>; cell: Uniform<number> }
@@ -215,7 +215,7 @@ export function createTerrain(
   const snowClear: SnowClearPatch = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) }, cell: { value: 1 } };
   // The lawns' stripes (mowView.ts, #1401): the view points these at its texture when the mowing is set up, at load.
   const lawnPatch: LawnPatch = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) } };
-  const moorPatch: MoorPatch = { rect: { value: new THREE.Vector4(1, 1, -1, -1) }, colour: { value: new THREE.Color() } };
+  const moorPatch: MoorPatch = { rect: { value: new THREE.Vector4(1, 1, -1, -1) }, colour: { value: new THREE.Color() }, leaf: { value: new THREE.Color() } };
   const qr = fields.quarry?.rect;
   const quarryRect = new THREE.Vector4(...(qr ? [qr.minX, qr.minZ, qr.maxX, qr.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)); // the pit's field, for its gravel grain
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
@@ -643,6 +643,7 @@ export function addDetailLayer(
     shader.uniforms.lawnSize = lawnPatch.size;
     shader.uniforms.moorRect = moorPatch.rect;
     shader.uniforms.moorColour = moorPatch.colour;
+    shader.uniforms.moorLeaf = moorPatch.leaf;
     shader.uniforms.tarmacMap = tarmacMap;
     shader.uniforms.tarmacOrigin = tarmacOrigin;
     shader.uniforms.tarmacSize = tarmacSize;
@@ -653,7 +654,7 @@ export function addDetailLayer(
       .replace('#include <common>', '#include <common>\nuniform vec2 groundOrigin;\nuniform vec2 groundSize;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWorldN = normalize(mat3(modelMatrix) * objectNormal);\nvMapUv = (vWorldXZ - groundOrigin) / groundSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform vec4 bridgeCut;\nuniform vec4 laneHoles[' + LANE_HOLES + '];\nuniform vec2 laneHoleHalf;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform vec4 moorRect;\nuniform vec3 moorColour;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform vec4 bridgeCut;\nuniform vec4 laneHoles[' + LANE_HOLES + '];\nuniform vec2 laneHoleHalf;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform vec4 moorRect;\nuniform vec3 moorColour;\nuniform vec3 moorLeaf;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -716,18 +717,38 @@ export function addDetailLayer(
         vec4 lawnS = texture2D(lawnMap, (vWorldXZ - lawnOrigin) / lawnSize);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.3, 1.08), lawnS.r);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.82, 0.72), lawnS.g);
-        // The Moor's heather past where its plants are drawn (#2210): the stands in the colour their tops have today, coming in as the plants go out, so no line shows. The
-        // paint is its own mask, as every texture a ground material may have is taken: nothing else painted there is as red for its green and as blue for its green (moorPaint.ts).
+        // The Moor's heather past where its plants are drawn (#2210), coming in as they go out. Seen this low a plant hides many metres of ground behind it, so paint laid flat
+        // can't carry a stand on: the plants' tops are looked for where the way you look crosses three heights over the ground, and hide it as the real ones do. The paint is its
+        // own map of the stands, as every texture a ground material may have is taken: nothing else there is as red and as blue for its green (moorPaint.ts).
         if (vWorldXZ.x > moorRect.x && vWorldXZ.x < moorRect.z && vWorldXZ.y > moorRect.y && vWorldXZ.y < moorRect.w) {
           float moorOff = length(vViewPosition);
-          float stand = smoothstep(1.3, 1.62, diffuseColor.r / max(diffuseColor.g, 0.002)) * smoothstep(0.46, 0.58, diffuseColor.b / max(diffuseColor.g, 0.002));
-          float clumps = texture2D(detailMap, vWorldXZ * 0.019).r * 0.7 + texture2D(detailMap, vWorldXZ.yx * 0.0047).r * 0.3; // a clump or two across, and a dozen
-          float tufts = texture2D(detailMap, vWorldXZ * 0.071, -1.0).r - 0.66; // kept sharp far off, as a slope of heather is never smooth
-          stand *= smoothstep(-0.04, 0.2, clumps + tufts * 0.9 - 0.7 + 0.2 * stand); // broken up as the clumps are, with the litter between them
-          vec3 moorTops = mix(moorColour * vec3(0.5, 0.56, 0.44), moorColour * 1.2, smoothstep(-0.16, 0.14, tufts + 0.5 * (clumps - 0.66)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, moorTops, 0.92 * stand * smoothstep(40.0, 68.0, moorOff));
+          float moorG = max(diffuseColor.g, 0.002);
+          float moorRed = diffuseColor.r / moorG;
+          float moorBlue = diffuseColor.b / moorG;
+          float moorFar = smoothstep(44.0, 72.0, moorOff);
+          if (moorFar > 0.0 && moorRed > 0.92) {
+            float stand = smoothstep(1.1, 1.45, moorRed) * smoothstep(0.37, 0.5, moorBlue) * smoothstep(0.012, 0.024, moorG);
+            float trodden = smoothstep(0.42, 0.5, moorBlue) * smoothstep(0.14, 0.2, moorG); // the sheep tracks, which stay bare
+            float cover = smoothstep(0.92, 1.1, moorRed) * mix(0.36, 1.0, stand) * (1.0 - trodden); // it grows thinly all over the heath and thick in the stands
+            vec3 toEye = cameraPosition - vec3(vWorldXZ.x, vWorldY, vWorldXZ.y);
+            vec2 perMetre = toEye.xz / max(dot(toEye, vWorldN), 0.02 * moorOff); // how far towards you the way you look is a metre up
+            float grain = log2(max(2.0, 256.0 * 0.021 * 2.2 * min(length(dFdx(vWorldXZ)), length(dFdy(vWorldXZ))))); // as sharp as it is across the view, not along it
+            float top = 0.0;
+            float high = 0.0;
+            for (int i = 0; i < 3; i++) {
+              float up = 0.42 - 0.14 * float(i);
+              float n = textureLod(detailMap, (vWorldXZ + perMetre * up) * 0.021, grain).r;
+              float grown = smoothstep(-0.03, 0.03, n - 0.53 - 0.36 * up - 0.2 * (1.0 - cover)) * (1.0 - top);
+              high += grown * (1.0 - 0.5 * float(i));
+              top += grown;
+            }
+            float kind = texture2D(detailMap, vWorldXZ.yx * 0.013 + 0.3).r; // which clumps are greener, as heatherMaterial has them
+            vec3 standCol = mix(moorLeaf * 0.4, moorColour * vec3(0.46, 0.46, 0.36), clamp(0.15 + 0.75 * high / max(top, 0.001) + (kind - 0.6) * 1.2, 0.0, 1.0)); // the flowers over the top, the leaves and the shade down its side
+            vec3 between = mix(diffuseColor.rgb, vec3(0.1, 0.072, 0.042), 0.6); // the wet ground and the moss lose their green with the distance
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(between, standCol, top * smoothstep(0.02, 0.2, cover)), moorFar * smoothstep(0.92, 1.05, moorRed) * (1.0 - 0.8 * trodden));
+          }
           // And close to, the litter of a heath over all of it but the green verge: dead twigs and grit, wisps of straw grass and cushions of moss.
-          float heath = smoothstep(0.92, 1.1, diffuseColor.r / max(diffuseColor.g, 0.002)) * (1.0 - smoothstep(50.0, 110.0, moorOff));
+          float heath = smoothstep(0.92, 1.1, moorRed) * (1.0 - smoothstep(40.0, 75.0, moorOff));
           if (heath > 0.0) {
             float litter = texture2D(detailMap, vWorldXZ * 2.3).r;
             float straw = texture2D(detailMap, vec2(vWorldXZ.x * 0.9 + vWorldXZ.y * 0.5, vWorldXZ.y * 2.6 - vWorldXZ.x * 1.4)).r;

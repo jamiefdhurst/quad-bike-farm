@@ -1258,14 +1258,17 @@ export function plantMaterial(): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ map: page ? plantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
 }
 
-/** The heather's page in pixels (#2210): its own, as the Moor's other page is full. Six pictures of a sprig, a whole little bush from its woody foot, over three of a bare branch along the ground. */
-const LING_PAGE = { w: 1024, h: 512, cell: 341, sprig: { h: 192, from: 128, n: 6 }, branch: { h: 128, n: 3 }, gutter: 6 } as const;
+/** The heather's page in pixels (#2210): its own, as the Moor's other page is full. Three pictures of a sprig, a whole
+ * little bush from its woody foot; three of the rim, a low billow as wide at the ground as over it; and three of a bare branch along the ground. */
+const LING_PAGE = { w: 1024, h: 512, cell: 341, sprig: { h: 192, from: 320, n: 3 }, rim: { h: 192, from: 128, n: 3 }, branch: { h: 128, n: 3 }, gutter: 6 } as const;
 /** A texel of the heather's page is not a colour but what it is: how light it is, how much of it is flower and how much bare wood, as `heatherMaterial` reads it. */
 const lingInk = (light: number, flower = 0, wood = 0): string => `rgb(${[light, flower, wood].map((v) => Math.round(255 * Math.max(0, Math.min(1, v)))).join(',')})`;
 
-/** One shoot of ling painted from (x, y) the way `lie` (radians from straight up) and turning up as it goes: a thin stem closely set with tiny leaves, and `flower` of its upper part in bells. */
-function paintLingShoot(g: CanvasRenderingContext2D, rnd: Random, { x, y, len, lie, light, flower }: { x: number, y: number, len: number, lie: number, light: number, flower: number }): void {
-  const at = (t: number): [number, number] => [x + Math.sin(lie) * len * (t - 0.35 * t * t), y + len * t * (0.8 + 0.2 * Math.cos(lie))];
+/** One shoot of ling painted from (x, y) the way `lie` (radians from straight up), turning up as it goes or, if it `hangs`, only at its end: a thin stem closely set with tiny leaves, and `flower` of its upper part in bells. */
+function paintLingShoot(g: CanvasRenderingContext2D, rnd: Random, { x, y, len, lie, light, flower, hangs = false }: { x: number, y: number, len: number, lie: number, light: number, flower: number, hangs?: boolean }): void {
+  const at = (t: number): [number, number] => hangs
+    ? [x + Math.sin(lie) * len * t, y + len * (Math.cos(lie) * t + 0.3 * t * t)]
+    : [x + Math.sin(lie) * len * (t - 0.35 * t * t), y + len * t * (0.8 + 0.2 * Math.cos(lie))];
   const needles = (from: number, to: number, ink: string, wide: number): void => {
     g.strokeStyle = ink;
     g.lineWidth = wide;
@@ -1313,9 +1316,9 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
   };
   g.clearRect(0, 0, w, h);
   g.lineCap = 'round';
-  const { cell: W, sprig: S, branch: B } = LING_PAGE;
+  const { cell: W, sprig: S, rim: R, branch: B } = LING_PAGE;
   for (let k = 0; k < S.n; k++) { // a sprig: bare wiry stems fanning from a narrow foot, each ending in short shoots at its own height, heavier to one side
-    inside((k % 3) * W, S.from + Math.floor(k / 3) * S.h, W, S.h, () => {
+    inside(k * W, S.from, W, S.h, () => {
       const heavy = (rnd() - 0.5) * 0.7;
       for (const [light, n] of [[0.42, 9], [0.68, 9], [0.95, 8]] as const) { // from the ones behind, in the shade, to the ones in front
         for (let i = 0; i < n; i++) {
@@ -1339,6 +1342,26 @@ function drawLingPage(g: CanvasRenderingContext2D, w: number, h: number): void {
               light: light * (0.34 + 0.62 * t) * (0.85 + rnd() * 0.3), flower: t > 0.55 && rnd() < 0.8 ? 0.4 + rnd() * 0.6 : 0,
             });
           }
+        }
+      }
+    });
+  }
+  for (let k = 0; k < R.n; k++) { // the rim: shoots crowded all over a low lumpy billow, standing at its top, leaning out at its sides and hanging over its foot, which is ragged and in the dark
+    inside(k * W, R.from, W, R.h, () => {
+      const lumps = [0.5, 0.3, 0.2].map((a, i) => ({ a, f: 1.7 + i * 2.3 + rnd(), p: rnd() * TAU }));
+      const lumpy = (u: number, k: number): number => lumps.reduce((s, l) => s + l.a * Math.sin(u * l.f * k + l.p * k), 0);
+      const footAt = (u: number): number => 24 + 16 * lumpy(u, 4); // never a straight line along the ground
+      const topAt = (u: number): number => R.h * (0.8 * (1 - 0.5 * Math.abs(u) ** 3) + 0.16 * lumpy(u, 1));
+      for (const [light, n] of [[0.2, 260], [0.5, 190], [0.8, 150], [1, 90]] as const) { // from the dark inside it out to the shoots in the sun
+        for (let i = 0; i < n; i++) {
+          const u = (rnd() * 2 - 1) * 0.9;
+          const high = light < 0.3 ? rnd() * 0.85 : Math.sqrt((i + rnd()) / n); // how far up the billow here; the lit ones are mostly high
+          const y = footAt(u) + (topAt(u) - 24 - footAt(u)) * high;
+          const low = 1 - high;
+          paintLingShoot(g, rnd, {
+            x: W / 2 + u * (W / 2 - 24), y, len: 16 + rnd() * 14, lie: u * (0.7 + 1.5 * low) + (rnd() - 0.5) * (0.7 + low), hangs: low > 0.35,
+            light: light * (0.26 + 0.74 * high) * (0.82 + rnd() * 0.36), flower: high > 0.45 && light > 0.4 && rnd() < 0.8 ? 0.4 + rnd() * 0.6 : 0,
+          });
         }
       }
     });
@@ -1378,6 +1401,14 @@ function lingAtlas(): THREE.CanvasTexture {
   return lingPage;
 }
 
+/** One step of how the ground bends under a clump, m of rise a metre out. */
+const LING_BEND = 0.02;
+/** A clump's light (0 to 1) with how the ground bends under it in the same number, for its instance's colour (`heatherMaterial`): `alongX` and `alongZ` are its rise a metre out over a flat slope's. */
+export function lingBends(light: number, alongX: number, alongZ: number): number {
+  const [a, b] = [alongX, alongZ].map((v) => Math.max(1, Math.min(15, 8 + Math.round(v / LING_BEND))));
+  return light + 4 * (a + 16 * b);
+}
+
 /** What `heatherMaterial` takes its colours of the day from: the leaves are the material's own colour, and these are the shoots' tops (in flower, or gone over). */
 export interface HeatherMaterial extends THREE.MeshLambertMaterial { userData: { tops: { value: THREE.Color } } & Record<string, unknown> }
 
@@ -1385,7 +1416,7 @@ export interface HeatherMaterial extends THREE.MeshLambertMaterial { userData: {
  * The heather's material (#2210), coloured a part at a time: bare wood always dark, the leaves the material's colour, the tops of the shoots `userData.tops`, so a stand in
  * flower is purple over its top and brown-green below. An instance's colour is not a colour but [how light it is, the ground's rise a metre along x, and along z]: a clump is
  * wide and stands level, so each corner is put up or down by the slope under it. An older, darker clump is browner and flowers less.
- * Over 4, each 4 of the first number draws the clump in by a sixteenth.
+ * The first number also holds how the ground bends along x and along z, in whole fours over its light (`lingBends`), so the clump bends with it.
  */
 export function heatherMaterial(): HeatherMaterial {
   const page = typeof document !== 'undefined';
@@ -1395,8 +1426,9 @@ export function heatherMaterial(): HeatherMaterial {
   mat.onBeforeCompile = (shader, renderer): void => {
     prior.call(mat, shader, renderer);
     shader.uniforms.uLingTops = tops;
-    shader.vertexShader = shader.vertexShader
+    shader.vertexShader = `varying float vLingKind;\n${shader.vertexShader}`
       .replace('#include <color_vertex>', `vColor = vec4(color.rg, 1.0, 1.0);
+  vLingKind = 0.5;
 #ifdef USE_INSTANCING_COLOR
   vColor.b = mod(instanceColor.r, 4.0);
 #endif`)
@@ -1405,22 +1437,27 @@ export function heatherMaterial(): HeatherMaterial {
   vec2 lingAt = instanceMatrix[3].xz;
   float lingHash = fract(52.9829 * fract(dot(fract(lingAt * 0.731), vec2(0.6711, 0.5837))));
   float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition);
-  float lingOut = 54.0 + 18.0 * lingHash; // the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
+  float lingOut = 46.0 + 18.0 * lingHash; // (all gone by the 75 m the tiles are drawn to) the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
   transformed *= 1.0 - smoothstep(lingOut, lingOut + 9.0, lingFar);
   transformed.y *= mix(1.28, 0.84, clamp((vColor.b - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller
   vColor.g *= mix(0.5, 1.0, smoothstep(0.1, 0.5, lingHash));
-  transformed.xz *= 1.0 - floor(instanceColor.r / 4.0) / 16.0; // drawn in where the ground bends away from the slope it is laid on
-  transformed.y += dot((mat3(instanceMatrix) * transformed).xz, instanceColor.gb) / length(instanceMatrix[1].xyz);
+  vLingKind = fract(lingHash * 7.13);
+  vec2 lingOver = (mat3(instanceMatrix) * transformed).xz;
+  float lingBend = floor(instanceColor.r / 4.0);
+  vec2 lingBends = lingBend < 0.5 ? vec2(0.0) : (vec2(mod(lingBend, 16.0), floor(lingBend / 16.0)) - 8.0) * ${LING_BEND};
+  transformed.y += (dot(lingOver, instanceColor.gb) + dot(lingOver * lingOver, lingBends)) / length(instanceMatrix[1].xyz);
 #endif`);
-    shader.fragmentShader = `uniform vec3 uLingTops;\n${shader.fragmentShader}`
+    shader.fragmentShader = `uniform vec3 uLingTops;\nvarying float vLingKind;\n${shader.fragmentShader}`
       .replace('#include <map_fragment>', `#ifdef USE_MAP
   vec4 ling = texture2D(map, vMapUv);
   vec3 lingIs = ling.rgb / max(ling.a, 0.01); // light, flower, wood
   vec2 lingTexel = vMapUv * vec2(textureSize(map, 0));
   float lingMip = max(0.0, 0.5 * log2(max(dot(dFdx(lingTexel), dFdx(lingTexel)), dot(dFdy(lingTexel), dFdy(lingTexel)))));
   float lingOld = clamp((1.0 - vColor.b) * 2.6, 0.0, 1.0);
-  vec3 lingCol = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 0.66, 0.62), lingOld);
-  float lingTop = min(1.0, lingIs.g * 1.5) * vColor.g * (1.0 - 0.3 * lingOld);
+  vec3 lingCol = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.94, 0.78, 0.7), lingOld);
+  float lingGone = 1.0 - smoothstep(-0.05, 0.05, uLingTops.b - uLingTops.g); // out of flower no two clumps match: brown, olive and a grey green, and some with few dead flowers
+  lingCol *= mix(vec3(1.0), mix(mix(vec3(1.22, 0.9, 0.72), vec3(1.05, 1.0, 0.72), smoothstep(0.3, 0.55, vLingKind)), vec3(1.02, 1.03, 0.98), smoothstep(0.6, 0.85, vLingKind)), lingGone);
+  float lingTop = min(1.0, lingIs.g * 1.5) * vColor.g * (1.0 - 0.3 * lingOld) * (1.0 - 0.45 * lingGone * smoothstep(0.3, 0.8, vLingKind));
   lingCol = mix(lingCol, uLingTops * (1.05 + 0.3 * min(lingMip, 2.0)), lingTop); // (far off, where they are smaller than a pixel, they are still what catches the light)
   lingCol = mix(lingCol, vec3(0.055, 0.036, 0.026), lingIs.b * 0.8);
   diffuseColor = vec4(lingCol * lingIs.r * 1.35, ling.a * (1.0 + lingMip * 0.25)); // what the smaller mipmaps thin out, put back, or a far clump is bare
@@ -1438,17 +1475,18 @@ export interface HeatherShape { height: number; reach: number; bare: number }
 export const HEATHER_SHAPES: readonly HeatherShape[] = [{ height: 0.42, reach: 1.36, bare: 0 }, { height: 0.46, reach: 1.42, bare: 0.03 }, { height: 0.5, reach: 1.52, bare: 0.16 }];
 
 /**
- * A clump of ling (#2210): a few bare branches running out low from its root, and some thirty sprigs standing on them, each a little bush fanning up from its own narrow foot.
- * They stand thickest and tallest over the middle and get smaller, lower and further apart to the edge, so a clump has no side and the next one's run in among them. At most 80
- * triangles, the branches' cards first (`userData.stems` of them), lit from above. About 3 m across and knee high before its instance scales it.
+ * A clump of ling (#2210): a few bare branches running out low from its root, sprigs standing on them, each a little bush fanning up from its own foot, and round them the rim, low
+ * billows as wide at the ground as over it, lying back a little against the clump, ragged and dark at the foot, so its edge comes down to the ground all the way round.
+ * At most 80 triangles, lit from above: the branches' cards first (`userData.stems` of them), then the sprigs, then the rim (`userData.rim`). About 3 m across and knee high before its
+ * instance scales it.
  */
 export function heatherModel(random: Random, { height, reach, bare }: HeatherShape = HEATHER_SHAPES[1]): THREE.BufferGeometry {
-  const [STEMS, SPRIGS] = [6, 34];
+  const [STEMS, SPRIGS, RIM] = [5, 22, 13];
   const pos: number[] = [];
   const uv: number[] = [];
   const colors: number[] = [];
   const normals: number[] = [];
-  const { w, h, cell: W, sprig: S, branch: B, gutter } = LING_PAGE;
+  const { w, h, cell: W, sprig: S, rim: R, branch: B, gutter } = LING_PAGE;
   /** One card standing from `a` to `b` along its foot, its top `up` from there, cut from the page `tall` pixels high from (x, y). */
   const card = (a: THREE.Vector3, b: THREE.Vector3, up: THREE.Vector3, [x, y, tall]: readonly number[], flip: boolean, light: readonly [number, number], flower: number): void => {
     const [u0, u1, v0, v1] = [(x + gutter) / w, (x + W - gutter) / w, y / h, (y + tall - gutter) / h];
@@ -1469,20 +1507,34 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
     return { out: new THREE.Vector3(Math.cos(way), 0, Math.sin(way)), len: reach * (0.6 + random() * 0.25) };
   });
   stems.forEach((s, i) => card(s.out.clone().multiplyScalar(0.02).setY(0.01), s.out.clone().multiplyScalar(s.len).setY(0.01), new THREE.Vector3((random() - 0.5) * 0.14, 0.27, (random() - 0.5) * 0.14), [(i % B.n) * W, 0, B.h], false, [0.9, 1], 0));
+  const wave = random() * TAU;
+  const edge = (way: number): number => 1 + 0.13 * Math.sin(way * 2 + wave) + 0.08 * Math.sin(way * 3 - wave * 2); // in and out round the clump, never a ring
   for (let i = 0; i < SPRIGS; i++) {
     const s = stems[i % STEMS];
-    const t = bare + (1 - bare) * ((Math.floor(i / STEMS) + random()) / Math.ceil(SPRIGS / STEMS)) ** 0.75; // from the root out to the edge, further apart as they go
-    const out = reach * t * (0.86 + random() * 0.14);
+    const t = bare + (0.82 - bare) * ((Math.floor(i / STEMS) + random()) / Math.ceil(SPRIGS / STEMS)) ** 0.62; // from the root out to the rim, further apart as they go
+    const spread = reach * t;
     const way = Math.atan2(s.out.z, s.out.x) + (random() - 0.5) * (TAU / STEMS) * 1.1; // round its branch to half way to the next
-    const size = (1 - 0.36 * t * t) * (0.82 + random() * 0.36);
+    const out = spread * edge(way);
+    const size = (1 - 0.3 * t * t) * (0.84 + random() * 0.36);
     const foot = new THREE.Vector3(Math.cos(way) * out, -0.01 - 0.02 * t, Math.sin(way) * out);
     const face = random() * Math.PI;
     const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.48 * size);
     const lean = (random() - 0.5) * 0.45;
     const up = new THREE.Vector3(-Math.sin(face) * Math.sin(lean) + Math.cos(way) * 0.16 * t, Math.cos(lean), Math.cos(face) * Math.sin(lean) + Math.sin(way) * 0.16 * t).normalize().multiplyScalar(height * size * 1.2);
-    const k = Math.floor(random() * S.n);
     const light = 0.82 + random() * 0.32;
-    card(foot.clone().sub(half), foot.clone().add(half), up, [(k % 3) * W, S.from + Math.floor(k / 3) * S.h, S.h], random() < 0.5, [light * 0.62, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
+    card(foot.clone().sub(half), foot.clone().add(half), up, [Math.floor(random() * S.n) * W, S.from, S.h], random() < 0.5, [light * 0.62, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
+  }
+  for (let i = 0; i < RIM; i++) {
+    const way = turn + ((i + (random() - 0.5) * 0.7) / RIM) * TAU;
+    const out = reach * ((i % 2 ? 0.68 : 0.84) + (random() - 0.5) * 0.14) * edge(way); // one out, one in, so they close up against the sprigs and make no line
+    const foot = new THREE.Vector3(Math.cos(way) * out, -0.025, Math.sin(way) * out);
+    const face = way + Math.PI / 2 + (random() - 0.5) * 1.1;
+    const size = 0.8 + random() * 0.35;
+    const half = new THREE.Vector3(Math.cos(face), 0, Math.sin(face)).multiplyScalar(0.46 * size);
+    const back = 0.06 + random() * 0.22;
+    const up = new THREE.Vector3(-Math.cos(way) * Math.sin(back), Math.cos(back), -Math.sin(way) * Math.sin(back)).multiplyScalar(height * size + 0.025);
+    const light = 0.72 + random() * 0.3;
+    card(foot.clone().sub(half), foot.clone().add(half), up, [(i % R.n) * W, R.from, R.h], random() < 0.5, [light * 0.85, light], random() < 0.2 ? 0.25 : 0.7 + random() * 0.3);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1490,6 +1542,7 @@ export function heatherModel(random: Random, { height, reach, bare }: HeatherSha
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.userData.stems = STEMS;
+  geo.userData.rim = RIM;
   return geo;
 }
 
