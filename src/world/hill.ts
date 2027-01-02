@@ -115,6 +115,7 @@ export interface Hill {
   lineDistance(pts: readonly PlanPoint[], x: number, z: number): number;
   brackenAt: At;
   gorseAt: At;
+  gorseKeptOff(x: number, z: number, r: number): boolean;
   inPasture: In;
   nearHut: In;
   inLane: In;
@@ -140,8 +141,20 @@ export function cairnAt(v: { x: number, z: number, yaw: number }): { x: number, 
   return { x: v.x + local.x * c + local.z * s, z: v.z - local.x * s + local.z * c, local };
 }
 
+/**
+ * m: what the gorse keeps off the hill's reserved places (#2138), by its collider: `route` either side of the footpath's line and `spot` round a
+ * trough's place, as the placement rules keep them (farmPlacement.ts `ROUTE_HALF`, `SPOT_RADIUS`), and `margin` more.
+ */
+export const GORSE_KEPT_OFF = { route: 1, spot: 1.5, margin: 0.1 };
+
+/** What the hill reads of the layout: its own data, and the footpath and the troughs' places its gorse keeps off. */
+interface HillLayout {
+  hill?: HillData | null;
+  reserved?: { footpath?: ReadonlyArray<readonly PlanPoint[]> | null, troughs?: ReadonlyArray<{ at: PlanPoint }> | null } | null;
+}
+
 /** Null when the layout has no hill. */
-export function createHill(layout: { hill?: HillData | null }): Hill | null {
+export function createHill(layout: HillLayout): Hill | null {
   const found = layout.hill;
   if (!found) return null;
   const hill: HillData = found;
@@ -429,6 +442,13 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
     return steep * smoothstep(0.42, 0.6, patch(x * 1.7, z * 1.7, 2.1));
   }
 
+  /** Whether gorse whose collider reaches `r` m round (x, z) would stand on the footpath or a trough's place (#2138). */
+  const gorseKeptOff = (x: number, z: number, r: number): boolean => {
+    const { route, spot, margin } = GORSE_KEPT_OFF;
+    return (layout.reserved?.footpath ?? []).some((pts) => lineDistance(pts, x, z) < r + route + margin)
+      || (layout.reserved?.troughs ?? []).some(({ at: [tx, tz] }) => Math.hypot(x - tx, z - tz) < r + spot + margin);
+  };
+
   /**
    * Whether a sheep may stand at (x, z) in the sheep field: inside it, on its big side south of the drystone wall (they would walk through the
    * wall, which is only a collider), clear of the thorn bushes and the lane's bank, and off the ground the gateway ramp is cut into.
@@ -458,6 +478,6 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
     lane, pasture, stream, laneRect, west, east, riverside, gates, pond, terraces, top, total, waitSpot,
     streamZ, halfAt, depthAt, waterDepthAt, farEdge, westCut, climb, climbSlope, sinkAt, channelAt, profile, weight,
     setRise, get rise() { return rise; },
-    waterAt, mudAt, sheepFieldOk, pondCut, terraceLift, terraceSlope, lineDistance, brackenAt, gorseAt, inPasture, nearHut, inLane, inWest, inEast, inPaddock, inWood, pastFoot, outside: outsideHill,
+    waterAt, mudAt, sheepFieldOk, pondCut, terraceLift, terraceSlope, lineDistance, brackenAt, gorseAt, gorseKeptOff, inPasture, nearHut, inLane, inWest, inEast, inPaddock, inWood, pastFoot, outside: outsideHill,
   };
 }

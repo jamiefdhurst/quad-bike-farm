@@ -68,17 +68,19 @@ export const GORSE_HALF = { x: 0.9315, z: 0.9531 };
 /** m: a gorse clump's collider's radius (hillProps.ts `gorseCollider`): its mean half-width at its scale and stretch, less a tenth. */
 export const gorseRadius = (g: { s: number, wx: number, wz: number }): number => 0.9 * (GORSE_HALF.x * g.s * g.wx + GORSE_HALF.z * g.s * g.wz) / 2;
 
-/** What of the hill (hill.ts) the gorse reads: its pasture and how likely gorse is at a point. */
-export interface GorseHill { pasture: Rect; gorseAt(x: number, z: number): number }
+/** What of the hill (hill.ts) the gorse reads: its pasture, how likely gorse is at a point, and whether a clump reaching `r` m round it is in a reserved place. */
+export interface GorseHill { pasture: Rect; gorseAt(x: number, z: number): number; gorseKeptOff(x: number, z: number, r: number): boolean }
 
 /**
- * The gorse on the hill's banks (hillProps.ts `buildGorse`), drawn from `random` as the builder draws after the clump's shape: up to 260 clumps, each
- * where `gorseAt` likes it, with its scale `s`, its turn and its stretch across (`wx`, `wz`).
+ * The gorse on the hill's banks (hillProps.ts `buildGorse`), drawn from `random` as the builder draws after the clump's shape: up to 260 clumps dealt, each
+ * where `gorseAt` likes it, with its scale `s`, its turn and its stretch across (`wx`, `wz`). One dealt onto the footpath or the trough's place is left
+ * out after its draws and still counted (#2138), so every other clump, and every chance after them, is where it was.
  */
 export function gorseSpots(hill: GorseHill, random: Random): Array<{ x: number, z: number, s: number, yaw: number, wx: number, wz: number }> {
   const p = hill.pasture;
   const out: Array<{ x: number, z: number, s: number, yaw: number, wx: number, wz: number }> = [];
-  for (let tries = 0; out.length < 260 && tries < 30000; tries++) {
+  let dealt = 0;
+  for (let tries = 0; dealt < 260 && tries < 30000; tries++) {
     const x = p.minX + random() * (p.maxX - p.minX);
     const z = p.minZ + random() * (p.maxZ - p.minZ);
     if (random() > hill.gorseAt(x, z)) continue;
@@ -86,7 +88,8 @@ export function gorseSpots(hill: GorseHill, random: Random): Array<{ x: number, 
     const yaw = random() * Math.PI * 2;
     const wx = 1 + random() * 0.5;
     const wz = 1 + random() * 0.5;
-    out.push({ x, z, s, yaw, wx, wz });
+    dealt++;
+    if (!hill.gorseKeptOff(x, z, gorseRadius({ s, wx, wz }))) out.push({ x, z, s, yaw, wx, wz });
   }
   return out;
 }

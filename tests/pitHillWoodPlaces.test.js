@@ -62,7 +62,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
     const by = (f) => built.filter((k) => k.by === f);
     expect(round(wood.oaks)).toEqual(round(by('buildWood')));
     expect(round(gorse)).toEqual(round(by('buildGorse')));
-    expect(gorse).toHaveLength(260);
+    expect(gorse).toHaveLength(248); // 260 dealt, less the twelve on the footpath and the trough's place (#2138)
     for (const [g, k] of gorse.map((g, i) => [g, by('buildGorse')[i]])) {
       expect(gorseRadius(g) - k.r).toBeGreaterThanOrEqual(0);
       expect(gorseRadius(g) - k.r).toBeLessThan(2e-4);
