@@ -374,7 +374,7 @@ function pit(random: () => number): Texture {
     patches(260, 5, 18, 0.28, ['92,85,74', '170,160,139', '116,104,86']);
     // The matrix's sand, coarse and fine.
     for (let i = 0; i < 15000; i++) {
-      const l = random() < 0.5 ? 74 + random() * 34 : 152 + random() * 46;
+      const l = random() < 0.6 ? 74 + random() * 40 : 148 + random() * 36;
       const d = 1 + random() * 1.4;
       ctx.fillStyle = rgba(l + 5, l, l - 11, 0.16 + random() * 0.24);
       ctx.fillRect(random() * w, random() * h, d, d);
@@ -384,7 +384,7 @@ function pit(random: () => number): Texture {
       const n = 7 + Math.floor(random() * 4);
       const pts = Array.from({ length: n }, (_, i) => {
         const a = ((i + (random() - 0.5) * 0.5) / n) * Math.PI * 2;
-        const k = 0.78 + random() * 0.34;
+        const k = 0.64 + random() * 0.5;
         const [u, v] = [Math.cos(a) * rx * k, Math.sin(a) * ry * k];
         return [u * Math.cos(turn) - v * Math.sin(turn), u * Math.sin(turn) + v * Math.cos(turn)] as const;
       });
@@ -435,28 +435,46 @@ function pit(random: () => number): Texture {
       const [r, g, b] = TONES[Math.floor(random() * TONES.length)] ?? TONES[0];
       const shade = 0.9 + random() * 0.18;
       const broken = rx > 5 && random() < 0.14;
-      const heart = outline(rx * 0.72, ry * 0.68, random() * Math.PI);
+      const heart = outline(rx * 0.86, ry * 0.8, random() * Math.PI);
       const lap = [random() * Math.PI * 2, 0.5 + random() * 0.5] as const;
-      const faint = 0.55 + random() * 0.35;
+      const faint = 0.4 + random() * 0.45;
       acrossEdges(w, h, x, y, rx * 2.2, (px, py) => {
-        softPatch(ctx, px + rx * 0.12, py + ry * 0.3, rx * 1.55, '52,45,37', 0.42);
+        softPatch(ctx, px + rx * 0.3, py + ry * 0.55, rx * 1.35, '52,45,37', 0.42); // on its low side alone: all round, it was an eye
         path(px, py, 1);
         ctx.fillStyle = rgba(r * shade, g * shade, b * shade, faint);
         ctx.fill();
         softPatch(ctx, px - rx * 0.2, py - ry * 0.3, rx * 0.8, '190,181,160', 0.22);
         if (broken) { // through its rind to the flint
           heart(px, py, 1);
-          ctx.fillStyle = rgba(84, 80, 77, 0.6);
+          ctx.fillStyle = rgba(92, 87, 82, 0.5);
           ctx.fill();
-          softPatch(ctx, px + rx * 0.15, py + ry * 0.1, rx * 0.5, '60,57,56', 0.4);
+          softPatch(ctx, px + rx * 0.15, py + ry * 0.1, rx * 0.5, '66,62,60', 0.35);
         }
         // The sand lapping over one side of it, so it is in the stone and not on it.
         softPatch(ctx, px + Math.cos(lap[0]) * rx * 0.95, py + Math.sin(lap[0]) * ry * 0.95, rx * lap[1], '136,127,111', 0.75);
       });
     }
+    // Flints broken off flush with the face: small, angular and dark, each with a pale edge of rind.
+    for (let i = 0; i < 26; i++) {
+      const [x, y] = place();
+      const r = 2.5 + random() * 5;
+      const pts = Array.from({ length: 5 }, (_, k) => [((k + random() * 0.7) / 5) * Math.PI * 2, r * (0.6 + random() * 0.6)] as const);
+      const tone = 62 + random() * 26;
+      acrossEdges(w, h, x, y, r * 2, (px, py) => {
+        ctx.beginPath();
+        pts.forEach(([a, d], k) => (k ? ctx.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) : ctx.moveTo(px + Math.cos(a) * d, py + Math.sin(a) * d)));
+        ctx.closePath();
+        ctx.fillStyle = rgba(tone, tone - 2, tone - 3, 0.7);
+        ctx.fill();
+        ctx.strokeStyle = rgba(170, 161, 142, 0.35);
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        softPatch(ctx, px - r * 0.3, py - r * 0.3, r * 0.6, '128,124,120', 0.3);
+      });
+    }
     // Sand over the lot, and a few cracks, wandering.
     for (let i = 0; i < 6000; i++) {
-      const l = random() < 0.5 ? 70 + random() * 30 : 160 + random() * 40;
+      const l = random() < 0.65 ? 70 + random() * 36 : 154 + random() * 30;
       ctx.fillStyle = rgba(l + 4, l, l - 9, 0.12 + random() * 0.18);
       ctx.fillRect(random() * w, random() * h, 1 + random(), 1 + random());
     }
@@ -494,61 +512,60 @@ function pit(random: () => number): Texture {
 
 /**
  * A river cobble's surface (#1686): one stone and not a mass of them, sandstone or flint worn smooth, after the cobbles at Nash Point in Glamorgan
- * (Wikimedia Commons, "Cobbles Nash Point"). A fine even grain, tones that drift softly across it, its bedding left as faint bands, a thin pale vein
- * here and there and a few small pits where it has been knocked. No pebbles set in it, and no lichen, which the water keeps off. Each stone's own tone is its tint.
+ * (Wikimedia Commons, "Cobbles Nash Point"). A fine even grain, tones that drift softly across it, its bedding left as a band or two you can
+ * hardly see, a thin pale vein here and there and a few small pits where it has been knocked. No pebbles set in it, and no lichen, which the water keeps off. Each stone's own tone is its tint.
  */
 export function wornStoneTexture(random: () => number): Texture {
   return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = rgb(141, 136, 126);
+    ctx.fillStyle = rgb(129, 125, 116);
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 46; i++) {
       const [x, y, r] = [random() * w, random() * h, 16 + random() * 52];
-      const colour = ['118,114,107', '160,153,140', '146,134,114', '130,128,124'][Math.floor(random() * 4)] ?? '141,136,126';
+      const colour = ['106,103,97', '149,143,130', '136,124,104', '119,118,115'][Math.floor(random() * 4)] ?? '129,125,116';
       acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.34));
     }
-    // The bedding: soft bands right across the tile, a whole number of waves to it, so they meet at its edges.
-    for (let i = 0; i < 13; i++) {
-      const [at, amp, waves, phase] = [random() * h, 2 + random() * 7, 1 + Math.floor(random() * 2), random() * Math.PI * 2];
-      const [wide, light, alpha] = [1.5 + random() * 7, random() < 0.5, 0.05 + random() * 0.09];
-      for (const k of [1, 0.55]) { // soft at its edges
-        ctx.strokeStyle = light ? rgba(184, 177, 161, alpha) : rgba(84, 78, 70, alpha);
-        ctx.lineWidth = wide * k;
-        for (const dy of [0, -h, h]) {
-          ctx.beginPath();
-          for (let x = -4; x <= w + 4; x += 4) {
-            const y = at + dy + Math.sin((x / w) * Math.PI * 2 * waves + phase) * amp;
-            if (x < 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
+    for (let i = 0; i < 170; i++) { // blotches a few millimetres across
+      const [x, y, r] = [random() * w, random() * h, 3 + random() * random() * 20];
+      const colour = random() < 0.55 ? '92,88,81' : '156,150,136';
+      acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.2));
+    }
+    // The bedding: three uneven bands, each fading in and out along a part of the tile. Right across it they read as a scallop's ribs.
+    const lie = (random() - 0.5) * 0.3;
+    for (let i = 0; i < 3; i++) {
+      const [x0, y0, long, wide] = [random() * w, random() * h, 60 + random() * 90, 5 + random() * 9];
+      const colour = random() < 0.5 ? '160,154,140' : '88,83,75';
+      for (let u = 0; u <= long; u += 4) {
+        const [x, y] = [(x0 + u) % w, (y0 + u * lie + Math.sin(u / 30) * 2 + h) % h];
+        const r = wide * (0.8 + random() * 0.5);
+        acrossEdges(w, h, x, y, r, (px, py) => softPatch(ctx, px, py, r, colour, 0.07 * Math.sin((u / long) * Math.PI)));
       }
     }
     // The grain.
-    for (let i = 0; i < 9000; i++) {
-      const l = random() < 0.5 ? 92 + random() * 30 : 156 + random() * 36;
-      ctx.fillStyle = rgba(l + 3, l, l - 6, 0.1 + random() * 0.16);
-      ctx.fillRect(random() * w, random() * h, 1, 1);
+    for (let i = 0; i < 15000; i++) {
+      const l = random() < 0.6 ? 74 + random() * 34 : 148 + random() * 40;
+      const d = random() < 0.12 ? 2 : 1;
+      ctx.fillStyle = rgba(l + 3, l, l - 6, 0.14 + random() * 0.22);
+      ctx.fillRect(random() * w, random() * h, d, d);
     }
     // A vein or two of quartz, thin, broken and nearly straight.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       let [x, y] = [random() * w, random() * h];
       let d = random() * Math.PI * 2;
-      for (let s = 0; s < 22; s++) {
-        d += (random() - 0.5) * 0.28;
+      for (let s = 0; s < 18; s++) {
+        d += (random() - 0.5) * 0.2;
         const [dx, dy] = [Math.cos(d) * 5, Math.sin(d) * 5];
-        ctx.strokeStyle = rgba(206, 201, 188, random() < 0.2 ? 0 : 0.16 + random() * 0.26);
+        ctx.strokeStyle = rgba(206, 201, 188, random() < 0.25 ? 0 : 0.1 + random() * 0.2);
         ctx.lineWidth = 0.5 + random() * 0.9;
         acrossEdges(w, h, x, y, 8, (px, py) => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx, py + dy); ctx.stroke(); });
         [x, y] = [(x + dx + w) % w, (y + dy + h) % h];
       }
     }
     // Pits and knocks.
-    for (let i = 0; i < 34; i++) {
-      const [x, y, r] = [random() * w, random() * h, 0.6 + random() * random() * 2.4];
+    for (let i = 0; i < 60; i++) {
+      const [x, y, r] = [random() * w, random() * h, 0.7 + random() * random() * 3.2];
       const deep = 0.2 + random() * 0.25;
       acrossEdges(w, h, x, y, r * 2 + 1, (px, py) => {
-        softPatch(ctx, px, py + r * 0.6, r * 1.6, '186,179,164', 0.3);
+        softPatch(ctx, px, py + r * 0.6, r * 1.6, '168,161,147', 0.3);
         softPatch(ctx, px, py, r * 1.3, '58,53,46', deep);
       });
     }
