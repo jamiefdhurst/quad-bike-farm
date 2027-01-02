@@ -70,6 +70,18 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
     expect(round(things.filter((t) => t.name === 'a gorse clump on the hill'))).toEqual(round(gorse));
   });
 
+  it('carries every gorse collider down to the ground all round its rim, so nothing goes in under it on the downhill side, its top where it was', () => {
+    const clumps = buildOne('buildHill').made.filter((d) => d.by.startsWith('buildGorse'));
+    expect(clumps).toHaveLength(248);
+    const over = []; // how far each one's foot is over the lowest ground at its rim
+    for (const { args: [half, r], at: [x, y, z] } of clumps) {
+      const rim = Array.from({ length: 72 }, (_, k) => heights.heightAt(x + Math.cos((k / 36) * Math.PI) * r, z + Math.sin((k / 36) * Math.PI) * r));
+      over.push(y - half - Math.min(...rim, heights.heightAt(x, z)));
+    }
+    expect(Math.max(...over)).toBeLessThanOrEqual(0); // (0.27 to 1.64 m over it before, a median 0.84)
+    expect(Math.min(...over)).toBeGreaterThan(-0.1); // and no deeper than it need be
+  });
+
   it("holds GORSE_HALF to the clump's shape the hill's stream draws, rounded up a tenth of a millimetre", () => {
     const random = streamFor('buildHill');
     hillWoodDeal(LAYOUT.hill.wood, fields.hill.pasture, LAYOUT.hill.hedgeOaks, random);

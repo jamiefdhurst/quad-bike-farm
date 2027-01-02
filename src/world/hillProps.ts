@@ -312,9 +312,16 @@ export function gorseCollider(box: THREE.Box3, s: number, wx: number, wz: number
   return { radius: radius * 0.9, halfHeight: (top * 0.92) / 2, y: (top * 0.92) / 2 };
 }
 
+/** How far the ground falls from a clump's middle to the lowest of it round its collider's rim, `r` m out, and 2 cm more for what falls between the places looked at. */
+function gorseFall(heightAt: (x: number, z: number) => number, x: number, z: number, r: number): number {
+  const rim = Array.from({ length: 32 }, (_, k) => heightAt(x + Math.cos((k / 16) * Math.PI) * r, z + Math.sin((k / 16) * Math.PI) * r));
+  return Math.max(0, heightAt(x, z) - Math.min(...rim)) + 0.02;
+}
+
 /**
  * Gorse: dense, spiny clumps in flower on their south side, on the steep banks (hill.gorseAt), the nature kit's (#2114), leaning with the bank they stand on, each with an
- * upright collider of the clump's size (#899), which you bump off rather than ride through (it doesn't lean, so its bottom edge is over the turf on the downhill side). Their shape is from a stream of their own, and the old one's draws are skipped, so the rest stand where they did.
+ * upright collider of the clump's size (#899), which you bump off rather than ride through. It doesn't lean, so it is carried on down to the turf on the downhill side, where a wheel
+ * could go in under it. Their shape is from a stream of their own, and the old one's draws are skipped, so the rest stand where they did.
  */
 function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, hill: Hill): void {
   const { minX, maxX, minZ, maxZ, top, foot } = GORSE_BOX;
@@ -325,7 +332,8 @@ function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, h
     const ground = heights.heightAt(x, z);
     const c = gorseCollider(box, s, wx, wz);
     matrices.push(leanToSlope(matrixAt(x, ground - GORSE_SINK, z, yaw, s * wx, s, s * wz), heights.heightAt, c.radius));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(c.halfHeight, c.radius).setTranslation(x, ground + c.y, z));
+    const down = gorseFall(heights.heightAt, x, z, c.radius) / 2;
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(c.halfHeight + down, c.radius).setTranslation(x, ground + c.y - down, z));
   }
   scene.add(placeInNumbers({ geometry: gorseModel(streamFor('hill gorse')), material: gorseMaterial() }, matrices, { tileSize: MODEL_TILE, castShadow: true, name: 'gorse' }));
 }
