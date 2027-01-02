@@ -91,11 +91,11 @@ describe('a seed\'s first visit', () => {
   it('draws for Back Lane last, and only where there is one', () => {
     let draws = 0;
     const counted = () => (draws++, 0.5);
-    const t = new Traffic({ places, random: counted });
+    const t = new Traffic({ places, params: quiet, random: counted });
     expect(t.nextBack).toBeGreaterThan(0);
     const all = draws;
     draws = 0;
-    const none = new Traffic({ places: { ...places, lanes: { road: (id) => (id === 'backLane' ? null : net.road(id)) } }, random: counted });
+    const none = new Traffic({ places: { ...places, lanes: { road: (id) => (id === 'backLane' ? null : net.road(id)) } }, params: { ...quiet, backEvery: 1 }, random: counted });
     expect(draws).toBe(all - 1);
     expect(none.nextVisit).toBe(t.nextVisit);
     for (let i = 0; i < 100; i++) none.update(1, { darkness: 0, blockers: [] });
