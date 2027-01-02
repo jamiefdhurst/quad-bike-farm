@@ -50,7 +50,7 @@ export function drystoneWall(
   const caps: THREE.BufferGeometry[] = [];
   const T = WALL.thickness;
   // Each piece where wallLay.ts lays it: a side's pieces in turn, the gate's gap left out.
-  for (const { x0, z0, ux, uz, nx, nz, yaw, a, b, mx, mz, length: l } of piecesAlong(sides, WALL.piece)) {
+  for (const { x0, z0, ux, uz, nx, nz, yaw, a, b, mx, mz, length: l, first, last } of piecesAlong(sides, WALL.piece)) {
     const ga = heights.heightAt(x0 + ux * a, z0 + uz * a);
     const gb = heights.heightAt(x0 + ux * b, z0 + uz * b);
     const gm = WALL.footing === 'ends' ? NaN : heights.heightAt(mx, mz);
@@ -59,7 +59,10 @@ export function drystoneWall(
     const bottom = low - WALL.sink;
     const top = high + WALL.height;
     stones.push(placed(worldBox(l + WALL.stoneLonger, top - bottom, T, WALL.tile), mx, (top + bottom) / 2, mz, yaw));
-    caps.push(placed(worldBox(l + WALL.copingLonger, WALL.coping, T + WALL.copingOver, WALL.copingTile), mx, top + WALL.coping / 2 - WALL.copingSink, mz, yaw));
+    const before = first ? WALL.copingEnds : 0;
+    const after = last ? WALL.copingEnds : 0;
+    const on = (after - before) / 2; // along the side
+    caps.push(placed(worldBox(l + WALL.copingLonger + before + after, WALL.coping, T + WALL.copingOver, WALL.copingTile), mx + ux * on, top + WALL.coping / 2 - WALL.copingSink, mz + uz * on, yaw));
     // Through-stones standing out of each face, two a piece, at their own heights and set along it, so the wall has a rough surface and not a flat one
     // (`nx`, `nz`: a normal to the side, out of one face and the other).
     for (const face of WALL.throughStones ? [-1, 1] : []) {

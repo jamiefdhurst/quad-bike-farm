@@ -311,6 +311,18 @@ describe('the new buildings, built', () => {
       expect(fights.slice(0, 5).map((f) => `${f.area.toFixed(5)} m2 at ${where(f)}`), `${fights.length} pairs`).toEqual([]);
     }
   });
+
+  // Its lengths meet end to end (#2249), and the coping's joint is the wider, so without its ends let out the wall's stone stood in front of the coping's end at each corner.
+  it('carries the coping of the small farm\'s yard wall out past its stone at the corners', () => {
+    villageScene.updateMatrixWorld(true);
+    const walls = villageScene.getObjectByName('village-farm-walls');
+    const all = [];
+    walls.traverse((o) => { if (o.isMesh) for (let i = 0, p = o.geometry.attributes.position; i < p.count; i++) all.push([p.getX(i), p.getY(i), p.getZ(i)]); });
+    const foot = Math.min(...all.map((v) => v[1])) + 0.1;
+    const reach = (points, axis, way) => Math.max(...points.map((v) => v[axis] * way));
+    const stone = all.filter((v) => v[1] < foot);
+    for (const way of [1, -1]) expect(reach(all, 0, way) - reach(stone, 0, way)).toBeGreaterThan(0.02);
+  });
 });
 
 // Nothing floats (#539, #537): each piece of street furniture is one connected thing, every part touching another.

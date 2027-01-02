@@ -102,7 +102,7 @@ function wallRun(ctx: YardContext, sides: readonly WallSide[], d: number, h: num
   const { M, heights, fixedBox, random } = ctx;
   return drystoneWall({
     sides, heights, fixedBox, random, stone: M.stone, cap: M.stone,
-    look: { height: h, thickness: d, piece: SMALL_FARM_PIECE, sink: lower ? 0.62 : 0.6, tile: 0.8, coping: 0.16, copingOver: lower ? 0.14 : 0.16, copingLonger: -0.027, stoneLonger: -0.02, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
+    look: { height: h, thickness: d, piece: SMALL_FARM_PIECE, sink: lower ? 0.62 : 0.6, tile: 0.8, coping: 0.16, copingOver: lower ? 0.14 : 0.16, copingLonger: -0.027, copingEnds: 0.033, stoneLonger: -0.02, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
     collider: (p) => {
       const along = p.length / 2;
       const across = (d + 0.16) / 2;
