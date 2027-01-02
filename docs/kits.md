@@ -202,7 +202,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a cotton grass head (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 8 | 1 | 1 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
-| `heatherModel` | A clump of ling heather, about 3.2 m across and knee high: fine shoots standing out of low woody stems, young, middling or old and leggy | random, one of HEATHER_SHAPES | young, middling, old |  | 1 | 78 | 1 | 2 |
+| `heatherModel` | A clump of ling heather, about 3 m across and knee high: fine-shooted sprigs standing on low bare branches, young, middling or old and leggy | random, one of HEATHER_SHAPES | young, middling, old |  | 1 | 80 | 1 | 2 |
 | `heatherMaterial` | The heather's material on its own page: dark wood, the day's leaf colour and the day's colour on the shoots' tops | nothing |  |  | 1 | 288 | 1 | 2 |
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 1 |
