@@ -117,7 +117,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/player/` | 6 | You: walking, sitting, looking, the zoom. |
 | `src/farm/` | 7 | The farm over days: the save, the market and classifieds, the shed kit, the day's end and its story, the MOT, the rolling road's rules. |
 | `src/workshop/` | 7 | The barn's bench and its jobs, the notebook, the manual, the parts rack, the key board, the tool board, the pit and the shed kit's models. |
-| `src/visitors/` | 7 | The hosts and views of whoever comes onto the farm, and their vehicles: the lane's traffic drawn, the post and Bev, the tuner and her rolling road, the vehicle mover, the neighbour, being turned round, and the small ads. The rules each runs on stay below, in `src/world/` and `src/farm/`. |
+| `src/visitors/` | 7 | The hosts and views of whoever comes onto the farm, and their vehicles: the lane's traffic drawn and the women who drive it (`laneDrivers.ts`), the post and Bev, the tuner and her rolling road, the vehicle mover, the neighbour, being turned round, and the small ads. The rules each runs on stay below, in `src/world/` and `src/farm/`. |
 | `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, the radial wheel, and what the girls' wheels offer (`src/interaction/girlWheel.ts`). |
 | `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and what it marks (`src/hud/mapMarkers.ts`), and the controls list (`src/hud/controls.ts`). |
 | `src/photos/` | 7 | The camera, photo mode and the photo wall. |
