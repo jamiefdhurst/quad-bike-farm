@@ -16,7 +16,7 @@ import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
 import { pitRide } from './pitScrub.ts';
 import { pitWallColour } from './quarryTextures.ts';
-import { trackRuts, rutsAt, crossingAt, laneRutSpan, laneRuts as laneRutsOf, LANE_RUT_WIDE, type RutLine } from './trackRuts.ts';
+import { trackRuts, grassTrackRuts, rutsAt, crossingAt, laneRutSpan, laneRuts as laneRutsOf, LANE_RUT_WIDE, type RutLine } from './trackRuts.ts';
 
 import type { Fields } from './fields.ts';
 import type { Hill } from './hill.ts';
@@ -1667,7 +1667,7 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
   // The grass track's ruts come from the farm's seed (#833), not `random`, so the rest of the plan is drawn as it always was.
   // A line crossing over may reach the edge of the worn band `paintGrassTrack` paints, 0.4 m wider each side than the track: within the track
   // alone, 1.5 m, it would barely move across.
-  const ruts = trackRuts(rutSeed, road.id ?? 'track', road.length, { room: road.halfWidth, crossRoom: road.halfWidth + 0.4 });
+  const ruts = grassTrackRuts(road, rutSeed);
   // Where it runs down the green lane, the lane's own ruts are painted there: one pair, not two.
   const quiet: Array<[number, number]> = [];
   const hill = fields.hill;

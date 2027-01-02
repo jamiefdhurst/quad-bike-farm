@@ -175,6 +175,11 @@ export function trackRuts(rutSeed: number | null | undefined, id: string, length
   return rutLine(stream(rutSeed ?? UNDEALT_RUT_SEED, 'trackRuts', id), length, opts);
 }
 
+/** The ruts of a grass track of the farm's own (#833), as the ground's painter lays them: a line crossing over may reach the edge of its worn band, 0.4 m wider each side. */
+export function grassTrackRuts(road: { id?: string, length: number, halfWidth: number }, rutSeed?: number | null): RutLine {
+  return trackRuts(rutSeed, road.id ?? 'track', road.length, { room: road.halfWidth, crossRoom: road.halfWidth + 0.4 });
+}
+
 /** The farm's seed for its ruts, if a game dealt them into `layout` (`dealRuts`); null for a layout no game dealt. */
 export function rutSeedOf(layout: object): number | null {
   return 'rutSeed' in layout && typeof layout.rutSeed === 'number' ? layout.rutSeed : null;
