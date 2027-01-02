@@ -165,7 +165,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   }
   add(new THREE.BoxGeometry(2.06, 0.82, 0.04), glass, 0, 2.62, 0.56, cab); // windscreen
   for (const sx of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.04, 0.77, 1.16), glass, sx * 1.13, 2.61, -0.165, cab); // side windows
+    add(new THREE.BoxGeometry(0.04, 0.765, 1.14), glass, sx * 1.128, 2.604, -0.165, cab); // side windows
     add(new THREE.BoxGeometry(0.03, 1.05, 1.05), paint, sx * 1.16, 1.55, -0.1, cab); // a door panel proud of the wall
     add(new THREE.BoxGeometry(0.06, 0.04, 0.2), dark, sx * 1.2, 1.7, 0.3, cab); // its handle
     add(worldBox(0.1, 0.05, 0.45, 1), steel, sx * 1.12, 0.62, 0.25, cab); // the step
