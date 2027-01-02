@@ -10,9 +10,9 @@ import { mergeInto } from './villageProps.ts';
 import { tiledInstances, MODEL_TILE, COVER_TILE } from './tiledInstances.ts';
 import { tileInstances } from './tiles.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
-import { frondGeometry, matrixAt } from './hillProps.ts';
-import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, heatherModel, heatherMaterial, lingBends, HEATHER_SHAPES, MOOR_TUSSOCK, type HeatherMaterial } from './kits/nature.ts';
-import { streamFor } from './propStreams.ts';
+import { matrixAt } from './hillProps.ts';
+import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, heatherModel, heatherMaterial, lingBends, HEATHER_SHAPES, MOOR_TUSSOCK, brackenModel, brackenMaterial, dressBracken, onSlope, OLD_BRACKEN_DRAWS, type HeatherMaterial, type BrackenMaterial } from './kits/nature.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
 import {
@@ -20,7 +20,7 @@ import {
   type GridRail, type MoorGridPlace,
 } from './moorPlaces.ts';
 export { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH, type MoorGridPlace } from './moorPlaces.ts'; // where the grids are: pure, so the farm's list reads them (#1228)
-import { moorColours } from './moorCover.ts';
+import { brackenStands, moorColours } from './moorCover.ts';
 import { MOOR_EDGES, type MoorPatch } from './terrain.ts';
 import { paintedEast } from './moorPaint.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -48,7 +48,7 @@ type MoorPlan = FarmLayout['moor'];
 
 /** The plants' materials by kind. */
 interface PlantMaterials {
-  heather: HeatherMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
+  heather: HeatherMaterial; bracken: BrackenMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
 }
 
 /** The plants, coloured for the day: their materials, and the cotton grass's heads once they are scattered and whether they show. */
@@ -425,8 +425,8 @@ function buildPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'> & Partial<Pick<BuildContext, 'streamFor' | 'later'>>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare,
 ): MoorPlants {
   // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint, and the
-  // heather from its own page (#2210); the bracken is its old fronds, tinted by the day alone, until #2210 comes to it.
-  const mats: PlantMaterials = { heather: heatherMaterial(reachOf(c.drawDistance)), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
+  // heather and the bracken from pages of their own (#2210).
+  const mats: PlantMaterials = { heather: heatherMaterial(reachOf(c.drawDistance)), bracken: brackenMaterial(reachOf(c.drawDistance)), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;
@@ -439,9 +439,7 @@ function buildPlants(
   return plants;
 }
 
-/** Draws `n` from `random` and throws them away: the draws an old plant's shape took from the plants' stream, so everything after it stands where it stood. */
-const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i < n; i++) random(); };
-/** The draws the old shapes took: the tussock's 9 blades, 3 each (#1430), and one for each corner of the heather's dome (#2210). */
+/** The draws the old shapes took: the tussock's 9 blades, 3 each (#1430), and one for each corner of the heather's dome (#2210); the bracken's is the kit's, as the hill's took the same. */
 const OLD_DRAWS = { tussock: 27, heather: 42 };
 
 /** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
@@ -521,14 +519,14 @@ function scatterPlants(
 
   const shapes = streamFor('moor plant shapes');
 
-  // Bracken on the lower slopes.
-  const fronds = frondGeometry(random, 4, 0.95, 0.17, 0.45);
+  // Bracken on the lower slopes: a patch of a bed at each place, tipped to the slope it stands on.
+  skipDraws(random, OLD_BRACKEN_DRAWS);
   const bracken = scatter(6500, (x, z) => random() < moor.brackenAt(x, z), (x, z, m, col) => {
     const s = 0.7 + random() * 0.6;
     m.push(matrixAt(x, heights.heightAt(x, z) - 0.03, z, random() * 6.28, s, s * (0.8 + random() * 0.4), s));
-    col.push(light(0.7, 1));
+    col.push(onSlope(light(0.7, 1).r, heights.heightAt, x, z));
   });
-  scene.add(drawDistance.add(tiledInstances(fronds, mats.bracken, bracken.matrices, { colors: bracken.colors, name: 'moor bracken' }), 'roughDistance'));
+  scene.add(drawDistance.add(placeInNumbers({ geometry: brackenModel(streamFor('moor bracken shape')), material: mats.bracken }, bracken.matrices, { colors: bracken.colors, name: 'moor bracken' }), 'roughDistance'));
 
   // Cotton grass, rushes and tussocks in the flushes, and the white heads of the cotton grass on stalks over them.
   skipDraws(random, OLD_DRAWS.tussock);
@@ -726,7 +724,7 @@ export function buildMoorProps(c: BuildContext): {
     plants.mats.heather.userData.tops.value.setHex(k.heatherTops);
     farStands.top.setHex(k.heatherTops);
     farStands.leaf.setHex(k.heatherLeaf);
-    plants.mats.bracken.color.setHex(k.bracken);
+    dressBracken(k.bracken, brackenStands(date)); // the hill's beds with them, as they share the material
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);
     plants.cottonShown = k.cotton > 0.05;

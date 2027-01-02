@@ -48,3 +48,20 @@ export function moorColours(date: MonthDay): { heather: number; heatherLeaf: num
   const cotton = m < 4.8 ? 0 : m < 5.1 ? (m - 4.8) / 0.3 : m < 6.6 ? 1 : m < 7.6 ? 1 - (m - 6.6) : 0;
   return { heather: colourAt(HEATHER, m), heatherLeaf: colourAt(HEATHER_LEAF, m), heatherTops: colourAt(HEATHER_TOPS, m), bracken: colourAt(BRACKEN, m), tussock: colourAt(TUSSOCK, m), cotton: Math.max(0, Math.min(1, cotton)) };
 }
+
+/** `stops` as [month, share] in order through one year, 0 to 12; straight lines between. */
+function shareAt(stops: number[][], m: number): number {
+  const next = stops.findIndex(([at]) => at >= m);
+  if (next < 1) return stops[next === 0 ? 0 : stops.length - 1][1];
+  const [[a, from], [b, to]] = [stops[next - 1], stops[next]];
+  return from + ((to - from) * (m - a)) / (b - a || 1);
+}
+// Bracken through the year (#2210): last year's mat till April, the new fronds up through May to their full height by July, turning from late September and all down by the middle of November.
+const BRACKEN_GROWN = [[3.4, 0.35], [4.2, 0.55], [5.2, 0.85], [6, 1]];
+const BRACKEN_FALLEN = [[3.4, 1], [4.2, 0], [8.9, 0], [9.5, 0.3], [10.5, 1]];
+const BRACKEN_TURNED = [[3.4, 1], [4.2, 0], [8.3, 0], [9.5, 0.6], [10.5, 1]];
+/** How the bracken stands on `date`, each 0 to 1: `grown` of its full height, `fallen` how much of it is down in the mat, and `turned` how many fronds have gone over (`BrackenStand` in kits/nature.ts). */
+export function brackenStands(date: MonthDay): { grown: number; fallen: number; turned: number } {
+  const m = monthPosition(date);
+  return { grown: shareAt(BRACKEN_GROWN, m), fallen: shareAt(BRACKEN_FALLEN, m), turned: shareAt(BRACKEN_TURNED, m) };
+}
