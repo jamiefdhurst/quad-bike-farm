@@ -41,8 +41,8 @@ const HEATHER_OLD = [70, 51, 43];
 const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
 const BRACKEN_LITTER = [118, 84, 50];
-const SPHAGNUM = [112, 130, 70];
-const SPHAGNUM_DARK = [58, 74, 40];
+const SPHAGNUM = [112, 118, 62]; // a dull yellow-green, as it is most of the year
+const SPHAGNUM_DARK = [66, 70, 42];
 const PEAT = [43, 32, 22];
 
 const cache = new WeakMap<MoorLayout, Moor>();
@@ -140,6 +140,9 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       const age = moor.heatherAge(cx, cz);
       let col = mix(MOOR_GRASS, mix(HEATHER_YOUNG, HEATHER_OLD, age), Math.min(1, heather * 1.4));
       col = mix(col, BRACKEN_LITTER, moor.brackenAt(cx, cz) * 0.8);
+      // The flushes: dull moss and wet dark floor mottled through one another, in from a ragged edge (#2210).
+      const wet = smooth(0.2, 0.62, moor.wetAt(cx, cz) + (moor.patch(cx, cz, 3.5, 13) - 0.5) * 0.75);
+      if (wet > 0) col = mix(col, mix(SPHAGNUM, SPHAGNUM_DARK, smooth(0.35, 0.75, moor.patch(cx, cz, 3, 17))), wet * 0.9);
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
       const at = (j * grid.nx + i) * 4;
       const alpha = 0.94 * fade;
@@ -166,31 +169,35 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
   }
   yield;
 
-  const blob = (x: number, z: number, rx: number, rz: number, colour: Rgb, alpha: number, turn = 0): void => {
-    if (!c.inWin(x, z, Math.max(rx, rz) + 1)) return;
-    const [px, pz] = c.toPx(x, z);
-    ctx.fillStyle = rgba(colour, alpha);
-    ctx.beginPath();
-    ctx.ellipse(px, pz, rx * s, rz * s, turn, 0, Math.PI * 2);
-    ctx.fill();
+  /** A soft patch with a ragged edge (#2210): the same wandering outline laid again and again, smaller each time, so it thickens to its middle and has no line round it. */
+  const patch = (x: number, z: number, rx: number, rz: number, colour: Rgb, alpha: number): void => {
+    if (!c.inWin(x, z, Math.max(rx, rz) * 1.4 + 1)) return;
+    const [LAYERS, POINTS] = [7, 22];
+    ctx.fillStyle = rgba(colour, 1 - (1 - alpha) ** (1 / LAYERS));
+    for (let l = 1; l <= LAYERS; l++) {
+      ctx.beginPath();
+      for (let k = 0; k < POINTS; k++) {
+        const a = (k / POINTS) * Math.PI * 2;
+        const [ux, uz] = [Math.cos(a), Math.sin(a)];
+        const out = (0.25 + 0.75 * (l / LAYERS)) * (0.62 + 0.76 * moor.patch(x + ux * (3 + l * 0.15), z + uz * (3 + l * 0.15), 1.3, 41));
+        const [px, pz] = c.toPx(x + ux * rx * out, z + uz * rz * out);
+        if (k) ctx.lineTo(px, pz);
+        else ctx.moveTo(px, pz);
+      }
+      ctx.fill();
+    }
   };
 
-  // The flushes: bright green moss over a dark wet floor, with pools.
-  M.flushes.forEach((f, i) => {
-    // A ragged edge: a ring of overlapping blobs rather than one ellipse.
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 11) * Math.PI * 2 + i * 0.7;
-      const j = 0.75 + 0.35 * moor.patch(f.x + k * 3, f.z - k, 4, 13);
-      blob(f.x + Math.cos(a) * f.rx * 0.55 * j, f.z + Math.sin(a) * f.rz * 0.55 * j, f.rx * 0.55, f.rz * 0.55, SPHAGNUM_DARK, 0.34);
-      blob(f.x + Math.cos(a) * f.rx * 0.45 * j, f.z + Math.sin(a) * f.rz * 0.45 * j, f.rx * 0.45, f.rz * 0.45, SPHAGNUM, 0.4);
-    }
-    if (!c.fine) return;
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2 + i;
-      const d = 0.25 + 0.5 * moor.patch(f.x + k, f.z + i, 3, 7);
-      blob(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.5 + 0.9 * moor.patch(f.x - k, f.z, 2, 3), 0.4 + 0.6 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [150, 190, 80] : [28, 36, 26], k % 3 ? 0.5 : 0.7);
-    }
-  });
+  // In the flushes, up close: brighter cushions of the moss and small dark pools, where they have always been.
+  if (c.fine) {
+    M.flushes.forEach((f, i) => {
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2 + i;
+        const d = 0.25 + 0.5 * moor.patch(f.x + k, f.z + i, 3, 7);
+        patch(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.9 + 1.3 * moor.patch(f.x - k, f.z, 2, 3), 0.7 + 0.9 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [128, 134, 72] : [40, 40, 28], k % 3 ? 0.4 : 0.6);
+      }
+    });
+  }
   yield;
 
   // The sheep tracks: pale worn lines.
@@ -255,7 +262,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       }
     }
   }
-  blob(M.spring.at[0], M.spring.at[1], 2.6, 2.2, SPHAGNUM, 0.85);
-  blob(M.spring.at[0], M.spring.at[1], 1.1, 0.9, [24, 36, 28], 0.9);
+  patch(M.spring.at[0], M.spring.at[1], 3.4, 2.9, SPHAGNUM, 0.8);
+  patch(M.spring.at[0], M.spring.at[1], 1.5, 1.25, [34, 36, 26], 0.9);
   yield;
 }
