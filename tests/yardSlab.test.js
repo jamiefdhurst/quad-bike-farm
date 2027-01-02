@@ -107,6 +107,17 @@ describe('the yard slab is laid to one plane (#1404)', () => {
     expect(Math.abs(heights.heightAt(x, z1) - plane.at(x, z1))).toBeLessThan(0.005);
   });
 
+  it('has its lowest point at the gully: nowhere along the drain\'s line past it, or on the slab, is lower (#2195)', () => {
+    const { x, z1 } = LAYOUT.farmstead.yard.drain;
+    const gully = plane.at(x, z1);
+    expect(s.minZ).toBeLessThan(z1 - 25); // there is a stretch past it, to the barn and behind
+    for (let z = z1; z >= s.minZ; z -= 0.5) {
+      expect(plane.at(x, z), `the slab at z ${z}`).toBeGreaterThanOrEqual(gully - 1e-9);
+      expect(heights.heightAt(x, z), `the ground at z ${z}`).toBeGreaterThanOrEqual(gully - 0.005);
+    }
+    expect(Math.min(...across(1.5).map(([px, pz]) => heights.heightAt(px, pz)))).toBeGreaterThanOrEqual(gully - 0.005);
+  });
+
   it('meets the barn\'s floor at its doors', () => {
     const { x, z } = LAYOUT.yard; // the yard's anchor, out of the barn's doors at the gully
     expect(Math.abs(plane.at(x, z) - heights.heightAt(x, z))).toBeLessThan(0.005);
