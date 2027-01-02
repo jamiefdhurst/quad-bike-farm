@@ -207,8 +207,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 1 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 0 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 7 |
-| `cowpatModel` | A cowpat in coiled folds with grass at its rim: fresh and wet, crusted over, or old, pale and cracked with the grass grown up round it | random, age | fresh, crusted, old |  | 1 | 1,650 | 1 | 2 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 8 |
+| `cowpatModel` | A cowpat with grass at its rim: fresh, wet and slumped in folds, crusted over, or an old flat crust, pale and cracked, with the grass grown up round it | random, age | fresh, crusted, old |  | 1 | 1,650 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 7 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side, or a river stone's: no moss, and glossy where its tint is dark with wet | random, kind, river |  |  | 1 | 288 | 1 | 3 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 8 |

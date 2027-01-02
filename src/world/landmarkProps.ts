@@ -8,7 +8,7 @@
 // crown or its water, which goes in the scene on its own and is drawn like the farm's other trees, so a tree stays in sight from the gate.
 
 import * as THREE from 'three';
-import { weedModels, weedMaterial } from './kits/nature.ts';
+import { weedModel, weedModels, weedMaterial } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { streamFor, skipDraws } from './propStreams.ts';
 import { frostReeds } from './waterIceView.ts';
@@ -68,6 +68,7 @@ function need<T>(value: T | undefined, what: string): T {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
 
 const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, ...extra });
@@ -1154,12 +1155,14 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     const [x, z] = [cx + (ex - cx) * k, cz + (ez - cz) * k];
     const [turn, s] = [rough() * TAU, 0.7 + rough() * 0.7];
     if (sheet.covers(cx + (x - cx) * 0.94, cz + (z - cz) * 0.94) || Math.hypot(x - drink.position.x, z - drink.position.z) < 3) continue;
-    tufts.push(matrixAt(x, drawn1m.heightAt(x, z) - 0.03, z, turn, s * 1.2, s, s * 1.2));
+    const up = new THREE.Vector3(drawn1m.heightAt(x - 0.3, z) - drawn1m.heightAt(x + 0.3, z), 0.6, drawn1m.heightAt(x, z - 0.3) - drawn1m.heightAt(x, z + 0.3)).normalize();
+    const lie = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up)); // with the bank's slope, or the ground cut off its lower side
+    tufts.push(lie.multiply(matrixAt(0, 0, 0, turn, s * 1.2, s * 1.3, s * 1.2)).setPosition(x, drawn1m.heightAt(x, z), z));
     const dry = rough(); // from green to gone to straw
     greens.push(new THREE.Color(1.5 + dry * 0.9, 1.75 + dry * 0.35, 1.2 + dry * 0.3));
   }
-  const [[, tuft] = []] = weedModels(rough, ['grass'], { light: true });
-  if (tuft) group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 }));
+  const tuft = weedModel('grass', rough, { light: true, top: 0.6 }); // no flowering stalks: they are too thin to draw, and left their heads in the air
+  group.add(placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 }));
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
   const lx = cx + spotRx * 0.45;

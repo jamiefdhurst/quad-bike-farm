@@ -3896,7 +3896,7 @@ export const KIT: Kit = {
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light, top }',
       kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {
-      name: 'cowpatModel', about: 'A cowpat in coiled folds with grass at its rim: fresh and wet, crusted over, or old, pale and cracked with the grass grown up round it', takes: 'random, age', kinds: [...PAT_AGES],
+      name: 'cowpatModel', about: 'A cowpat with grass at its rim: fresh, wet and slumped in folds, crusted over, or an old flat crust, pale and cracked, with the grass grown up round it', takes: 'random, age', kinds: [...PAT_AGES],
       sample: (kind) => sampleMesh(cowpatModel(sampleRandom(), PAT_AGES.find((a) => a === kind) ?? 'fresh'), patMaterial()),
     },
     {
