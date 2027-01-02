@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { barkTexture } from '../neighbourTextures.ts';
 import { canvasTexture } from '../canvasPage.ts';
 import { streamFor } from '../propStreams.ts';
+import { snowPlant } from '../snowCoat.ts';
 import { sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 import { ATLAS, crownLit, fadesEdgeOn, plantMaterial, treeLeafMaterial, twigSprays, type Twig } from './nature.ts';
 import { fitCards, thinCards } from '../treeFar.ts';
@@ -183,10 +184,10 @@ interface OakHabit {
   sides?: readonly [number, number, number];
 }
 
-/** An oak's frame as lines: every stem with what bears it, and the twigs its leaves hang on. `oakFrame` says how it grows. */
 /** radians: the sharpest turn in a crooked limb. */
 const SHARPEST = 0.55;
 
+/** An oak's frame as lines: every stem with what bears it, and the twigs its leaves hang on. `oakFrame` says how it grows. */
 function oakStems(
   random: () => number, s: number, bole: number, top: number, stag: boolean,
   { shoots: reaching = OAK_SHOOTS, wood: drawn = 1, crook = 0, uneven = 0, lop = 0, lift = 0, stout = 1, sides: [heavy, light, thin] = [7, 5, 4] }: OakHabit = {},
@@ -549,7 +550,7 @@ const FIELD_FAR = { keep: 6, grow: 2.2 };
 
 /**
  * One of the farm's oaks, shape `i` of `FIELD_OAKS`, from near and from far: each one geometry for `fieldOakMaterial`, the same height, width, trunk and colour, the
- * far one its trunk and limbs in fewer sides and a fifth of its sprays, grown. `leaf` tints its leaves for the season. `userData.solid` is how many triangles are wood.
+ * far one its trunk and limbs in fewer sides and a sixth of its sprays, grown. `leaf` tints its leaves for the season. `userData.solid` is how many triangles are wood.
  */
 export function fieldOakModel(random: () => number, i: number, { leaf }: { leaf?: readonly [number, number, number] } = {}): { near: THREE.BufferGeometry, far: THREE.BufferGeometry } {
   const shape = FIELD_OAKS[i % FIELD_OAKS.length] ?? FIELD_OAKS[0];
@@ -680,7 +681,7 @@ else {
 #endif`);
   };
   m.customProgramCacheKey = (): string => 'fieldOak';
-  return (fieldOak = fadesEdgeOn(m, OAK_PAGE.edge)); // a spray seen along its edge is a streak against the sky
+  return (fieldOak = snowPlant(fadesEdgeOn(m, OAK_PAGE.edge))); // snow lies on it leaf by leaf, as its crown is lit as a dome; a spray seen along its edge is a streak against the sky
 }
 
 /** What the oak kit holds (#1547, catalogue.ts). */

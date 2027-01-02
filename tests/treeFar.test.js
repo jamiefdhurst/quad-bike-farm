@@ -36,7 +36,7 @@ describe('the far oak', () => {
   it.each(OAKS)('%s keeps its size and has about a tenth of the triangles (500 to 750 of up to 6,000)', (name) => {
     const { near, far } = models[name];
     const count = (root) => meshesOf(root).reduce((s, m) => s + tris(m.geometry), 0);
-    expect(count(near)).toBeGreaterThan(4000);
+    expect(count(near)).toBeGreaterThan(5000);
     expect(count(far)).toBeLessThanOrEqual(750);
     expect(count(far)).toBeGreaterThan(200);
     const a = bounds(near).getSize(new THREE.Vector3());

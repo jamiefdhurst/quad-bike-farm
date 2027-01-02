@@ -854,7 +854,8 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }: 
 
 // Trees ---------------------------------------------------------------------
 
-function buildTrees({ layout, heights, fields, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
+/** The farm's hedgerow oaks, each with a trunk you can't ride through (exported for tests/farmOaks.test.js, which holds them to where they stood). */
+export function buildTrees({ layout, heights, fields, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   const ctx = placementContext(layout, { fields, heights }); // the placement rules each oak is asked against (#1217)
   for (const { x, z, ox, oz, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.ts)

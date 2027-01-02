@@ -4,7 +4,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { FIELD_OAKS, fieldOakFrame, fieldOakModel, fieldOakStream } from '../src/world/kits/oak.ts';
 import { dealOaks, fieldOaks, oakSeason } from '../src/world/fieldOaks.ts';
 import { Scatter } from '../src/world/scatter.ts';
-import { hedgeOakSpots, OAK_LEAN, OAK_TRUNK } from '../src/world/treeSpots.ts';
+import { hedgeOakSpots, landTreeSpots, OAK_LEAN, OAK_TRUNK } from '../src/world/treeSpots.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { streamFor } from '../src/world/propStreams.ts';
@@ -163,6 +163,7 @@ describe('the farm\'s oaks by season (#2463)', () => {
     const [material] = materials;
     expect(material.userData.sway).toBe('tree');
     expect(material.alphaTest).toBeGreaterThan(0);
+    expect(material.userData.snowPlant, 'leaf by leaf, not a white dome').toBe(true);
     expect(coatable({ kind: materialKind(material), transparent: material.transparent })).toBe(true);
     const scatter = new Scatter();
     scatter.oaks([[new THREE.Matrix4()], []]);
@@ -172,8 +173,17 @@ describe('the farm\'s oaks by season (#2463)', () => {
   });
 });
 
-// Where each builder places its oaks, and their trunks' colliders, are held to main's numbers by pitHillWoodStill, laneVillageMoorStill and the hash below; this holds the one
-// step between them and what is drawn.
+// Where each builder places its oaks, and their trunks' colliders, are held to main's numbers from before #2463: the pit's, the hill's, the wood's and the lanes' by
+// pitHillWoodStill and laneVillageMoorStill, and the farm's hedges' and the fields' over the lane here (the river has none on this farm). Then the one step between them and what is drawn.
+/** FNV-1a over a string, as hex. */
+function fnv(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+/** Main's, taken on main at 1be93a740 with this test's own stand-ins: an oak's matrix, a collider and a hook for each of 82, and the same for the fields' trees but the ashes' matrices. */
+const MAIN = { hedges: { count: 246, hash: '4d720d3c' }, land: { count: 158, hash: '0a83fd16' } };
+
 describe('every oak stands where it stood (#2463)', () => {
   const text = (list, dp = 5) => list.map((m) => m.elements.map((v) => (Math.abs(v) < 1e-6 ? 0 : v).toFixed(dp)).join()).sort();
   let lists;
@@ -182,6 +192,25 @@ describe('every oak stands where it stood (#2463)', () => {
     spots = hedgeOakSpots(LAYOUT, createFields(LAYOUT), streamFor('buildTrees'));
     lists = [[], []];
     for (const o of spots) lists[o.v].push(new THREE.Matrix4().compose(new THREE.Vector3(o.ox, 0, o.oz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.yaw), new THREE.Vector3(o.s, o.s, o.s)));
+  });
+
+  it("stands the hedges' oaks and the fields' trees over the lane where main stood them, each matrix, collider and winch hook", async () => {
+    const { buildTrees } = await import('../src/world/props.ts');
+    const { standHedgeTrees } = await import('../src/world/hedgeTrees.ts');
+    const heights = { heightAt: (x, z) => x * 0.01 + z * 0.02 }; // a slope of its own, so each stands at a height that says where it is
+    const built = (build) => {
+      const out = [];
+      const add = (...a) => out.push(a.map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join());
+      const cylinder = (half, r) => ({ setTranslation: (x, y, z) => ({ collider: [half, r, x, y, z] }) });
+      build({
+        layout: LAYOUT, heights, fields: createFields(LAYOUT), random: streamFor('buildTrees'), scene: new THREE.Scene(),
+        RAPIER: { ColliderDesc: { cylinder } }, physics: { createCollider: (c) => add('collider', ...c.collider) }, anchors: { push: (a) => add('hook', a.x, a.y, a.z, a.r) },
+        scatter: { oaks: (...args) => args.at(-1).forEach((list, v) => list.forEach((m) => add(`oak ${v}`, ...m.elements))) },
+      });
+      return { count: out.length, hash: fnv(out.join(';')) };
+    };
+    const land = (c) => standHedgeTrees(c, landTreeSpots(LAYOUT, streamFor('landTrees')), 'landTrees');
+    expect({ hedges: built(buildTrees), land: built(land) }).toEqual(MAIN);
   });
 
   it('draws every tree a builder hands over once, at the matrix it was handed, in a shape of its own list, whatever order they come in', () => {
