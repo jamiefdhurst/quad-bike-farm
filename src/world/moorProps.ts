@@ -444,7 +444,7 @@ const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i
 const OLD_DRAWS = { tussock: 27, heather: 42 };
 
 /** How far out from a clump's middle the ground's rise is read, m: about half way to its edge. */
-const SLOPE_STEP = 0.8;
+const SLOPE_STEP = 1;
 
 /**
  * The heather's clumps (#2210) as `tiledInstances` has them, a tile of ground all one of the kit's shapes, so three shapes cost no more draw calls than one: the older, leggier

@@ -23,7 +23,7 @@ function colourAt(stops: number[][], m: number): number {
 }
 
 // A stand of heather from a way off, leaves and tops together: brown most of the year and a dusty purple in August and September.
-const HEATHER = [[0, 0x6a5142], [3.5, 0x6a5840], [6.4, 0x6c6044], [7.2, 0x9a6a8c], [8.7, 0x966888], [9.6, 0x745646]];
+const HEATHER = [[0, 0x543a28], [3.5, 0x54402a], [6.4, 0x565032], [7.2, 0x845878], [8.7, 0x805674], [9.6, 0x583c2a]];
 // Its leaves (#2210): a dull green in summer, purplish and reddish brown through the winter.
 const HEATHER_LEAF = [[0, 0x6e5240], [3.5, 0x6c5a3e], [5, 0x66693e], [8.7, 0x626440], [9.8, 0x6e5840]];
 // And the tops of its shoots: fresh green in June, in flower in August and September, then the dead flowers, a pale rusty brown that stays on all winter.
