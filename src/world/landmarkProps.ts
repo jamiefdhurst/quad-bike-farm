@@ -1142,7 +1142,7 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
       if (sheet.covers(cx + (x - cx) * 1.12, cz + (z - cz) * 1.12)) weed.push(lilyPad(pads, x, level + 0.012, z, size));
     }
   }
-  group.add(mesh(mergeGeometries(weed), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'lilyPads'));
+  group.add(mesh(mergeGeometries(weed), leafMaterial(), 'lilyPads'));
   // Rough grass in the margin the drill goes round (#1686), thickest at its edge, and none in the water or where the stock come down.
   const [belt] = cropMargins([spot]);
   const rough = streamFor('pondMarginGrass');
