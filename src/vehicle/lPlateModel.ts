@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { frontOnly } from '../world/outbuildingProps.ts';
 import { kitFit } from './kitFit.ts';
 
 // A pair of L plates taped on by Jess: a white square with a red L, and a strip of tape at each top corner (npc/lPlates.ts). One plate
@@ -21,7 +22,7 @@ function texture() {
 
 export function buildLPlate(): THREE.Group {
   const g = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17), new THREE.MeshStandardMaterial({ map: texture(), roughness: 0.6, side: THREE.DoubleSide }));
+  const face = new THREE.Mesh(frontOnly(new THREE.BoxGeometry(0.17, 0.17, 0.001), 0.05, 0.05), new THREE.MeshStandardMaterial({ map: texture(), roughness: 0.6 })); // white card behind, not the L seen through it (#2253)
   g.add(face);
   const tape = new THREE.MeshStandardMaterial({ color: 0xcfc9b4, roughness: 0.8 });
   for (const s of [-1, 1]) {

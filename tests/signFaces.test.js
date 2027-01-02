@@ -104,4 +104,14 @@ describe('every sign is lettered on its front only (#2253)', () => {
     }
     expect(plates).toBeGreaterThan(0);
   });
+
+  it("on Jess's L plates: the L is on the front of the card, and its back and edges are one plain spot of it", async () => {
+    const { buildLPlate } = await import('../src/vehicle/lPlateModel.ts');
+    const card = buildLPlate().children[0];
+    expect(card.material.side).toBe(THREE.FrontSide);
+    const { uv, normal } = card.geometry.attributes;
+    const spots = (front) => new Set(Array.from({ length: uv.count }, (_, i) => i).filter((i) => (normal.getZ(i) > 0.99) === front).map((i) => `${uv.getX(i).toFixed(3)},${uv.getY(i).toFixed(3)}`));
+    expect(spots(true).size).toBe(4);
+    expect([...spots(false)]).toEqual(['0.050,0.050']);
+  });
 });
