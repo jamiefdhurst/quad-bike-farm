@@ -1163,7 +1163,7 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   }
   const tuft = weedModel('grass', rough, { light: true, top: 0.6 }); // no flowering stalks: they are too thin to draw, and left their heads in the air
   const grown = placeInNumbers({ geometry: tuft, material: weedMaterial('grass') }, tufts, { name: 'pondMarginGrass', colors: greens, tileSize: 400 });
-  grown.traverse((o) => { o.userData.noShadow = true; }); // its shadow would be a draw call in each cascade, for grass
+  grown.traverse((o) => { o.userData.noShadow = true; }); // grass this low throws none you would see, and each shadow map would draw it again
   group.add(grown);
   // A limb that fell in from a willow and a pollard stump standing in the shallows.
   const bark = std(texturesOf(c).bark.willow);
