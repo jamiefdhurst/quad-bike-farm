@@ -35,8 +35,8 @@ const smooth = (a: number, b: number, x: number): number => {
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const rgba = (c: Rgb, a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-// The ground under the heather, the brown shade at the foot of the plants (#2210). Redder and bluer for its green than anything else painted here, as the ground's shader tells the
-// stands by it and shows them in the day's colour past where the plants are drawn (terrain.ts `MoorPatch`): keep r / g over 1.26 and b / g over 0.78, and every other colour under.
+// The ground under the heather, the brown shade at the foot of the plants (#2210). Redder and bluer for its green than the grass, the litter and the moss, as the ground's shader tells
+// the stands by it (`STAND_TOLD`, moorCover.ts) and shows them in the day's colour past where the plants are drawn (terrain.ts `MoorPatch`): `tests/moorPaint.test.js` holds each to it.
 const HEATHER_OLD = [70, 51, 43];
 const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
@@ -44,6 +44,9 @@ const BRACKEN_LITTER = [118, 84, 50];
 const SPHAGNUM = [124, 115, 60]; // a dull yellow-green, as it is most of the year
 const SPHAGNUM_DARK = [72, 68, 42];
 const PEAT = [43, 32, 22];
+
+/** The paints the ground's shader tells apart. */
+export const MOOR_INKS = { heather: [HEATHER_OLD, HEATHER_YOUNG], others: [MOOR_GRASS, BRACKEN_LITTER, SPHAGNUM, SPHAGNUM_DARK] };
 
 const cache = new WeakMap<MoorLayout, Moor>();
 const moorOf = (M: MoorLayout): Moor => {
@@ -109,6 +112,15 @@ export function blendCells({ cell, i0, j0, nx, nz, cells }: CellGrid): { data: U
   return { data, w, h, x: (i0 + 1.5) * cell, z: (j0 + 1.5) * cell, step: cell / PER_CELL };
 }
 
+/** How far east the Moor is painted at z: to the verge of Back Lane's west side. The ground's shader stops at the same line. */
+export function paintedEast(layout: MoorPaintLayout): (z: number) => number {
+  const M = layout.moor;
+  if (!M) throw new TypeError('paintedEast: the layout has no moor');
+  const lane = layout.roads?.find((r) => r.id === 'backLane');
+  const lanePts = lane ? lane.points.filter((p) => p[1] <= M.bounds.maxZ && p[1] >= M.bounds.minZ - 30) : [];
+  return (z) => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) - 2.2 : M.bounds.maxX);
+}
+
 /** Paints the moor into the window of `c` (groundTexture.js's paintContext), as a generator that pauses now and then. */
 export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Generator<undefined, void, unknown> {
   const M = layout.moor;
@@ -117,9 +129,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
   const { ctx, s } = c;
   const moor = moorOf(M);
   if (!layout.roads) throw new TypeError('paintMoor: the layout has no roads');
-  const lane = layout.roads.find((r) => r.id === 'backLane');
-  const lanePts = lane ? lane.points.filter((p) => p[1] <= M.bounds.maxZ && p[1] >= M.bounds.minZ - 30) : [];
-  const edge = (z: number): number => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) - 2.2 : M.bounds.maxX);
+  const edge = paintedEast(layout);
   const b = M.bounds;
   const cell = c.fine ? 1.5 : 6;
 

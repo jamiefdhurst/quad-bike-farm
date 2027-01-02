@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { paintMoor } from '../src/world/moorPaint.ts';
+import { paintMoor, MOOR_INKS } from '../src/world/moorPaint.ts';
+import { STAND_TOLD } from '../src/world/moorCover.ts';
 import { paintContext } from '../src/world/groundTexture.ts';
 import { createMoor } from '../src/world/moor.ts';
 
@@ -121,5 +122,15 @@ describe('the Moor\'s ground paint (#2206)', () => {
         a.forEach((v, k) => expect(Math.abs(v - b[k])).toBeLessThan(1.5));
       }
     }
+  });
+});
+
+describe('the heather\'s paint is told from the rest (#2210)', () => {
+  const light = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4;
+  const step = ([a, b], x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const told = (ink) => { const [r, g, b] = ink.map(light); return step(STAND_TOLD.red, r / g) * step(STAND_TOLD.blue, b / g); };
+  it('takes both the stands\' colours for heather, and hardly any of the grass, the litter or the moss', () => {
+    for (const ink of MOOR_INKS.heather) expect(told(ink)).toBeGreaterThan(0.95);
+    for (const ink of MOOR_INKS.others) expect(told(ink)).toBeLessThan(0.1);
   });
 });

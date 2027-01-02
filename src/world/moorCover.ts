@@ -22,6 +22,12 @@ function colourAt(stops: number[][], m: number): number {
   return stops[0][1];
 }
 
+/**
+ * How the ground's shader (terrain.ts) tells the paint of a heather stand from the rest of the Moor's (#2210): red over green and blue over green, as light and not as
+ * painted, from none of it to all. Peat passes too, so the banks are left out by where they are.
+ */
+export const STAND_TOLD = { red: [1.1, 1.45], blue: [0.37, 0.5] } as const;
+
 // A stand of heather from a way off, leaves and tops together: brown most of the year and a dusty purple in August and September.
 const HEATHER = [[0, 0x5e4a38], [3.5, 0x5c4c34], [6.4, 0x565032], [7.2, 0x845878], [8.7, 0x805674], [9.6, 0x664c36]];
 // Its leaves (#2210): a dull green in summer, a darker, greyer olive through the winter (`heatherMaterial` has some clumps browner and some greyer).

@@ -1416,9 +1416,10 @@ export interface HeatherMaterial extends THREE.MeshLambertMaterial { userData: {
  * The heather's material (#2210), coloured a part at a time: bare wood always dark, the leaves the material's colour, the tops of the shoots `userData.tops`, so a stand in
  * flower is purple over its top and brown-green below. An instance's colour is not a colour but [how light it is, the ground's rise a metre along x, and along z]: a clump is
  * wide and stands level, so each corner is put up or down by the slope under it. An older, darker clump is browner and flowers less.
+ * `reach` is how far out the clumps are drawn, m, read each frame.
  * The first number also holds how the ground bends along x and along z, in whole fours over its light (`lingBends`), so the clump bends with it.
  */
-export function heatherMaterial(): HeatherMaterial {
+export function heatherMaterial(reach: { readonly value: number } = { value: 75 }): HeatherMaterial {
   const page = typeof document !== 'undefined';
   const tops = { value: new THREE.Color('#8a6a54') };
   const mat = litFromAbove(new THREE.MeshLambertMaterial({ map: page ? lingAtlas() : null, color: '#65503f', vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
@@ -1426,7 +1427,8 @@ export function heatherMaterial(): HeatherMaterial {
   mat.onBeforeCompile = (shader, renderer): void => {
     prior.call(mat, shader, renderer);
     shader.uniforms.uLingTops = tops;
-    shader.vertexShader = `varying float vLingKind;\n${shader.vertexShader}`
+    shader.uniforms.uLingReach = reach;
+    shader.vertexShader = `uniform float uLingReach;\nvarying float vLingKind;\n${shader.vertexShader}`
       .replace('#include <color_vertex>', `vColor = vec4(color.rg, 1.0, 1.0);
   vLingKind = 0.5;
 #ifdef USE_INSTANCING_COLOR
@@ -1436,7 +1438,7 @@ export function heatherMaterial(): HeatherMaterial {
 #if defined(USE_INSTANCING) && defined(USE_INSTANCING_COLOR)
   vec2 lingAt = instanceMatrix[3].xz;
   float lingHash = fract(52.9829 * fract(dot(fract(lingAt * 0.731), vec2(0.6711, 0.5837))));
-  float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition);
+  float lingFar = distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz, cameraPosition) * 75.0 / uLingReach; // as it would be drawn to the usual 75 m
   float lingOut = 36.0 + 30.0 * lingHash; // (all gone by the 75 m the tiles are drawn to) the clumps go one by one over the last of the draw distance, each sinking away, so no line shows where they end
   transformed *= 1.0 - smoothstep(lingOut, lingOut + 9.0, lingFar);
   transformed.y *= mix(1.28, 0.84, clamp((vColor.b - 0.66) * 3.0, 0.0, 1.0)); // an older stand is taller

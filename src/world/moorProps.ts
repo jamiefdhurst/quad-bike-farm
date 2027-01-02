@@ -21,7 +21,8 @@ import {
 } from './moorPlaces.ts';
 export { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH, type MoorGridPlace } from './moorPlaces.ts'; // where the grids are: pure, so the farm's list reads them (#1228)
 import { moorColours } from './moorCover.ts';
-import type { MoorPatch } from './terrain.ts';
+import { MOOR_EDGES, type MoorPatch } from './terrain.ts';
+import { paintedEast } from './moorPaint.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
@@ -425,7 +426,7 @@ function buildPlants(
 ): MoorPlants {
   // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint, and the
   // heather from its own page (#2210); the bracken is its old fronds, tinted by the day alone, until #2210 comes to it.
-  const mats: PlantMaterials = { heather: heatherMaterial(), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
+  const mats: PlantMaterials = { heather: heatherMaterial(reachOf(c.drawDistance)), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: snowPlant(litFromAbove(plantMaterial())), rush: snowPlant(litFromAbove(plantMaterial())), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;
@@ -469,6 +470,11 @@ function heatherTiles(set: Instances, heightAt: (x: number, z: number) => number
   }
   return group;
 }
+
+/** How far out the plants are drawn, as it is set now (Graphics' `roughDistance`), m: with no end to it, further than the Moor goes. */
+const reachOf = (drawDistance: BuildContext['drawDistance']): { readonly value: number } => ({
+  get value() { const d = drawDistance.params.roughDistance; return typeof d !== 'number' ? 75 : d > 0 ? d : 1e5; },
+});
 
 /** Splits instances, with their colours, into those `pick` takes and the rest, each in the order it had. */
 interface Instances { matrices: THREE.Matrix4[], colors: THREE.Color[] }
@@ -701,6 +707,12 @@ export function buildMoorProps(c: BuildContext): {
     patch.rect.value.set(M.bounds.minX - 15, M.bounds.minZ, M.bounds.maxX, M.bounds.maxZ + 6);
     patch.colour.value = farStands.top;
     patch.leaf.value = farStands.leaf;
+    const { y: top, w: foot } = patch.rect.value;
+    const east = paintedEast(layout);
+    for (let i = 0; i <= MOOR_EDGES; i++) patch.edge.value[i] = east(top + ((foot - top) * i) / MOOR_EDGES);
+    patch.peat.value.forEach((v, i) => { const p = M.peat[i]; if (p) v.set(p.a[0], p.a[1], p.b[0], p.b[1]); });
+    const reach = reachOf(c.drawDistance);
+    Object.defineProperty(patch.reach, 'value', { get: () => reach.value });
   };
   const setDate = (date: MonthDay): void => {
     shown = date;

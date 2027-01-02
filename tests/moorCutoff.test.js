@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
+import { laneEdgeAt } from '../src/world/moor.ts';
 import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { distanceToTile } from '../src/world/tiles.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
@@ -15,6 +17,7 @@ const NAMES = ['moor heather', 'moor bracken', 'moor tussocks', 'moor rocks'];
 let tiles;
 let params;
 let draw;
+let props;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
@@ -24,7 +27,7 @@ beforeAll(async () => {
   draw = new DrawDistance(params);
   const stubCollider = { createCollider: () => ({}) };
   const c = { ...headlessContext(), layout: two, heights, drawDistance: draw, fixedBox: () => {}, physics: stubCollider, RAPIER: { ColliderDesc: new Proxy({}, { get: () => () => ({ setTranslation: () => ({}), setRotation: () => ({}) }) }) } };
-  buildMoorProps(c);
+  props = buildMoorProps(c);
   tiles = Object.fromEntries(NAMES.map((n) => [n, draw.groups.find((g) => g.group.name === n)?.group]));
 });
 
@@ -55,5 +58,39 @@ describe('the Moor\'s plants and rocks are cut off by distance (#821)', () => {
     draw.update({ x: 0, z: 0 });
     for (const n of NAMES) expect(tiles[n].children.every((m) => m.visible)).toBe(true);
     params.roughDistance = DEFAULT_GRAPHICS_PARAMS.roughDistance;
+  });
+});
+
+describe('the ground takes the heather on from where its plants stop (#2210)', () => {
+  const patchOf = async () => {
+    const { MOOR_EDGES, MOOR_PEAT } = await import('../src/world/terrain.ts');
+    const v = (value) => ({ value });
+    const patch = { rect: v(new THREE.Vector4()), colour: v(null), leaf: v(null), edge: v(new Float32Array(MOOR_EDGES + 1)), peat: v(Array.from({ length: MOOR_PEAT }, () => new THREE.Vector4())), reach: v(75) };
+    props.tintGround(patch);
+    return patch;
+  };
+  it('stops at Back Lane\'s verge all the way down, and has every peat bank to leave out', async () => {
+    const { rect, edge, peat } = await patchOf();
+    const { bounds, peat: banks } = two.moor;
+    const lane = two.roads.find((r) => r.id === 'backLane').points.filter((p) => p[1] <= bounds.maxZ && p[1] >= bounds.minZ - 30);
+    for (let z = rect.value.y; z < rect.value.w; z += 3) {
+      const row = ((z - rect.value.y) / (rect.value.w - rect.value.y)) * (edge.value.length - 1);
+      const [a, b] = [edge.value[Math.floor(row)], edge.value[Math.min(edge.value.length - 1, Math.floor(row) + 1)]]; // as the shader reads it
+      expect(a + (b - a) * (row % 1)).toBeLessThan(laneEdgeAt(lane, z) + 3); // past the lane's middle only where a bend falls between two of them, under its tarmac, where it has faded to almost nothing
+    }
+    expect(peat.value.map((p) => p.toArray())).toEqual(banks.map((p) => [...p.a, ...p.b]));
+  });
+  it('follows the draw distance as it is set, and the day\'s colours', async () => {
+    const patch = await patchOf();
+    const was = params.roughDistance;
+    params.roughDistance = 150;
+    expect(patch.reach.value).toBe(150);
+    params.roughDistance = 0;
+    expect(patch.reach.value).toBeGreaterThan(1000);
+    params.roughDistance = was;
+    props.setDate({ month: 7, dom: 20 });
+    const august = patch.colour.value.getHex();
+    props.setDate({ month: 0, dom: 20 });
+    expect(patch.colour.value.getHex()).not.toBe(august);
   });
 });
