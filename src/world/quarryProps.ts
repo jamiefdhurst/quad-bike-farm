@@ -64,6 +64,7 @@ import type { Quarry } from './quarry.ts';
 import type { PlantSite } from './plantSite.ts';
 import type { Growth } from './pitGrowth.ts';
 import { snowPlant } from './snowCoat.ts';
+import { keepsFullFarOff } from './leafCutOut.ts';
 
 const TAU = Math.PI * 2;
 
@@ -128,7 +129,7 @@ export function pitKit(season: 'autumn' | 'winter' | null = null): {
 } {
   const thorn = streamFor('pitHawthorns');
   // Lit from either side by its crown's own shape, as every plant here is: a card's back was lit as if it faced the ground, and came out black.
-  const twigs = snowPlant(litFromAbove(leafCardMaterial(hawthornTexture(streamFor('pitHawthornTwigs'), { haws: season === 'autumn' }))));
+  const twigs = snowPlant(keepsFullFarOff(litFromAbove(leafCardMaterial(hawthornTexture(streamFor('pitHawthornTwigs'), { haws: season === 'autumn' })))));
   return {
     hawthorns: HAWTHORN_SHAPES.map((_, shape) => hawthornModel(thorn, twigs, { shape, leaf: season ? HAWTHORN_TINTS[season] : undefined })),
     ash: ashStandardModel(streamFor('pitAsh')),
@@ -140,7 +141,7 @@ export function pitKit(season: 'autumn' | 'winter' | null = null): {
 
 /** The pit's birch (landmarkProps.ts `scrubBirchGeometry`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random: () => number): THREE.Group {
-  const mesh = new THREE.Mesh(scrubBirchGeometry(random), snowPlant(litFromAbove(plantMaterial())));
+  const mesh = new THREE.Mesh(scrubBirchGeometry(random), snowPlant(keepsFullFarOff(litFromAbove(plantMaterial()))));
   mesh.name = 'birchScrub';
   const group = new THREE.Group();
   group.name = 'birch';

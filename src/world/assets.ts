@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { LEAF_EASE } from './leafCutOut.ts';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 
 // Every external model. Sources and licences are listed in ASSETS.md.
@@ -13,26 +14,23 @@ export const MODEL_FILES = {
 /**
  * Leaf materials come in as alpha-blended (the hedge and bush models are exported that way), which draws them without writing depth
  * and, instanced, unsorted: a block of hedge or a bush behind another shows through it. Their texture is cut-out leaves (alpha is all but
- * 0 or 1), so draw them as a cut-out instead, writing depth, with alpha-to-coverage softening the edges under the antialiasing. A cut-out
- * thins out in the distance, where the smaller mipmaps average the leaves' alpha down below the cut, so the alpha is scaled back up by a
- * quarter for each mip level down (Ben Golus's fix), or a tree on the horizon is bare branches.
+ * 0 or 1), so draw them as a cut-out instead, writing depth. A cut-out thins out in the distance, where the smaller mipmaps average the
+ * leaves' alpha down below the cut, so the alpha is scaled back up (`LEAF_EASE`), or a tree on the horizon is bare branches. `soft` has
+ * alpha-to-coverage soften the edges under the antialiasing, for netting you look through. Never for leaves: every half-covered edge lets
+ * through the same share of what is behind it however many leaves are in the way, and far hedges were flecked with pale ground and sky (#765).
  */
-export function cutOutLeaves(material: (THREE.Material & { map?: THREE.Texture | null }) | null | undefined): boolean {
+export function cutOutLeaves(material: (THREE.Material & { map?: THREE.Texture | null }) | null | undefined, { soft = true }: { soft?: boolean } = {}): boolean {
   if (!material?.transparent || !material.map) return false;
   material.transparent = false;
   material.depthWrite = true;
   material.alphaTest = 0.5;
-  material.alphaToCoverage = true;
+  material.alphaToCoverage = soft;
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.fragmentShader = LEAF_EASE + shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#include <map_fragment>
       #ifdef USE_MAP
-        vec2 leafTexel = vMapUv * vec2(textureSize(map, 0));
-        vec2 leafDx = dFdx(leafTexel);
-        vec2 leafDy = dFdy(leafTexel);
-        float leafMip = max(0.0, 0.5 * log2(max(dot(leafDx, leafDx), dot(leafDy, leafDy))));
-        diffuseColor.a *= 1.0 + leafMip * 0.25;
+        diffuseColor.a *= leafEase(vMapUv, vec2(textureSize(map, 0)));
       #endif`,
     );
   };
@@ -50,7 +48,7 @@ export async function loadModels(onProgress: (done: number, total: number) => vo
     entries.map(async ([name, file]): Promise<[string, GLTF]> => {
       const gltf = await loader.loadAsync(base + file);
       gltf.scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) for (const m of meshMaterials(o)) cutOutLeaves(m);
+        if (o instanceof THREE.Mesh) for (const m of meshMaterials(o)) cutOutLeaves(m, { soft: false });
       });
       onProgress(++done, entries.length);
       return [name, gltf];

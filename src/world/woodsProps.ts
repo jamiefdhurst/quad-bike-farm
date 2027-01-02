@@ -24,6 +24,7 @@ import type { BuildContext } from './buildContext.ts';
 import type { Random } from '../core/saveData.ts';
 import type { Woods } from './woods.ts';
 import { snowPlant } from './snowCoat.ts';
+import { keepsFullFarOff } from './leafCutOut.ts';
 
 /** The wood as world/woods.ts builds it. */
 type Wood = NonNullable<Woods>;
@@ -123,7 +124,7 @@ function buildMix(c: BuildContext, mix: WoodsMixDeal, spots: Array<{ x: number, 
     const kind = mix.bushKinds[i];
     if (kind) put(kind, p.x, p.z, p.yaw, 0.7 + ((p.tall - 1.2) / 1.4) * 0.4, p.y); // the bush's 1.2 to 2.6 m as a hazel or holly of 0.7 to 1.1 of its size
   });
-  const material = natureMaterial();
+  const material = keepsFullFarOff(natureMaterial());
   const group = new THREE.Group();
   group.name = 'woodTrees';
   for (const [kind, lists] of placed) {

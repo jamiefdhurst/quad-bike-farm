@@ -7,6 +7,7 @@ import { barkTexture } from '../neighbourTextures.ts';
 import { canvasTexture } from '../canvasPage.ts';
 import { streamFor } from '../propStreams.ts';
 import { snowPlant } from '../snowCoat.ts';
+import { LEAF_EASE } from '../leafCutOut.ts';
 import { sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 import { ATLAS, crownLit, fadesEdgeOn, plantMaterial, treeLeafMaterial, twigSprays, type Twig } from './nature.ts';
 import { fitCards, thinCards } from '../treeFar.ts';
@@ -654,7 +655,7 @@ function drawOakPage(g: CanvasRenderingContext2D, w: number, h: number): void {
 let fieldOak: THREE.MeshLambertMaterial | null = null;
 /**
  * The farm's oaks' one material: the leaves from a page of their own, lit by the crown's shape, and the bark from a tile of its own, a metre of trunk, where a corner says
- * it is bark (`barkAt`). The leaves' cut-out is eased for the distance as the other trees' is (assets.ts `cutOutLeaves`), or a far crown goes thin. Made once.
+ * it is bark (`barkAt`). The leaves' cut-out is eased for the distance as the other trees' is (leafCutOut.ts `LEAF_EASE`), or a far crown goes thin. Made once.
  */
 export function fieldOakMaterial(): THREE.MeshLambertMaterial {
   if (fieldOak) return fieldOak;
@@ -668,15 +669,12 @@ export function fieldOakMaterial(): THREE.MeshLambertMaterial {
     prior.call(m, shader, renderer);
     shader.uniforms.oakBark = { value: map };
     shader.vertexShader = `attribute vec2 barkAt;\nvarying vec2 vBarkAt;\n${shader.vertexShader}`.replace('#include <uv_vertex>', '#include <uv_vertex>\nvBarkAt = barkAt;');
-    shader.fragmentShader = `uniform sampler2D oakBark;\nvarying vec2 vBarkAt;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#ifdef USE_MAP
+    shader.fragmentShader = `${LEAF_EASE}uniform sampler2D oakBark;\nvarying vec2 vBarkAt;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#ifdef USE_MAP
 if (vBarkAt.x > ${NOT_BARK.toFixed(1)}) diffuseColor *= vec4(texture2D(oakBark, vBarkAt).rgb, 1.0);
 else {
-  vec2 leafTexel = vMapUv * vec2(textureSize(map, 0));
-  vec2 leafDx = dFdx(leafTexel);
-  vec2 leafDy = dFdy(leafTexel);
   vec4 leaf = texture2D(map, vMapUv);
   diffuseColor *= vec4(leaf.rgb / max(leaf.a, 0.1), leaf.a); // the clear part of the picture is black, and a small one mixes it in: a near tree went darker as it went off, and the far one, its leaves larger, did not
-  diffuseColor.a *= 1.0 + 0.25 * max(0.0, 0.5 * log2(max(dot(leafDx, leafDx), dot(leafDy, leafDy))));
+  diffuseColor.a *= leafEase(vMapUv, vec2(textureSize(map, 0)));
 }
 #endif`);
   };
