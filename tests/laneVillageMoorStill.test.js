@@ -208,9 +208,7 @@ const BEFORE = {
   // and with main's flag put back everything drawn is main's (`withMainsFlag`, in the tests below).
   // #1757 built the grit bin again: drawn re-recorded here and in the three tests below that count all this builder draws, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1675 set its cat's eyes a metre sooner, clear of the dashes: drawn re-recorded here and in the three tests below that count all this builder draws, and with the eyes left out all is main's (the last test).
-  // #2249 made the channel down the bus bay's flag 3 mm deeper, in the street furniture kit: drawn re-recorded here and in the cat's eyes' test below, colliders and colliderHash exactly main's
-  // (Jamie's rule above), and with main's flag put back the rest hashes as it did (the flag's test below).
-  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '4fbca247' },
+  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'edb2a8a5' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -302,9 +300,9 @@ const BEFORE = {
   // #1548 built a bus stop each side of the street in place of the one shelter, after everything else, and closed the pavement's back edge: re-recorded for its twelve colliders, and with
   // them taken out and main's one box put back every collider is main's 901 and ba3bd1e8 (the last test below). No chance drawn is another's.
   // #1077 did the same for every house, the farmhouse, the barn, the pub and the shop: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
-  // #2249 did the same for the garage and its corner, the small farm's yard wall and gate, the street's gardens, the village signs, the benches, the lamps' brackets and the bus stops' flags:
+  // #2249 did the same for the garage and its corner, the small farm's yard wall and gate, the street's gardens, the village signs, the benches and the lamps' brackets:
   // drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
-  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: '75db9431' }, // the gardens' two apple trees' bark run on up their trunks, and every other mesh as it was; the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: '9599a1c2' }, // the gardens' two apple trees' bark run on up their trunks, and every other mesh as it was; the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -840,7 +838,7 @@ describe("the A-road's cat's eyes, clear of its dashes (#1675)", () => {
       expect(eyes).toBeDefined();
       eyes.removeFromParent();
     };
-    expect(built('buildARoadProps', without)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'c9b89668' });
+    expect(built('buildARoadProps', without)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: '90c14716' });
   });
 });
 
