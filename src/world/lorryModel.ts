@@ -127,7 +127,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   add(worldBox(2.3, LORRY_FLOOR - 0.95, 1.9, 1), paint, 0, (LORRY_FLOOR + 0.95) / 2, 0, cab);
   add(worldBox(2.3, 0.4, 0.09, 1), paint, 0, 1.92, 0.905, cab);
   add(worldBox(2.3, 1.41, 0.09, 1), paint, 0, 2.425, -0.905, cab);
-  add(worldBox(2.29, 0.1, 0.45, 1), paint, 0, 2.17, 0.725, cab); // the scuttle under the windscreen
+  add(worldBox(2.29, 0.1, 0.41, 1), paint, 0, 2.17, 0.745, cab); // the scuttle under the windscreen
   add(worldBox(2.3, 0.12, 1.5, 1), paint, 0, 3.19, -0.2, cab); // the roof
   add(worldBox(2.14, 0.11, 0.1, 1), paint, 0, 3.075, 0.5, cab); // the rail over the windscreen
   for (const sx of [-1, 1]) {
@@ -137,8 +137,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
     add(worldBox(0.08, 0.14, 1.15, 1), paint, sx * 1.11, 3.06, -0.165, cab); // over the window
   }
   // Inside: the dash, a seat each side with its back and headrest, and the wheel, which a driver holds by its grips (visitors/laneDrivers.ts).
-  add(worldBox(2.1, 0.44, 0.32, 1), dark, 0, 2.06, 0.69, cab); // its top stands over the scuttle, to the foot of the glass
-  add(worldBox(0.52, 0.1, 0.2, 1), dark, LORRY_SEAT.x, 2.32, 0.64, cab); // the hood over its dials
+  add(worldBox(2.1, 0.3, 0.12, 1), dark, 0, 2.085, 0.475, cab); // its top comes just over the foot of the glass, behind it
   add(worldBox(2.1, 0.012, 1.7, 1), dark, 0, LORRY_FLOOR + 0.006, 0, cab); // the mat
   for (const sx of [-1, 1]) {
     add(worldBox(0.5, 0.2, 0.5, 1), dark, sx * 0.5, LORRY_SEAT.y - 0.21, -0.08, cab);
@@ -154,7 +153,7 @@ export function buildLorryModel({ bodyColor = 0xe8e8e4, reg = null }: { bodyColo
   wheelAt.position.set(LORRY_SEAT.x, LORRY_SEAT.y + 0.17, 0.34);
   wheelAt.rotation.x = -0.5; // raked towards her
   cab.add(wheelAt);
-  add(new THREE.TorusGeometry(0.21, 0.015, 6, 24).rotateX(Math.PI / 2), dark, 0, 0, 0, wheelAt);
+  add(new THREE.TorusGeometry(0.21, 0.015, 5, 18).rotateX(Math.PI / 2), dark, 0, 0, 0, wheelAt);
   add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), dark, 0, 0, 0, wheelAt);
   add(new THREE.CylinderGeometry(0.025, 0.03, 0.5, 8), dark, 0, -0.25, 0, wheelAt); // its column
   for (const a of [-1, 0, 1]) add(new THREE.BoxGeometry(0.03, 0.012, 0.2).translate(0, 0, 0.1).rotateY(a * 2.1 + Math.PI), dark, 0, 0, 0, wheelAt);

@@ -25,8 +25,9 @@ export const DRIVERS: readonly Role[] = [
 ];
 
 const FIGURES = 14; // still figures made ahead: three on the lane, three on Back Lane and the A-road's eight
-const CELL = 0.04; // m: how near two points of a still figure are made one, which at the nearest she is one is under three pixels
-const FACE_CELL = 0.022; // and on her head, for her eyes
+const CELL = 0.07; // m: how near two points of a still figure are made one, under four pixels at the nearest she is one
+const FACE_CELL = 0.045; // on her head
+const EYE_CELL = 0.016; // and for her eyes and brows
 const SEAT_RAISE = 0.06; // m her hips are over the body's seat node, which is 2 cm under the seat's own place: as high as the girls sit (`driveSeatRaise`)
 const LEAN = 0.1; // radians she leans to the wheel
 const KEEP = 1.15; // a rig stays with its vehicle this much further out than it came, so one at the edge isn't swapped to and fro
@@ -174,6 +175,7 @@ export class LaneDrivers {
       o.castShadow = o === body; // one shadow, not one for each button
       o.receiveShadow = true; // her clothes too, as her still figure's are: lit as if the cab had no roof, they went dark as the one took the other's place
     });
+    rig.model.getObjectByName('poloButtons')?.removeFromParent(); // a centimetre across, in a vehicle going by, for 1,200 triangles
     this.scene.add(rig.root);
     this.prepare?.(rig.root);
     const paint = standardOf(body);
@@ -243,7 +245,13 @@ export class LaneDrivers {
     const head = hers.skeleton.bones.indexOf(d.rig.bones.Head);
     const order = from.index ? Array.from(from.index.array) : Array.from({ length: n }, (_, i) => i);
     this.out(d);
-    return coarser({ pos, nor, uvs, order, cell: (i) => (boneOf(i) === head ? FACE_CELL : CELL) });
+    // Her eyes and brows are kept finer, or they are gathered into her cheeks and she has no face: on her head, what is painted neither as her hair nor as her skin.
+    const bandOf = (i: number): string => uvs[i * 2 + 1].toFixed(1);
+    const spans = new Map<string, THREE.Box3>();
+    for (let i = 0; i < n; i++) if (boneOf(i) === head) spans.set(bandOf(i), (spans.get(bandOf(i)) ?? new THREE.Box3()).expandByPoint(_at.fromArray(pos, i * 3)));
+    const size = (b: THREE.Box3): number => b.getSize(_way).length();
+    const [eyes] = [...spans].sort((a, b) => size(a[1]) - size(b[1]))[0] ?? [];
+    return coarser({ pos, nor, uvs, order, cell: (i) => (boneOf(i) !== head ? CELL : bandOf(i) === eyes ? EYE_CELL : FACE_CELL) });
   }
 
   /** Someone at the wheel of a body setting off: the driver with fewest vehicles out, as her still figure until it is near. */
@@ -340,10 +348,14 @@ function coarser({ pos, nor, uvs, order, cell }: { pos: Float32Array, nor: Float
     to[i] = p;
   }
   const index: number[] = [];
+  const laid = new Set<string>(); // the two sides of a lock of hair thinner than a cell come out one on the other, and one is enough
   for (let t = 0; t < order.length; t += 3) {
     const [a, b, c] = [to[order[t]], to[order[t + 1]], to[order[t + 2]]];
     const [ka, kb, kc] = [made[a].cell, made[b].cell, made[c].cell];
-    if (ka !== kb && kb !== kc && kc !== ka) index.push(a, b, c);
+    const where = [ka, kb, kc].sort().join('|');
+    if (ka === kb || kb === kc || kc === ka || laid.has(where)) continue;
+    laid.add(where);
+    index.push(a, b, c);
   }
   const attribute = (size: number, fill: (m: { cell: string; u: number; v: number }) => number[]): THREE.BufferAttribute => new THREE.BufferAttribute(new Float32Array(made.flatMap(fill)), size);
   const shape = new THREE.BufferGeometry();

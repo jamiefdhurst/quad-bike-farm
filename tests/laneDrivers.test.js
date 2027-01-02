@@ -118,7 +118,7 @@ describe('a passing driver in every vehicle on the lanes (#1740)', () => {
         expect(d.at).toBeNull();
         expect(rig.root.visible).toBe(false);
         expect(figure.visible).toBe(true);
-        expect(figure.geometry.index ? figure.geometry.index.count / 3 : figure.geometry.attributes.position.count / 3).toBeLessThan(2500);
+        expect(figure.geometry.index ? figure.geometry.index.count / 3 : figure.geometry.attributes.position.count / 3).toBeLessThan(850);
         const mine = points(figure);
         for (const p of near) expect(Math.min(...mine.map((q) => q.distanceTo(p)))).toBeLessThan(0.12);
       });
