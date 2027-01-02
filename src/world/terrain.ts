@@ -7,6 +7,7 @@ import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from 
 import { patchColor, patchBlend } from './patchwork.ts';
 import { inVillage, type VillageShapeLayout } from './village.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
+import { DRY_ROUGHNESS, SOAKED_ROUGHNESS, WET_TURF_GLARE, WET_TURF_ROUGHNESS } from './wetGround.ts';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';
@@ -247,7 +248,7 @@ export function createTerrain(
   let wet = 0;
   const wetten = (m: THREE.MeshStandardMaterial): void => {
     m.color.setScalar(1 - 0.24 * wet);
-    m.roughness = 0.95 - 0.25 * wet;
+    m.roughness = DRY_ROUGHNESS + (SOAKED_ROUGHNESS - DRY_ROUGHNESS) * wet; // the bogs' and the tarmac's own shine starts from this; the turf's is put back (wetGround.ts)
   };
   // Where the tarmac is, for the shine (roadWet.js): the farm road, the lane and the village's streets, a texture over the ground it was made for
   // and none (a blank texel far away) where there is no road.
@@ -269,7 +270,7 @@ export function createTerrain(
     tarmacSize: { value: noTarmac.size },
   });
   const makeMaterial = (map: THREE.Texture, own: OwnUniforms, part: Partial<GroundShared> = {}): THREE.MeshStandardMaterial => {
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: DRY_ROUGHNESS });
     addDetailLayer(m, { ...shared, ...part }, own);
     wetten(m);
     materials.add(m);
@@ -739,7 +740,8 @@ function addDetailLayer(
         diffuseColor.rgb *= 1.0 - 0.45 * wetRoad;`,
       )
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLEARED_GROUND_NORMAL}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor *= 1.0 - 0.4 * wornBog;\n        roughnessFactor = mix(roughnessFactor, 0.55, frostAmt * 0.5);\n        roughnessFactor = mix(roughnessFactor, 0.85, snowAmt * 0.6);\n        roughnessFactor = mix(roughnessFactor, 0.08, wetRoad);')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${WET_TURF_ROUGHNESS}\n        roughnessFactor *= 1.0 - 0.4 * wornBog;\n        roughnessFactor = mix(roughnessFactor, 0.55, frostAmt * 0.5);\n        roughnessFactor = mix(roughnessFactor, 0.85, snowAmt * 0.6);\n        roughnessFactor = mix(roughnessFactor, 0.08, wetRoad);`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${WET_TURF_GLARE}`)
       // The sky in the wet road, strongest where you look along it.
       .replace('#include <opaque_fragment>', 'float skyLook = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);\n        outgoingLight += uSkyTint * wetRoad * (0.04 + 0.35 * skyLook);\n        #include <opaque_fragment>');
   };

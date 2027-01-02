@@ -28,6 +28,7 @@ import { placeInNumbers } from './kits/inNumbers.ts';
 import { buildBridleGate } from './kits/gates.ts';
 import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
+import { wetEarthMaterial } from './kits/ground.ts';
 import { WATER_ORDER, fanWater, waterMaterial } from './kits/water.ts';
 import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { Moor } from './moor.ts';
@@ -218,25 +219,99 @@ export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number)
   return group;
 }
 
-/** A ring of dressed stones round the spring, with a dark wet hollow in the middle. */
+/** The spring's pool, m: how far across it is from its middle, and how far down the slope of the ring of stones' middle that is, as the water gathers to the low side. */
+const SPRING = { radius: 0.55, down: 0.12, sides: 28 };
+/** How far out the water reaches at `a` round the spring (radians, east at 0 and south a quarter on): a hollow worn by water, not a circle. */
+const springEdge = (a: number): number => SPRING.radius * (1 + 0.08 * Math.sin(2 * a + 1) + 0.05 * Math.sin(5 * a));
+
+/**
+ * The wet earth the spring's water lies in: its bed, and a low lip all round it that runs out into the slope, so the level water meets earth on the downhill side too,
+ * where the ground falls away from under it. Its crest is lowest on the east, where the water seeps over and away to the stream, and moss greens it on the outside.
+ * `at` is the pool's middle and `level` its water's height.
+ */
+function springLip(heightAt: (x: number, z: number) => number, at: readonly [number, number], level: number): THREE.Mesh {
+  const [cx, cz] = at;
+  const [pos, uv, color, index]: [number[], number[], number[], number[]] = [[], [], [], []];
+  const [bed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.5, 0.72, 0.42]];
+  let rings = 0;
+  for (let i = 0; i <= SPRING.sides; i++) {
+    const a = (i / SPRING.sides) * Math.PI * 2;
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const edge = springEdge(a);
+    const east = Math.max(0, dx) ** 4; // 1 on the way the stream goes
+    const crest = level + 0.035 - 0.025 * east + 0.008 * Math.sin(7 * a);
+    const ground = (r: number): number => heightAt(cx + dx * r, cz + dz * r);
+    const out = 0.42 + 0.35 * east + 0.05 * Math.sin(3 * a);
+    const worn = 0.9 + 0.1 * Math.sin(4 * a + 2) + 0.06 * Math.sin(9 * a); // no two places round it the same brown
+    rings = 0;
+    const ring = (r: number, y: number, tint: readonly number[], shows = 1): void => {
+      pos.push(cx + dx * r, y, cz + dz * r);
+      uv.push((dx * r) / 0.9, (dz * r) / 0.9);
+      color.push(...tint.map((t) => t * worn), shows);
+      rings++;
+    };
+    ring(0, Math.max(level - 0.14, ground(0) + 0.01), bed);
+    ring(edge - 0.2, Math.max(level - 0.12, ground(edge - 0.2) + 0.01), bed);
+    ring(edge, level, [0.36, 0.36, 0.35]);
+    ring(edge + 0.07, crest, mud);
+    for (const k of [0.25, 0.5, 0.75, 1]) { // down the outside, never under the slope
+      const r = edge + 0.07 + out * k;
+      const fall = THREE.MathUtils.lerp(crest, ground(edge + 0.07 + out), k * k * (3 - 2 * k));
+      ring(r, Math.max(fall, ground(r) + 0.012), mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, k)), [1, 0.95, 0.6, 0][Math.round(k * 4) - 1]);
+    }
+    if (i < SPRING.sides) {
+      for (let k = 0; k + 1 < rings; k++) {
+        const [p, q] = [i * rings + k, (i + 1) * rings + k];
+        index.push(p, q, p + 1, q, q + 1, p + 1);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const lip = new THREE.Mesh(geo, wetEarthMaterial());
+  lip.name = 'springLip';
+  lip.renderOrder = WATER_ORDER.onBed;
+  return lip;
+}
+
+/** The spring: a small pool lying level in a lip of wet earth, with a ring of dressed stones round it but for the east, where the stream leaves. */
 function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPlan, 'spring'>, group: THREE.Group): void {
   const { heights, random } = c;
   const [sx = NaN, sz = NaN] = M.spring.at;
   const geo = stoneGeometry(random, 0);
   const mat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), roughness: 0.95, flatShading: true });
-  const y = heights.heightAt(sx, sz);
-  const surface = new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2);
-  surface.setAttribute('water', fanWater(Array.from(surface.getAttribute('position').array), 0.7, 0.25));
+  const x = sx + SPRING.down;
+  // Level with the highest ground round its edge, so none of it stands up through the water.
+  let level = -Infinity;
+  for (let i = 0; i < SPRING.sides; i++) {
+    const a = (i / SPRING.sides) * Math.PI * 2;
+    level = Math.max(level, heights.heightAt(x + Math.cos(a) * springEdge(a), sz + Math.sin(a) * springEdge(a)) + 0.035);
+  }
+  const surface = new THREE.CircleGeometry(1, SPRING.sides).rotateX(-Math.PI / 2);
+  const at = surface.getAttribute('position');
+  for (let i = 1; i < at.count; i++) {
+    const r = springEdge(Math.atan2(at.getZ(i), at.getX(i))) + 0.06; // on into the lip, short of its crest
+    at.setXYZ(i, at.getX(i) * r, 0, at.getZ(i) * r);
+  }
+  const water = fanWater(Array.from(at.array), SPRING.radius, 0.25);
+  for (let i = 0; i < water.count; i++) water.setY(i, water.getY(i) + 0.2); // it ends under the lip, so it needn't thin out to nothing at its rim as a pond does
+  surface.setAttribute('water', water);
   const pool = new THREE.Mesh(surface, waterMaterial({ still: true })); // the farm's one water (#563)
+  pool.name = 'springPool';
   pool.renderOrder = WATER_ORDER.water;
-  pool.position.set(sx, y + 0.02, sz);
-  group.add(pool);
+  pool.position.set(x, level, sz);
+  group.add(pool, springLip((px, pz) => heights.heightAt(px, pz), [x, sz], level));
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + random() * 0.3;
     if (Math.cos(a) > 0.7) continue; // the east side is open: the stream leaves that way
     const size = 0.2 + random() * 0.12;
     const m = new THREE.Mesh(geo, mat);
-    m.position.set(sx + Math.cos(a) * 0.95, y + size * 0.3, sz + Math.sin(a) * 0.95);
+    const [mx, mz] = [sx + Math.cos(a) * 0.95, sz + Math.sin(a) * 0.95];
+    m.position.set(mx, heights.heightAt(mx, mz) + size * 0.3, mz); // each on the slope where it stands
     m.scale.set(size * 1.3, size * 0.8, size);
     m.rotation.y = random() * Math.PI;
     group.add(m);

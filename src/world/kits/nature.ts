@@ -750,6 +750,7 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
         x = Math.max(x0 + 1, Math.min(x0 + bw - 1, x + (rnd() - 0.5) * 9));
         g.lineTo(x, y);
       }
+      g.lineTo(Math.max(x0 + 1, Math.min(x0 + bw - 1, x + ((i * 4) % 9) - 4)), -2); // on off the top, where the next length of bark is laid back down from: stopped short, they left a pale ring round the trunk
       g.stroke();
     }
     for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${150 + rnd() * 30},${160 + rnd() * 30},${120 + rnd() * 20},${0.25 + rnd() * 0.3})`; g.fillRect(x0 + rnd() * bw, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
@@ -2487,20 +2488,22 @@ function stemRun(
       const f = k - Math.floor(k);
       return Math.floor(k) % 2 ? 1 - f : f; // up the column, then back down it, so each join meets its own row of pixels
     };
-    // Each stretch runs a few centimetres into the next, so where the stem bends the two rims overlap rather than open a crack.
-    const end = i + 2 < points.length ? points[i + 1].clone().addScaledVector(points[i + 1].clone().sub(points[i]).normalize(), Math.min(0.05, rb * 0.3)) : points[i + 1];
+    // Each stretch runs a few centimetres into the next, so where the stem bends the two rims overlap rather than open a crack. Its bark and its taper run on
+    // with it, a hair thinner, so it ends inside the next one: with its bark squeezed to end early, it jumped there in a line round the trunk.
+    const past = i + 2 < points.length ? Math.min(0.05, rb * 0.3) : 0;
+    const run = len + past;
+    const at = (m: number): THREE.Vector3 => points[i].clone().lerp(points[i + 1], m / len);
+    const thick = (m: number): number => (ra + ((rb - ra) * m) / len) * (past && m === run ? 0.99 : 1);
     // Cut where the bark turns back down the column, so a stretch never runs its texture from one side of a turn to the other squeezed flat.
     const cuts = [0];
-    if (!whole) for (let m = (Math.floor(along / every) + 1) * every; m < along + len - 0.05; m += every) cuts.push((m - along) / len);
-    cuts.push(1);
+    if (!whole) for (let m = (Math.floor(along / every + 1e-6) + 1) * every - along; m < run - 0.01; m += every) cuts.push(m);
+    cuts.push(run);
     for (let j = 0; j + 1 < cuts.length; j++) {
-      const [f0, f1] = [cuts[j], cuts[j + 1]];
-      const a = points[i].clone().lerp(points[i + 1], f0);
-      const b = f1 === 1 ? end : points[i].clone().lerp(points[i + 1], f1);
-      const from = along + len * f0;
+      const [m0, m1] = [cuts[j], cuts[j + 1]];
+      const from = along + m0;
       const rising = Math.floor(from / every + 1e-6) % 2 === 0;
-      const to = j + 2 < cuts.length ? (rising ? 1 : 0) : v(along + len);
-      out.push(trunkStem(a, b, ra + (rb - ra) * f0, ra + (rb - ra) * f1, col, v(from), to, sides, shade));
+      const to = j + 2 < cuts.length ? (rising ? 1 : 0) : v(along + run);
+      out.push(trunkStem(at(m0), at(m1), thick(m0), thick(m1), col, v(from), to, sides, shade));
     }
     along += len;
   }
