@@ -1533,3 +1533,9 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **The rule.** Such a failure is run again once and reported. One seen before has its check put right in a small PR of its own. The game's own code throwing is still traced.
 - **A test and its file's setup** each have 60 s (`testTimeout`, `hookTimeout`). Vitest's own 10 s for a setup ran out building the girls' models on GitHub that day, and `handJobReachOthers`, 10 s alone, ran past 30 on the Mac with its load at 50 to 60 and again on GitHub, whose workflow set 30 of its own over the config's. The config's is now the only one.
 - **The audio error on GitHub** is a warning when every context that failed is running again by the end. The runners have no sound card, and it has failed Smoke play there at least three times with no cause found (#2015). It still fails on the Mac, or when the sound doesn't come back.
+
+## A failed look that is clearly better goes in (2 January 2027)
+
+- **Why.** The heather (#2210) had nine rounds over three sets, and nothing landed, though what was on the branch was clearly better than the domes in the game. Jamie was asked: "When a look fails its last round but is clearly better than what's in the game, should it go in anyway?" He said "Yes".
+- **The rule** is in `looks.md` ("Checking the look"), with `/queue`'s rule 5 and `/todo` step 5 agreeing. A fresh judge has to find it clearly better than main's from the same views, all of them; its failing cells are named; the issue stays open or the line is `[~]`; and it is never called done.
+- **Held back still:** one that looks worse than main from any normal view, takes the frame past its limits, or has a real bug.

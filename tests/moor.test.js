@@ -188,6 +188,11 @@ describe('what the plants look like through the year', () => {
     expect(g2).toBeGreaterThan(b2);
     expect(channels(on(8).heather)[2]).toBeGreaterThan(channels(on(8).heather)[1] + 30);
   });
+  it('has the heather\'s flowers purple in August and September and brown after, over leaves that never are (#2210)', () => {
+    for (const month of [7, 8]) { const [r, g, b] = channels(on(month).heatherTops); expect(Math.min(r, b)).toBeGreaterThan(g + 30); }
+    for (const month of [0, 10, 11]) { const [r, g, b] = channels(on(month).heatherTops); expect(r).toBeGreaterThan(g + 20); expect(g).toBeGreaterThan(b); }
+    for (let month = 0; month < 12; month++) { const [, g, b] = channels(on(month).heatherLeaf); expect(b).toBeLessThan(g); }
+  });
   it('has bracken green in summer, rust in autumn and brown in winter', () => {
     const [r, g] = channels(on(6).bracken);
     expect(g).toBeGreaterThan(r);

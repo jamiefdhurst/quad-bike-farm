@@ -1,4 +1,4 @@
-// The Moor's ground painting (#713): heather's older and younger stands in browns and olives, bracken's litter, the flushes' bright sphagnum and dark
+// The Moor's ground painting (#713): heather's older and younger stands in browns and olives, bracken's litter, the flushes' sphagnum and dark
 // pools, the cut face and bare floor of each peat bank, the sheep tracks worn pale through the heather, the stream's dark bed and the spring. Painted a tile at a
 // time like the rest (groundTexture.js `paintGround`, which calls `paintMoor`), over the grass, west of Back Lane only: the verge and the farm's side are left
 // as they were. The plants over it are moorProps.ts; where each stand is comes from moor.js, so the paint and the plants agree.
@@ -35,13 +35,18 @@ const smooth = (a: number, b: number, x: number): number => {
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const rgba = (c: Rgb, a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-const HEATHER_OLD = [88, 72, 62];
-const HEATHER_YOUNG = [122, 108, 70];
+// The ground under the heather, the brown shade at the foot of the plants (#2210). Redder and bluer for its green than the grass, the litter and the moss, as the ground's shader tells
+// the stands by it (`STAND_TOLD`, moorCover.ts) and shows them in the day's colour past where the plants are drawn (terrain.ts `MoorPatch`): `tests/moorPaint.test.js` holds each to it.
+const HEATHER_OLD = [70, 51, 43];
+const HEATHER_YOUNG = [92, 71, 57];
 const MOOR_GRASS = [140, 134, 84];
 const BRACKEN_LITTER = [118, 84, 50];
-const SPHAGNUM = [112, 130, 70];
-const SPHAGNUM_DARK = [58, 74, 40];
+const SPHAGNUM = [124, 115, 60]; // a dull yellow-green, as it is most of the year
+const SPHAGNUM_DARK = [72, 68, 42];
 const PEAT = [43, 32, 22];
+
+/** The paints the ground's shader tells apart. */
+export const MOOR_INKS = { heather: [HEATHER_OLD, HEATHER_YOUNG], others: [MOOR_GRASS, BRACKEN_LITTER, SPHAGNUM, SPHAGNUM_DARK] };
 
 const cache = new WeakMap<MoorLayout, Moor>();
 const moorOf = (M: MoorLayout): Moor => {
@@ -107,6 +112,15 @@ export function blendCells({ cell, i0, j0, nx, nz, cells }: CellGrid): { data: U
   return { data, w, h, x: (i0 + 1.5) * cell, z: (j0 + 1.5) * cell, step: cell / PER_CELL };
 }
 
+/** How far east the Moor is painted at z: to the verge of Back Lane's west side. The ground's shader stops at the same line. */
+export function paintedEast(layout: MoorPaintLayout): (z: number) => number {
+  const M = layout.moor;
+  if (!M) throw new TypeError('paintedEast: the layout has no moor');
+  const lane = layout.roads?.find((r) => r.id === 'backLane');
+  const lanePts = lane ? lane.points.filter((p) => p[1] <= M.bounds.maxZ && p[1] >= M.bounds.minZ - 30) : [];
+  return (z) => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) - 2.2 : M.bounds.maxX);
+}
+
 /** Paints the moor into the window of `c` (groundTexture.js's paintContext), as a generator that pauses now and then. */
 export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Generator<undefined, void, unknown> {
   const M = layout.moor;
@@ -115,9 +129,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
   const { ctx, s } = c;
   const moor = moorOf(M);
   if (!layout.roads) throw new TypeError('paintMoor: the layout has no roads');
-  const lane = layout.roads.find((r) => r.id === 'backLane');
-  const lanePts = lane ? lane.points.filter((p) => p[1] <= M.bounds.maxZ && p[1] >= M.bounds.minZ - 30) : [];
-  const edge = (z: number): number => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) - 2.2 : M.bounds.maxX);
+  const edge = paintedEast(layout);
   const b = M.bounds;
   const cell = c.fine ? 1.5 : 6;
 
@@ -138,6 +150,9 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       const age = moor.heatherAge(cx, cz);
       let col = mix(MOOR_GRASS, mix(HEATHER_YOUNG, HEATHER_OLD, age), Math.min(1, heather * 1.4));
       col = mix(col, BRACKEN_LITTER, moor.brackenAt(cx, cz) * 0.8);
+      // The flushes: dull moss and wet dark floor mottled through one another, in from a ragged edge (#2210).
+      const wet = smooth(0.2, 0.62, moor.wetAt(cx, cz) + (moor.patch(cx, cz, 3.5, 13) - 0.5) * 0.75);
+      if (wet > 0) col = mix(col, mix(SPHAGNUM, SPHAGNUM_DARK, smooth(0.35, 0.75, moor.patch(cx, cz, 3, 17))), wet * 0.9);
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
       const at = (j * grid.nx + i) * 4;
       const alpha = 0.94 * fade;
@@ -164,31 +179,35 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
   }
   yield;
 
-  const blob = (x: number, z: number, rx: number, rz: number, colour: Rgb, alpha: number, turn = 0): void => {
-    if (!c.inWin(x, z, Math.max(rx, rz) + 1)) return;
-    const [px, pz] = c.toPx(x, z);
-    ctx.fillStyle = rgba(colour, alpha);
-    ctx.beginPath();
-    ctx.ellipse(px, pz, rx * s, rz * s, turn, 0, Math.PI * 2);
-    ctx.fill();
+  /** A soft patch with a ragged edge (#2210): the same wandering outline laid again and again, smaller each time, so it thickens to its middle and has no line round it. */
+  const patch = (x: number, z: number, rx: number, rz: number, colour: Rgb, alpha: number): void => {
+    if (!c.inWin(x, z, Math.max(rx, rz) * 1.4 + 1)) return;
+    const [LAYERS, POINTS] = [7, 22];
+    ctx.fillStyle = rgba(colour, 1 - (1 - alpha) ** (1 / LAYERS));
+    for (let l = 1; l <= LAYERS; l++) {
+      ctx.beginPath();
+      for (let k = 0; k < POINTS; k++) {
+        const a = (k / POINTS) * Math.PI * 2;
+        const [ux, uz] = [Math.cos(a), Math.sin(a)];
+        const out = (0.25 + 0.75 * (l / LAYERS)) * (0.62 + 0.76 * moor.patch(x + ux * (3 + l * 0.15), z + uz * (3 + l * 0.15), 1.3, 41));
+        const [px, pz] = c.toPx(x + ux * rx * out, z + uz * rz * out);
+        if (k) ctx.lineTo(px, pz);
+        else ctx.moveTo(px, pz);
+      }
+      ctx.fill();
+    }
   };
 
-  // The flushes: bright green moss over a dark wet floor, with pools.
-  M.flushes.forEach((f, i) => {
-    // A ragged edge: a ring of overlapping blobs rather than one ellipse.
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 11) * Math.PI * 2 + i * 0.7;
-      const j = 0.75 + 0.35 * moor.patch(f.x + k * 3, f.z - k, 4, 13);
-      blob(f.x + Math.cos(a) * f.rx * 0.55 * j, f.z + Math.sin(a) * f.rz * 0.55 * j, f.rx * 0.55, f.rz * 0.55, SPHAGNUM_DARK, 0.34);
-      blob(f.x + Math.cos(a) * f.rx * 0.45 * j, f.z + Math.sin(a) * f.rz * 0.45 * j, f.rx * 0.45, f.rz * 0.45, SPHAGNUM, 0.4);
-    }
-    if (!c.fine) return;
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2 + i;
-      const d = 0.25 + 0.5 * moor.patch(f.x + k, f.z + i, 3, 7);
-      blob(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.5 + 0.9 * moor.patch(f.x - k, f.z, 2, 3), 0.4 + 0.6 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [150, 190, 80] : [28, 36, 26], k % 3 ? 0.5 : 0.7);
-    }
-  });
+  // In the flushes, up close: brighter cushions of the moss and small dark pools, where they have always been.
+  if (c.fine) {
+    M.flushes.forEach((f, i) => {
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2 + i;
+        const d = 0.25 + 0.5 * moor.patch(f.x + k, f.z + i, 3, 7);
+        patch(f.x + Math.cos(a) * f.rx * d, f.z + Math.sin(a) * f.rz * d, 0.9 + 1.3 * moor.patch(f.x - k, f.z, 2, 3), 0.7 + 0.9 * moor.patch(f.x, f.z - k, 2, 5), k % 3 ? [136, 134, 70] : [40, 40, 28], k % 3 ? 0.4 : 0.6);
+      }
+    });
+  }
   yield;
 
   // The sheep tracks: pale worn lines.
@@ -234,7 +253,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
     const west = stream.west.minX;
     const zAt = (x: number): number => stream.z + stream.wander * Math.sin(x * 0.05 + 1.1);
     if (c.over({ minX: west - 4, maxX: M.bounds.maxX, minZ: stream.z - 8, maxZ: stream.z + 8 })) {
-      for (const [w, col, alpha] of [[4.6, [66, 88, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
+      for (const [w, col, alpha] of [[4.6, [82, 74, 46], 0.5], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
         // A shape, not a line of one width: narrow where the stream rises from the spring (streamHead.ts).
         const xs: number[] = [];
         const end = M.bounds.maxX + w / 2;
@@ -253,7 +272,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       }
     }
   }
-  blob(M.spring.at[0], M.spring.at[1], 2.6, 2.2, SPHAGNUM, 0.85);
-  blob(M.spring.at[0], M.spring.at[1], 1.1, 0.9, [24, 36, 28], 0.9);
+  patch(M.spring.at[0], M.spring.at[1], 3.4, 2.9, SPHAGNUM, 0.8);
+  patch(M.spring.at[0], M.spring.at[1], 1.5, 1.25, [34, 36, 26], 0.9);
   yield;
 }
