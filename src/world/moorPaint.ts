@@ -4,6 +4,7 @@
 // as they were. The plants over it are moorProps.ts; where each stand is comes from moor.js, so the paint and the plants agree.
 
 import { context2d } from '../core/pageElement.ts';
+import { headBed } from './streamHead.ts';
 import { createMoor, laneEdgeAt, type Moor, type MoorLayout } from './moor.ts';
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 /** What the Moor's painter reads of groundTexture.ts's paint context (its own, so the two files don't import each other). */
@@ -234,15 +235,21 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
     const zAt = (x: number): number => stream.z + stream.wander * Math.sin(x * 0.05 + 1.1);
     if (c.over({ minX: west - 4, maxX: M.bounds.maxX, minZ: stream.z - 8, maxZ: stream.z + 8 })) {
       for (const [w, col, alpha] of [[4.6, [66, 88, 44], 0.55], [3.0, [44, 40, 30], 0.75], [1.5, [30, 28, 24], 0.8]] satisfies Array<[number, Rgb, number]>) {
-        ctx.strokeStyle = rgba(col, alpha);
-        ctx.lineWidth = w * s;
+        // A shape, not a line of one width: narrow where the stream rises from the spring (streamHead.ts).
+        const xs: number[] = [];
+        const end = M.bounds.maxX + w / 2;
+        for (let x = west + 2 * Math.max(0, Math.floor((c.win.minX - 4 - west) / 2)); x < Math.min(end, c.win.maxX + 6); x += 2) xs.push(x);
+        if (c.win.maxX + 6 > end) xs.push(end);
+        ctx.fillStyle = rgba(col, alpha);
         ctx.beginPath();
-        for (let x = Math.max(west, c.win.minX - 4); x <= Math.min(M.bounds.maxX, c.win.maxX + 4); x += 2) {
-          const [px, pz] = c.toPx(x, zAt(x));
-          if (x === Math.max(west, c.win.minX - 4)) ctx.moveTo(px, pz);
-          else ctx.lineTo(px, pz);
+        for (const side of [-1, 1]) {
+          for (const x of side < 0 ? xs : xs.slice().reverse()) {
+            const [px, pz] = c.toPx(x, zAt(x) + side * (w / 2) * headBed(x - west));
+            if (side < 0 && x === xs[0]) ctx.moveTo(px, pz);
+            else ctx.lineTo(px, pz);
+          }
         }
-        ctx.stroke();
+        ctx.fill();
       }
     }
   }
