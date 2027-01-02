@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMesh, type Kit } from './catalogue.ts';
 import { streamFor } from '../propStreams.ts';
+import { keepsFullFarOff } from '../leafCutOut.ts';
 import { addCard, cardGeometry, crownLit, fadesEdgeOn, farTreeModel, plantMaterial, sprayShade, SPRAY_SHAPE, WILLOW_ATLAS, type CardBuffer, type Tint } from './nature.ts';
 import { along, arc, flutedStem, thereAndBack, type BarkColumn } from './oak.ts';
 
@@ -256,7 +257,7 @@ let made: THREE.MeshLambertMaterial | null = null;
 /** The willows' one material, leaves and bark together: the plants' atlas, lit by the crown's shape, no spray drawn edge on. Made once. */
 export function willowMaterial(): THREE.MeshLambertMaterial {
   if (made) return made;
-  made = fadesEdgeOn(crownLit(plantMaterial()), (WILLOW_ATLAS.leaves[1] + WILLOW_ATLAS.bark[0]) / 2); // the leaves' column, never the bark beside it
+  made = fadesEdgeOn(keepsFullFarOff(crownLit(plantMaterial())), (WILLOW_ATLAS.leaves[1] + WILLOW_ATLAS.bark[0]) / 2); // the leaves' column, never the bark beside it
   made.name = 'willow';
   return made;
 }

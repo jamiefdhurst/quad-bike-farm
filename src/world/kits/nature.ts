@@ -21,6 +21,7 @@ import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
 import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 import { snowPlant } from '../snowCoat.ts';
+import { keepsFullFarOff } from '../leafCutOut.ts';
 
 const TAU = Math.PI * 2;
 
@@ -4235,7 +4236,7 @@ const leafMaterials = new Map<LeafKind, THREE.MeshLambertMaterial>();
 export function treeLeafMaterial(kind: LeafKind): THREE.MeshLambertMaterial {
   const made = leafMaterials.get(kind);
   if (made) return made;
-  const m = crownLit(plantMaterial());
+  const m = keepsFullFarOff(crownLit(plantMaterial()));
   m.name = `${kind}Leaves`;
   leafMaterials.set(kind, m);
   return m;
