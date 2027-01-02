@@ -3723,6 +3723,7 @@ export const KIT: Kit = {
   helpers: {
     patHeight: 'how high a cowpat stands at a point and where its folds and rim are, which its model and its picture are both worked out from',
     patMaterial: 'the one material of every cowpat on the farm, its picture with it; cowpatModel is the piece',
+    lingBends: 'packs how the ground bends under a clump of heather into its instance\'s colour, for heatherMaterial',
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
     addCard: 'adds one leaf card to a buffer, for a tree of another kit that grows its own way (the willow)',
     cardGeometry: 'the cards of such a buffer as a geometry',

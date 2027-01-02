@@ -87,27 +87,51 @@ describe('the heather is a tangle of shoots on woody stems (#2210)', () => {
       expect(Math.max(...edges.values())).toBe(1); // a hull's faces share their edges
     }
   });
-  it('stands every sprig by a branch of the one root, near upright, and smaller and lower to the edge of the clump', async () => {
+  it('stands every sprig by a branch of the one root, near upright and in the ground', async () => {
     for (const geo of await shapes()) {
       const cards = cardsOf(geo);
       const stems = cards.slice(0, geo.userData.stems);
-      const sprigs = cards.slice(geo.userData.stems);
+      const sprigs = cards.slice(geo.userData.stems, -geo.userData.rim);
       expect(stems.length).toBeGreaterThanOrEqual(5);
       expect(sprigs.length).toBeGreaterThan(stems.length * 2);
       for (const s of stems) expect(Math.hypot(s[0].x, s[0].z)).toBeLessThan(0.05); // each from the root
-      const size = { middle: [], edge: [] };
       for (const s of sprigs) {
         const foot = s[0].clone().lerp(s[1], 0.5);
         const ways = stems.map((c) => c[1].clone().setY(0).normalize().dot(foot.clone().setY(0).normalize()));
         expect(Math.max(...ways)).toBeGreaterThan(Math.cos(0.9)); // round one of the branches
         expect(foot.y).toBeLessThan(0.01); // in the ground, not over it
         expect(s[3].clone().sub(s[0]).normalize().y).toBeGreaterThan(0.8);
-        const out = Math.hypot(foot.x, foot.z);
-        if (out < 0.7) size.middle.push(s[2].y);
-        if (out > 1.2) size.edge.push(s[2].y);
       }
-      const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-      expect(mean(size.edge)).toBeLessThan(mean(size.middle) * 0.85);
+    }
+  });
+  it('closes its edge with the rim: low billows all the way round with no gap, faced outward, their feet in the ground', async () => {
+    for (const geo of await shapes()) {
+      const cards = cardsOf(geo);
+      const rim = cards.slice(-geo.userData.rim);
+      const sprigs = cards.slice(geo.userData.stems, -geo.userData.rim);
+      const spans = rim.map((c) => {
+        const foot = c[0].clone().lerp(c[1], 0.5);
+        const out = foot.clone().setY(0).normalize();
+        expect(foot.y).toBeLessThan(0);
+        expect(Math.abs(c[1].clone().sub(c[0]).normalize().dot(out))).toBeLessThan(0.6); // along the edge, not across it
+        return c.slice(0, 2).map((p) => Math.atan2(p.z, p.x));
+      });
+      for (let way = -3.1; way < 3.1; way += 0.1) { // seen from any side there is rim in front
+        const near = spans.some(([p, q]) => { const wide = Math.abs(Math.atan2(Math.sin(q - p), Math.cos(q - p))); return [p, q].every((e) => Math.abs(Math.atan2(Math.sin(way - e), Math.cos(way - e))) <= wide + 0.06); });
+        expect(near).toBe(true);
+      }
+      const mean = (list) => list.reduce((sum, c) => sum + c[2].y, 0) / list.length;
+      expect(mean(rim)).toBeLessThan(mean(sprigs.filter((c) => Math.hypot(c[0].x + c[1].x, c[0].z + c[1].z) / 2 < 0.7)));
+    }
+  });
+  it('carries how the ground bends with a clump\'s light, and gives both back', async () => {
+    const { lingBends } = await import('../src/world/kits/nature.ts');
+    for (const [light, x, z] of [[0.62, 0, 0], [0.8, 0.06, -0.1], [0.99, -0.14, 0.14]]) {
+      const packed = Math.fround(lingBends(light, x, z));
+      const bend = Math.floor(packed / 4); // as the shader reads it
+      expect(packed % 4).toBeCloseTo(light, 3);
+      expect((bend % 16 - 8) * 0.02).toBeCloseTo(x, 5);
+      expect((Math.floor(bend / 16) - 8) * 0.02).toBeCloseTo(z, 5);
     }
   });
 });
