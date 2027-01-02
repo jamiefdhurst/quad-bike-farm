@@ -204,7 +204,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
 | `heatherModel` | A clump of ling heather, about 3 m across and knee high: fine-shooted sprigs standing on low bare branches, young, middling or old and leggy | random, one of HEATHER_SHAPES | young, middling, old |  | 1 | 80 | 1 | 2 |
 | `heatherMaterial` | The heather's material on its own page: dark wood, the day's leaf colour and the day's colour on the shoots' tops | nothing |  |  | 1 | 288 | 1 | 2 |
-| `brackenModel` | A patch of a bracken bed, about 3.5 m across and waist high: overlapping fronds held near flat over their stalks, with where each lies once the bed has gone down | random |  |  | 1 | 64 | 1 | 3 |
+| `brackenModel` | A patch of a bracken bed, about 4 m across and waist high: overlapping fronds held near flat over their stalks, with where each lies once the bed has gone down | random |  |  | 1 | 64 | 1 | 3 |
 | `brackenMaterial` | The bracken's one material on its own page, shared by every bed: green, turning or a brown mat as `dressBracken` has it for the day | nothing |  |  | 1 | 288 | 1 | 3 |
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 1 |

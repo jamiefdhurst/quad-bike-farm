@@ -12,7 +12,7 @@ import { brackenStands, moorColours } from '../src/world/moorCover.ts';
 // The bracken as beds of overlapping fronds on the Moor and the hill (#2210): each patch stands where its old plant stood, for no more triangles, and its shape follows the date.
 
 const on = (month, dom = 15) => brackenStands({ month, dom });
-/** Every height a patch's corners stand at on a day, m, for an instance sized `tall` up and down, as the material's vertex shader has them. */
+/** Every height a patch's corners stand at on a day, m, for an instance sized `tall` up and down, by the same sums as the material's vertex shader, which has them written out in GLSL: change one with the other. */
 const heightsOn = (geo, date, tall) => {
   const { grown, fallen } = brackenStands(date);
   const [p, f] = [geo.getAttribute('position'), geo.getAttribute('fallen')];
@@ -81,12 +81,13 @@ describe('the bracken on the Moor and the hill (#2210)', () => {
   let hill;
   let moor;
   let ground;
+  const params = { roughDistance: 75 };
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     hill = buildOne('buildHill').scene.getObjectByName('bracken');
     const { buildMoorProps } = await import('../src/world/moorProps.ts');
     const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub });
-    const c = { ...headlessContext(), fixedBox: () => {}, physics: stub, RAPIER: stub, drawDistance: { params: { roughDistance: 75 }, add: (g) => g } };
+    const c = { ...headlessContext(), fixedBox: () => {}, physics: stub, RAPIER: stub, drawDistance: { params, add: (g) => g } };
     moor = buildMoorProps(c);
     ground = c.scene.getObjectByName('moor bracken');
   });
@@ -113,6 +114,12 @@ describe('the bracken on the Moor and the hill (#2210)', () => {
     const [mesh] = tiles(hill);
     expect(mesh.material.userData.snowPlant).toBe(true);
     expect(mesh.material.userData.snowLeaf).toBeLessThan(5); // in drifts over the mat, not leaf by leaf
-    expect(mesh.material.userData.reach.value.value).toBe(75);
+    const reach = () => mesh.material.userData.reach.value.value;
+    expect(reach()).toBe(75);
+    params.roughDistance = 150; // the slider's own, not a number of the material's
+    expect(reach()).toBe(150);
+    params.roughDistance = 0; // off: drawn however far
+    expect(reach()).toBeGreaterThan(1000);
+    params.roughDistance = 75;
   });
 });
