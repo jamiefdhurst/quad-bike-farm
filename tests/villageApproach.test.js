@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
+import { coplanarOverlaps } from './helpers/coplanar.js';
+import { quickRays } from './helpers/rays.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.ts';
 import { villageShape, streetLimitSigns, approachSignSpecs, gardenHedges, hedgeCorners } from '../src/world/village.ts';
@@ -210,6 +212,8 @@ describe('the pub\'s car park (#542)', () => {
 
 describe('the new buildings, built', () => {
   let village;
+  let scene;
+  let villageScene;
   let boxes;
   let villageBoxes;
   let laneBoxes;
@@ -219,7 +223,7 @@ describe('the new buildings, built', () => {
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const make = (seed) => {
       boxes = [];
-      const scene = new THREE.Scene();
+      scene = new THREE.Scene();
       let s = seed;
       const random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
       const c = { ...headlessContext(), scene, random, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)), fixedBox: (x, y, z, hx, hy, hz) => boxes.push({ x, y, z, hx, hy, hz }) };
@@ -227,6 +231,7 @@ describe('the new buildings, built', () => {
     };
     village = make(1234);
     villageBoxes = boxes;
+    villageScene = scene;
     // The lane's fittings too (#1082): their gateways' shut leaves are colliders, and one stood across the small farm's track.
     laneBoxes = [];
     const { buildLaneFittings } = await import('../src/world/laneFittingsProps.ts');
@@ -267,6 +272,16 @@ describe('the new buildings, built', () => {
     const c = S.carPark;
     const disabled = carParkBays(c.maxX - c.minX, c.maxZ - c.minZ, [c.entry.minX - c.minX, c.entry.maxX - c.minX]).find((b) => b.disabled);
     for (const car of village.cars) expect(car.x > c.minX + disabled.x && car.x < c.minX + disabled.x + disabled.w && car.z > c.minZ + disabled.z && car.z < c.minZ + disabled.z + disabled.d).toBe(false);
+  });
+
+  // Counted on main before #1077, by building: l1 192, l2 112, l3 55, fh 107, fb 34, the street's cottages 46 to 289 each (1,602), the pub 541 and the shop 166.
+  it.each([...S.laneBuildings, ...S.buildings].filter((b) => b.id !== 'garage').map((b) => b.id))('builds village-%s with no two faces in one plane, which flicker (#1077)', (id) => {
+    const group = villageScene.getObjectByName(`village-${id}`);
+    expect(group).toBeDefined();
+    villageScene.updateMatrixWorld(true);
+    const fights = coplanarOverlaps(quickRays(group), { gap: 0.003, textured: true });
+    const where = (f) => group.worldToLocal(new THREE.Vector3(...f.at)).toArray().map((v) => v.toFixed(3)).join(', '); // in the building's own frame
+    expect(fights.slice(0, 5).map((f) => `${f.area.toFixed(5)} m2 at ${where(f)}`), `${fights.length} pairs`).toEqual([]);
   });
 });
 

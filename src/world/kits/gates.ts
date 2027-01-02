@@ -52,7 +52,7 @@ export interface PieceTarget { add(material: THREE.Material, geo: THREE.BufferGe
 const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.045, field: 0.035, garden: 0.018 };
 /** Where such a leaf's two strap hinges lie, on a bar each, and its stile's and its bars' half thickness under them, m. */
 const HINGES: Partial<Record<string, { up: readonly number[], stile: number, bar: number }>> = {
-  'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 }, garden: { up: [0.2, 0.7], stile: 0.018, bar: 0.018 },
+  'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 }, garden: { up: [0.2, 0.7], stile: 0.0225, bar: 0.018 }, // (its stiles are 0.018: the strap round one is clear of the strap along the rail, #1077)
 };
 const LATCH_Y = 0.95; // m up the leaf: its bolt, and the catch on the post
 const GARDEN_LATCH_Y = 0.6; // and up a garden gate's
@@ -284,7 +284,7 @@ function gardenLeaf(len: number): GatePiece[] {
   const lying = (l: number, h: number, d: number): THREE.BufferGeometry => worldBox(h, l, d, 0.5, 1.7).rotateZ(Math.PI / 2);
   for (const x of [0.035, len - 0.035]) board(worldBox(0.07, 0.8, 0.036, 0.5, 1.7).translate(x, 0.46, 0));
   for (const y of [0.2, 0.7]) board(lying(len - 0.13, 0.08, 0.03).translate(len / 2, y, 0));
-  board(lying(Math.hypot(len - 0.16, 0.42), 0.07, 0.024).rotateZ(Math.atan2(0.42, len - 0.16)).translate(len / 2, 0.45, 0));
+  board(lying(Math.hypot(len - 0.16, 0.42), 0.07, 0.02).rotateZ(Math.atan2(0.42, len - 0.16)).translate(len / 2, 0.45, 0));
   const n = Math.max(3, Math.round(len / 0.135));
   const [w, t] = [0.075, 0.018];
   for (let k = 0; k < n; k++) {
@@ -306,7 +306,7 @@ function gardenLatch(len: number, side: number): THREE.BufferGeometry[] {
   const u = len - 0.035;
   return [
     plate(0.05, 0.14, 0.008, u, y, side * face), plate(0.15 + BOLT_OUT, 0.02, 0.012, len + (BOLT_OUT - 0.15) / 2, y, side * (face + BOLT_OFF)),
-    plate(0.01, 0.045, 0.026, len - 0.014, y, side * (face + 0.012)), plate(0.01, 0.045, 0.026, len - 0.12, y, side * (face + 0.004)),
+    plate(0.01, 0.045, 0.026, len - 0.014, y, side * (face + 0.012)), plate(0.01, 0.045, 0.022, len - 0.12, y, side * (face + 0.002)),
     new THREE.TorusGeometry(0.026, 0.005, 6, 14).translate(u, y - 0.036, side * (face + BOLT_OFF + 0.012)),
     boltHead(u, y + 0.052, side * (face + 0.002)), boltHead(u, y - 0.058, side * (face + 0.002)),
   ];

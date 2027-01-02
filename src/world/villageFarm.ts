@@ -56,7 +56,7 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
   const posts = barnLeanToPosts(b); // where the placement list has them (villagePlaces.ts, #1228)
   const px = posts[0]?.x ?? NaN;
   const plateTop = under(px + 0.1) + 0.03; // a few cm into the sheet at its low edge, so no light shows between them
-  f.box(0.2, 0.2, b.halfZ * 2 + 0.4, M.timber, px, plateTop - 0.1, 0, 0.6); // the wall plate along the post tops
+  f.box(0.22, 0.2, b.halfZ * 2 + 0.4, M.timber, px, plateTop - 0.1, 0, 0.6); // the wall plate along the post tops
   const postH = plateTop - 0.18;
   for (const { z } of posts) {
     f.box(0.2, postH, 0.2, M.timber, px, postH / 2, z, 0.6);
