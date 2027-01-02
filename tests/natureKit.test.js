@@ -14,7 +14,6 @@ const NOT_STONES = [
   { file: 'src/world/villageBuildings.ts', count: 2, why: "a climber's leaves on the pub and sweets on the shop's counter" },
   { file: 'src/world/props.ts', count: 1, why: "the far trees' crowns" },
   { file: 'src/world/landmarkProps.ts', count: 1, why: "a tree's clumps of leaves (`foliage`)" },
-  { file: 'src/world/hillProps.ts', count: 1, why: "the hill's gorse lumps, a plant (#2114)" },
   { file: 'src/world/flockView.ts', count: 1, why: "a sheep's body" },
   { file: 'src/world/wildlifeView.ts', count: 2, why: "a rabbit's and a pheasant's bodies" },
   { file: 'src/world/roadFurniture.ts', count: 1, why: "the council's grit heap: three lumps of a heap of chips, not stones" },

@@ -7,8 +7,8 @@ import { Track } from '../src/world/track.ts';
 import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS } from '../src/world/flock.ts';
 import { createRandom } from '../src/core/random.ts';
 import * as THREE from 'three';
-import { gorseCollider, gorseGeometry } from '../src/world/hillProps.ts';
-import { layStoneUvs } from '../src/world/kits/nature.ts';
+import { gorseCollider } from '../src/world/hillProps.ts';
+import { gorseModel, layStoneUvs } from '../src/world/kits/nature.ts';
 
 const track = new Track(LAYOUT.trackPoints);
 const heights = createTerrainHeight(LAYOUT, track);
@@ -47,7 +47,7 @@ describe('the field stones on the hill (#899)', () => {
 });
 
 describe('the hill\'s gorse (#899)', () => {
-  const box = new THREE.Box3().setFromBufferAttribute(gorseGeometry(createRandom(899)).attributes.position);
+  const box = new THREE.Box3().setFromBufferAttribute(gorseModel(createRandom(899)).attributes.position);
   // The clumps as buildGorse deals them: 0.9 to 2 times the model, stretched up to half again across each way, sunk 0.1 m.
   const clumps = [[0.9, 1, 1], [2, 1.5, 1.5], [1.4, 1, 1.5], [2, 1.5, 1], [1.2, 1.25, 1.1]];
 
