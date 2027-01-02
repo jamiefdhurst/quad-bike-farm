@@ -12,7 +12,7 @@ export const WET_TURF = { roughness: 0.84, glancing: 0.3 };
 
 /** Put after the shader's roughness is read: `turfWet` is 0 to 1 how soaked the day has left the ground, `turfHere` where it is turf or earth and not tarmac or a bog. */
 export const WET_TURF_ROUGHNESS = `
-        float turfHere = 1.0 - max(wornBog, tarmacHere);
+        float turfHere = 1.0 - max(wornBog, roadHere);
         float turfWet = clamp((${DRY_ROUGHNESS.toFixed(3)} - roughness) / ${(DRY_ROUGHNESS - SOAKED_ROUGHNESS).toFixed(3)}, 0.0, 1.0);
         roughnessFactor = mix(roughnessFactor, mix(${DRY_ROUGHNESS.toFixed(3)}, ${WET_TURF.roughness.toFixed(3)}, turfWet), turfHere);`;
 /** Put after the material is made up for the lights: less of a low sun thrown on by wet turf, but not by frost or snow lying on it. */

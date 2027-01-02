@@ -220,7 +220,7 @@ export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number)
 }
 
 /** The spring's pool, m: how far across it is from its middle, and how far down the slope of the ring of stones' middle that is, as the water gathers to the low side. */
-const SPRING = { radius: 0.55, down: 0.12, sides: 28 };
+const SPRING = { radius: 0.55, down: 0.12, sides: 22 };
 /** How far out the water reaches at `a` round the spring (radians, east at 0 and south a quarter on): a hollow worn by water, not a circle. */
 const springEdge = (a: number): number => SPRING.radius * (1 + 0.08 * Math.sin(2 * a + 1) + 0.05 * Math.sin(5 * a));
 
@@ -232,7 +232,7 @@ const springEdge = (a: number): number => SPRING.radius * (1 + 0.08 * Math.sin(2
 function springLip(heightAt: (x: number, z: number) => number, at: readonly [number, number], level: number): THREE.Mesh {
   const [cx, cz] = at;
   const [pos, uv, color, index]: [number[], number[], number[], number[]] = [[], [], [], []];
-  const [bed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.5, 0.72, 0.42]];
+  const [bed, mud, moss] = [[0.3, 0.3, 0.3], [0.5, 0.5, 0.48], [0.85, 1.9, 0.8]]; // the moss as bright as the turf it runs out into
   let rings = 0;
   for (let i = 0; i <= SPRING.sides; i++) {
     const a = (i / SPRING.sides) * Math.PI * 2;
@@ -243,6 +243,7 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
     const ground = (r: number): number => heightAt(cx + dx * r, cz + dz * r);
     const out = 0.42 + 0.35 * east + 0.05 * Math.sin(3 * a);
     const worn = 0.9 + 0.1 * Math.sin(4 * a + 2) + 0.06 * Math.sin(9 * a); // no two places round it the same brown
+    const under = (r: number): number => ground(r) + 0.03; // clear of the ground as it is drawn, whose creases stand a little over its heights
     rings = 0;
     const ring = (r: number, y: number, tint: readonly number[], shows = 1): void => {
       pos.push(cx + dx * r, y, cz + dz * r);
@@ -250,14 +251,14 @@ function springLip(heightAt: (x: number, z: number) => number, at: readonly [num
       color.push(...tint.map((t) => t * worn), shows);
       rings++;
     };
-    ring(0, Math.max(level - 0.14, ground(0) + 0.01), bed);
-    ring(edge - 0.2, Math.max(level - 0.12, ground(edge - 0.2) + 0.01), bed);
+    ring(0, Math.min(level - 0.015, Math.max(level - 0.14, under(0))), bed);
+    ring(edge - 0.2, Math.min(level - 0.015, Math.max(level - 0.12, under(edge - 0.2))), bed);
     ring(edge, level, [0.36, 0.36, 0.35]);
     ring(edge + 0.07, crest, mud);
     for (const k of [0.25, 0.5, 0.75, 1]) { // down the outside, never under the slope
       const r = edge + 0.07 + out * k;
       const fall = THREE.MathUtils.lerp(crest, ground(edge + 0.07 + out), k * k * (3 - 2 * k));
-      ring(r, Math.max(fall, ground(r) + 0.012), mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, k)), [1, 0.95, 0.6, 0][Math.round(k * 4) - 1]);
+      ring(r, Math.max(fall, under(r)), mud.map((m, n) => THREE.MathUtils.lerp(m, moss[n] ?? m, Math.min(1, k * 1.8) * (1 - 0.8 * east))), [1, 0.85, 0.45, 0][Math.round(k * 4) - 1]);
     }
     if (i < SPRING.sides) {
       for (let k = 0; k + 1 < rings; k++) {
@@ -289,7 +290,7 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
   let level = -Infinity;
   for (let i = 0; i < SPRING.sides; i++) {
     const a = (i / SPRING.sides) * Math.PI * 2;
-    level = Math.max(level, heights.heightAt(x + Math.cos(a) * springEdge(a), sz + Math.sin(a) * springEdge(a)) + 0.035);
+    level = Math.max(level, heights.heightAt(x + Math.cos(a) * springEdge(a), sz + Math.sin(a) * springEdge(a)) + 0.045);
   }
   const surface = new THREE.CircleGeometry(1, SPRING.sides).rotateX(-Math.PI / 2);
   const at = surface.getAttribute('position');
@@ -311,7 +312,7 @@ function buildSpring(c: Pick<BuildContext, 'heights' | 'random'>, M: Pick<MoorPl
     const size = 0.2 + random() * 0.12;
     const m = new THREE.Mesh(geo, mat);
     const [mx, mz] = [sx + Math.cos(a) * 0.95, sz + Math.sin(a) * 0.95];
-    m.position.set(mx, heights.heightAt(mx, mz) + size * 0.3, mz); // each on the slope where it stands
+    m.position.set(mx, heights.heightAt(mx, mz) + size * 0.12, mz); // each bedded in the slope where it stands
     m.scale.set(size * 1.3, size * 0.8, size);
     m.rotation.y = random() * Math.PI;
     group.add(m);

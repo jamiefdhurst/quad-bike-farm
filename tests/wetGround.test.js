@@ -30,7 +30,7 @@ describe('wet grass and earth in the light', () => {
   });
 
   it('leaves the tarmac and the bogs the shine they have, and the frost and snow', () => {
-    expect(WET_TURF_ROUGHNESS).toContain('1.0 - max(wornBog, tarmacHere)');
+    expect(WET_TURF_ROUGHNESS).toContain('1.0 - max(wornBog, roadHere)');
     expect(WET_TURF_GLARE).toMatch(/specularF90 \*=.*turfHere \* \(1\.0 - frostAmt\) \* \(1\.0 - snowAmt\)/);
   });
 });

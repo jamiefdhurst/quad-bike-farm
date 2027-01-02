@@ -736,7 +736,9 @@ function addDetailLayer(
         diffuseColor.rgb += vec3(0.12) * snowGlint;
         // Wet tarmac: dark and glossy, drying in patches (each spot has its own point at which it goes dull), not under frost, snow or mud.
         float dryPoint = clamp(0.5 + (texture2D(detailMap, vWorldXZ * 0.04).r * 0.7 + texture2D(detailMap, vWorldXZ * 0.17).r * 0.3 - 0.5) * 3.2, 0.05, 0.95);
-        float wetRoad = tarmacHere * smoothstep(dryPoint - 0.05, dryPoint + 0.1, uRoadWet) * (1.0 - 0.8 * onRoad) * (1.0 - frostAmt) * (1.0 - snowAmt);
+        // The tarmac's map is soft at its edges: what lies over its middle line is road and what lies under is verge, or the road's shine ran out over the grass in a white fringe.
+        float roadHere = smoothstep(0.4, 0.75, tarmacHere);
+        float wetRoad = roadHere * smoothstep(dryPoint - 0.05, dryPoint + 0.1, uRoadWet) * (1.0 - 0.8 * onRoad) * (1.0 - frostAmt) * (1.0 - snowAmt);
         diffuseColor.rgb *= 1.0 - 0.45 * wetRoad;`,
       )
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLEARED_GROUND_NORMAL}`)
